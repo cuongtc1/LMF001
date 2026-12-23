@@ -6,7 +6,8 @@ namespace LumiFeast.Logic.Duel;
 public sealed record DuelDef(DuelArenaDef Arena, DuelHeroDef Hero, IReadOnlyDictionary<string, DuelMonsterDef> Monsters);
 
 /// <param name="Width">Flat floor length in pixels.</param>
-/// <param name="AttackGapTicks">Two monsters never start a windup closer together than this, so each tell can be read.</param>
+/// <param name="AttackGapTicks">The attacks of two monsters reach the hero at least this far apart, so each can be answered.</param>
+/// <param name="WaitSpacing">A monster waiting behind another one keeps this distance to it.</param>
 /// <param name="CameraZoom">1 shows 1920 pixels across.</param>
 /// <param name="FaceReach">After going through a monster the hero turns to it when it is at most this far away.</param>
 public sealed record DuelArenaDef(
@@ -16,6 +17,7 @@ public sealed record DuelArenaDef(
     int WaveDelayTicks,
     int MaxAttackers,
     int AttackGapTicks,
+    float WaitSpacing,
     float FaceReach,
     float CameraZoom,
     IReadOnlyList<DuelWaveDef> Waves);
@@ -116,7 +118,7 @@ public sealed record DuelPostureDef(
     int RecoilTicks);
 
 /// <param name="Red">Cannot be guarded or parried.</param>
-/// <param name="CueTicks">The last part of the windup: the monster stops turning and dips, "now it comes".</param>
+/// <param name="CueTicks">The last part of the windup: the monster flashes and dips. The same length for every move of a monster, and long enough for a human to react.</param>
 /// <param name="StopsOnHit">The rush ends when it touches the hero (headbutt) instead of running through (charge).</param>
 /// <param name="Lean">How far the body leans back during the windup, in radians.</param>
 /// <param name="Swell">How much the body grows during the windup.</param>

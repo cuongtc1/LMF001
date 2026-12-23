@@ -37,8 +37,8 @@
   },
   "guard": {
     "damage_scale": 0.25,
-    "perfect_ticks": 10,
-    "miss_ticks": 20,
+    "perfect_ticks": 12,
+    "miss_ticks": 28,
     "buffer_ticks": 12,
     "push_speed": 420,
     "perfect_hitstop_ticks": 8,

@@ -15,7 +15,7 @@ public partial class DuelMonsterView : Node2D
     private const float FlashFade = 0.09f;
     private const float RedGlow = 0.52f;
     private const float RedPulse = 0.14f;
-    private const float CueGlow = 0.45f;
+    private const float CueGlow = 0.58f;
     private const int HealedTicks = 75;
     private const float HopHeight = 60;
     private const float BarGap = 26;

@@ -4,7 +4,8 @@
   "hero_x": 700,
   "wave_delay_ticks": 90,
   "max_attackers": 2,
-  "attack_gap_ticks": 34,
+  "attack_gap_ticks": 45,
+  "wait_spacing": 240,
   "face_reach": 420,
   "camera_zoom": 1.2,
   "waves": [

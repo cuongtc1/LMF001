@@ -116,6 +116,10 @@ public static class MessageKeys
     public const string DuelLost = "duel.lost";
     public const string DuelRetry = "duel.retry";
     public const string DuelAgain = "duel.again";
+    public const string DuelMistakeRed = "duel.mistake.red";
+    public const string DuelMistakeBehind = "duel.mistake.behind";
+    public const string DuelMistakeEarly = "duel.mistake.early";
+    public const string DuelMistakeLate = "duel.mistake.late";
 
     public static readonly string[] All =
     [
@@ -125,6 +129,6 @@ public static class MessageKeys
         DebugRespawn, DebugReload, DebugHelp, HudCombo,
         ResultDefeatTitle, ResultDefeatLine, ResultClearTitle, ResultClearLine, ResultTime, ResultRooms, ResultHealed, ResultCombo, ResultLoadout, ResultRetry, ResultAgain, RunDefeated,
         TrialOffer, TrialStarted, TrialLair, TrialNoHit, TrialWon, TrialBonusLost,
-        DuelKeys, DuelWave, DuelWon, DuelLost, DuelRetry, DuelAgain,
+        DuelKeys, DuelWave, DuelWon, DuelLost, DuelRetry, DuelAgain, DuelMistakeRed, DuelMistakeBehind, DuelMistakeEarly, DuelMistakeLate,
     ];
 }

@@ -7,7 +7,7 @@ public abstract class DuelBot
 {
     public abstract DuelInput Decide(DuelSim sim);
 
-    /// <param name="kind">mash_z, mash_x, dodge or parry.</param>
+    /// <param name="kind">mash_z, mash_x, dodge, parry (perfect eyes) or human_parry, human_dodge, flee (they react late, like a person).</param>
     /// <param name="error">Timing mistakes of up to this many ticks early or late, like a human hand.</param>
     /// <param name="rhythm">Ticks between presses of the mashing bots.</param>
     public static DuelBot Create(string kind, ulong seed, int error, int rhythm) => kind switch
@@ -16,6 +16,9 @@ public abstract class DuelBot
         "mash_x" => new MashGuardBot(rhythm),
         "dodge" => new ReadingBot(new SeededRandom(seed), error, false),
         "parry" => new ReadingBot(new SeededRandom(seed), error, true),
+        "human_parry" => new ReactingBot(new SeededRandom(seed), ReactingStyle.Parry),
+        "human_dodge" => new ReactingBot(new SeededRandom(seed), ReactingStyle.DashThrough),
+        "flee" => new ReactingBot(new SeededRandom(seed), ReactingStyle.DashAway),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
 
@@ -150,5 +153,92 @@ public sealed class ReadingBot(SeededRandom random, int error, bool parries) : D
 
         var travel = (int)MathF.Ceiling(space / (move.RushSpeed / 60));
         return space < Threat || travel <= move.ActiveTicks ? windup + travel : null;
+    }
+}
+
+public enum ReactingStyle
+{
+    /// <summary>X on the cue; dashes only from red attacks.</summary>
+    Parry,
+
+    /// <summary>Dashes through the monster on the cue.</summary>
+    DashThrough,
+
+    /// <summary>Dashes away as soon as any windup starts (how the producer beat the first version).</summary>
+    DashAway,
+}
+
+/// <summary>
+/// A player with normal reflexes: sees the sign, and the finger moves 11 to 19 ticks later (about 0.18 to 0.32 s).
+/// It shows whether a sign comes early enough to be answered at all, which the perfect bots cannot tell.
+/// </summary>
+public sealed class ReactingBot(SeededRandom random, ReactingStyle style) : DuelBot
+{
+    private const int FastestReaction = 11;
+    private const int SlowestReaction = 19;
+    private const float Reach = 90;
+    private const float WallRoom = 320;
+    private const int SlashRhythm = 8;
+
+    private readonly Dictionary<int, int> _pending = [];
+    private readonly HashSet<int> _seen = [];
+
+    public override DuelInput Decide(DuelSim sim)
+    {
+        if (sim.Hitstop > 0)
+        {
+            return default;
+        }
+
+        foreach (var monster in sim.Monsters)
+        {
+            var sign = monster.State == DuelMonsterState.Windup && (style == ReactingStyle.DashAway || monster.InCue);
+            if (!sign && monster.State != DuelMonsterState.Attack)
+            {
+                _seen.Remove(monster.Id);
+            }
+            else if (sign && _seen.Add(monster.Id))
+            {
+                _pending[monster.Id] = random.NextInt(FastestReaction, SlowestReaction + 1);
+            }
+
+            if (_pending.TryGetValue(monster.Id, out var left))
+            {
+                _pending[monster.Id] = left - 1;
+                if (left <= 0)
+                {
+                    _pending.Remove(monster.Id);
+                    return monster.IsAlive ? Answer(sim, monster) : default;
+                }
+            }
+        }
+
+        var target = sim.Monsters.FirstOrDefault(monster => monster.State == DuelMonsterState.Broken) ?? Nearest(sim);
+        if (target is null)
+        {
+            return default;
+        }
+
+        if (_pending.Count > 0 || sim.Hero.Guard.IsUp)
+        {
+            return new DuelInput(sim.Hero.Guard.IsUp || sim.Hero.Facing == Toward(sim, target) ? 0 : Toward(sim, target));
+        }
+
+        return Gap(sim, target) > Reach
+            ? new DuelInput(Toward(sim, target))
+            : new DuelInput(sim.Hero.Facing == Toward(sim, target) ? 0 : Toward(sim, target), SlashPressed: sim.Tick % SlashRhythm == 0);
+    }
+
+    private DuelInput Answer(DuelSim sim, DuelMonster monster)
+    {
+        var red = monster.Move?.Red ?? false;
+        if (style == ReactingStyle.Parry && !red)
+        {
+            return new DuelInput(sim.Hero.Facing == Toward(sim, monster) ? 0 : Toward(sim, monster), GuardPressed: true);
+        }
+
+        var away = -Toward(sim, monster);
+        var room = away > 0 ? sim.Def.Arena.Width - sim.Hero.X : sim.Hero.X;
+        return new DuelInput(style == ReactingStyle.DashAway && room > WallRoom ? away : -away, DashPressed: true);
     }
 }

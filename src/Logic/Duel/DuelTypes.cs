@@ -15,6 +15,9 @@ public enum DuelEventKind
     Blocked,
     Parried,
     HeroHurt,
+
+    /// <summary>Why the guard failed; the name is one of <see cref="GuardMistakes"/>.</summary>
+    GuardFailed,
     HeroDown,
     Cue,
     Rush,
@@ -27,6 +30,15 @@ public enum DuelEventKind
 /// <summary>Something the view or the sound must show. X and Y are where it happened.</summary>
 /// <param name="MonsterId">The monster involved, or -1.</param>
 public readonly record struct DuelEvent(DuelEventKind Kind, float X, float Y, int Amount = 0, int MonsterId = -1, string Name = "");
+
+/// <summary>The reasons shown to the player when a press of X did not help.</summary>
+public static class GuardMistakes
+{
+    public const string Red = "red";
+    public const string Behind = "behind";
+    public const string Early = "early";
+    public const string Late = "late";
+}
 
 public enum DuelState
 {

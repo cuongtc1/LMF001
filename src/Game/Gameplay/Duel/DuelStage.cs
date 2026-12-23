@@ -27,6 +27,9 @@ public partial class DuelStage : Node2D
     private const float BigShake = 10;
     private const float SmallShake = 3;
     private const int RetryWaitTicks = 40;
+    private const float MistakeWidth = 90;
+    private const float MistakeSlowness = 2.2f;
+    private const string MistakeKeys = "duel.mistake.";
     private const string LightHit = "hit_light";
     private const string HeavyHit = "hit_heavy";
     private const string Ring = "slash_ring";
@@ -35,6 +38,7 @@ public partial class DuelStage : Node2D
     private static readonly Color FloorEdge = new("86a86f");
     private static readonly Color WallColor = new("3c4a4f");
     private static readonly Color ParryColor = new("fff2b0");
+    private static readonly Color MistakeColor = new("ffd7a0");
     private static readonly Color BlockColor = new("9fc4ff");
 
     private readonly Dictionary<int, DuelMonsterView> _monsters = [];
@@ -263,7 +267,10 @@ public partial class DuelStage : Node2D
                 _feel.ShowDamage(at + new Vector2(0, -ChestHeight), item.Amount, Colors.OrangeRed);
                 _feel.Shake(BigShake);
                 break;
-            case DuelEventKind.Rush:
+            case DuelEventKind.GuardFailed:
+                _feel.ShowText(at + new Vector2(-MistakeWidth, -ChestHeight * 1.9f), GameServices.Messages.Get($"{MistakeKeys}{item.Name}"), MistakeColor, MistakeSlowness);
+                break;
+            case DuelEventKind.Cue: // the sound comes with the flash, while there is still time to answer
                 AudioService.Play(SoundIds.MonsterAttack);
                 break;
             case DuelEventKind.Broken:

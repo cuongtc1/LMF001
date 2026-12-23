@@ -11,6 +11,7 @@ namespace LumiFeast.Logic.Duel;
 public sealed class DuelHero
 {
     private const float TickSeconds = 1f / 60f;
+    private const int LatePressTicks = 12;
 
     private readonly DuelHeroDef _def;
     private readonly DuelArenaDef _arena;
@@ -31,6 +32,7 @@ public sealed class DuelHero
     private float _passLunge;
     private int _faceTo;
     private int _heldWhenPassed;
+    private bool _hurtUnguarded;
 
     public DuelHero(DuelHeroDef def, DuelArenaDef arena, AttackSetDef attacks, List<DuelEvent> events, float x, int facing)
     {
@@ -190,6 +192,7 @@ public sealed class DuelHero
         else
         {
             Health.Damage(damage);
+            ExplainFailure(red, direction);
             StopActions();
             _stun = _def.Hurt.StunTicks;
             _safe = _def.Hurt.SafeTicks;
@@ -248,6 +251,12 @@ public sealed class DuelHero
             return;
         }
 
+        if (_hurtUnguarded && _stun > _def.Hurt.StunTicks - LatePressTicks)
+        {
+            _hurtUnguarded = false;
+            Mistake(GuardMistakes.Late);
+        }
+
         // X continues the combo only from a slash that may lead to a pass, on a broken monster; else it always guards
         if (Attack?.NextHeavy is not null && HitBroken(monsters))
         {
@@ -262,6 +271,19 @@ public sealed class DuelHero
             _guardBuffer = _def.Guard.BufferTicks;
         }
     }
+
+    /// <summary>The player tried X and got hit anyway: say why, once. A hit without a try needs no lesson.</summary>
+    private void ExplainFailure(bool red, int direction)
+    {
+        var tried = Guard.IsUp || Guard.JustMissed;
+        _hurtUnguarded = !tried && !red;
+        if (tried)
+        {
+            Mistake(red ? GuardMistakes.Red : Guard.IsUp && direction == Facing ? GuardMistakes.Behind : GuardMistakes.Early);
+        }
+    }
+
+    private void Mistake(string why) => _events.Add(new DuelEvent(DuelEventKind.GuardFailed, X, Y, 0, -1, why));
 
     private bool HitBroken(IReadOnlyList<DuelMonster> monsters) =>
         _swing == SwingId && monsters.Any(monster => monster.State == DuelMonsterState.Broken && _hitThisSwing.Contains(monster.Id));

@@ -34,15 +34,18 @@ public partial class GameFeel : Node2D
         effect.Play(id, position, facing);
     }
 
-    public void ShowDamage(Vector2 position, int amount, Color color)
+    public void ShowDamage(Vector2 position, int amount, Color color) => ShowText(position, amount.ToString(), color);
+
+    /// <param name="slowness">2 keeps the text twice as long as a damage number.</param>
+    public void ShowText(Vector2 position, string text, Color color, float slowness = 1)
     {
-        var label = new Label { Text = amount.ToString(), Position = position, ZIndex = 20 };
+        var label = new Label { Text = text, Position = position, ZIndex = 20 };
         label.AddThemeFontSizeOverride("font_size", 38);
         label.AddThemeColorOverride("font_color", color);
         label.AddThemeColorOverride("font_outline_color", Colors.Black);
         label.AddThemeConstantOverride("outline_size", 8);
         AddChild(label);
-        var seconds = _feel.DamageNumberTicks / GameConstants.TicksPerSecond;
+        var seconds = slowness * _feel.DamageNumberTicks / GameConstants.TicksPerSecond;
         var tween = CreateTween().SetParallel();
         tween.TweenProperty(label, "position:y", position.Y - _feel.DamageNumberRise, seconds).SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
         tween.TweenProperty(label, "modulate:a", 0f, seconds).SetEase(Tween.EaseType.In);

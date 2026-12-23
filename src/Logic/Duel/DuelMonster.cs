@@ -34,6 +34,8 @@ public sealed class DuelMonster
     private const int MaxRepeats = 2;
     private const float KeepAwaySlack = 40;
     private const float BackOffScale = 0.6f;
+    private const float PaceScale = 0.45f;
+    private const int PaceTicks = 28;
 
     private readonly DuelMonsterDef _def;
     private readonly SeededRandom _random;
@@ -89,10 +91,20 @@ public sealed class DuelMonster
 
     public bool BlocksBody => State is not (DuelMonsterState.Attack or DuelMonsterState.Appear) || Move is { RushSpeed: 0 };
 
-    /// <summary>The end of the windup: no more turning, the attack is about to leave.</summary>
+    /// <summary>The end of the windup, always equally long for one monster: the sign to answer.</summary>
     public bool InCue => State == DuelMonsterState.Windup && TicksLeft <= Move!.CueTicks;
 
-    public void Step(DuelHero hero, AttackTurns turns, Func<bool> mayStart)
+    /// <summary>About how many ticks until the current attack reaches the hero; null when it is not attacking.</summary>
+    public int? ContactIn(DuelHero hero) => State switch
+    {
+        DuelMonsterState.Windup => TicksLeft + Travel(hero, Move!),
+        DuelMonsterState.Attack => _struck ? 0 : Travel(hero, Move!),
+        _ => null,
+    };
+
+    /// <param name="mayHitIn">May an attack that lands in this many ticks start now?</param>
+    /// <param name="waitAt">While waiting, stay at least this far from the hero (room for the monster in front).</param>
+    public void Step(DuelHero hero, AttackTurns turns, Func<int, bool> mayHitIn, float waitAt = 0)
     {
         if (!IsAlive)
         {
@@ -115,10 +127,10 @@ public sealed class DuelMonster
                 Enter(DuelMonsterState.Approach);
                 break;
             case DuelMonsterState.Approach:
-                StepApproach(hero, turns, mayStart);
+                StepApproach(hero, turns, mayHitIn, waitAt);
                 break;
             case DuelMonsterState.Windup:
-                StepWindup(hero);
+                StepWindup();
                 break;
             case DuelMonsterState.Attack:
                 VelocityX = Facing * Move!.RushSpeed;
@@ -220,11 +232,18 @@ public sealed class DuelMonster
         _events.Add(new DuelEvent(DuelEventKind.Broken, X, 0, 0, Id));
     }
 
-    private void StepApproach(DuelHero hero, AttackTurns turns, Func<bool> mayStart)
+    private int Travel(DuelHero hero, DuelMoveDef move)
+    {
+        var space = MathF.Max(0, MathF.Abs(hero.X - X) - move.Hitbox.X - move.Hitbox.Width);
+        return move.RushSpeed > 0 ? Math.Min(move.ActiveTicks, (int)(space / (move.RushSpeed * TickSeconds))) : 0;
+    }
+
+    private void StepApproach(DuelHero hero, AttackTurns turns, Func<int, bool> mayHitIn, float waitAt)
     {
         var gap = MathF.Abs(hero.X - X);
         Facing = hero.X < X ? -1 : 1;
-        if (_cooldown == 0 && Pick(gap) is { } move && turns.MayAttack(this) && mayStart())
+        var move = _cooldown == 0 ? Pick(gap) : null;
+        if (move is not null && turns.MayAttack(this) && mayHitIn(move.WindupTicks + Travel(hero, move)))
         {
             turns.Take(this);
             _repeats = move == LastMove ? _repeats + 1 : 1;
@@ -235,7 +254,9 @@ public sealed class DuelMonster
             return;
         }
 
-        var wanted = _cooldown > 0 ? _def.KeepAway : 0;
+        // waiting for its own cooldown, or for the other monster to finish
+        var waiting = _cooldown > 0 || move is not null;
+        var wanted = waiting ? Math.Max(_def.KeepAway, waitAt) : 0;
         if (gap > wanted + KeepAwaySlack)
         {
             VelocityX = Facing * _def.WalkSpeed;
@@ -243,6 +264,11 @@ public sealed class DuelMonster
         else if (gap < wanted - KeepAwaySlack)
         {
             VelocityX = -Facing * _def.WalkSpeed * BackOffScale;
+        }
+        else if (waiting)
+        {
+            // pacing: a monster that waits is awake, not a statue
+            VelocityX = (StateTicks / PaceTicks % 2 == 0 ? Facing : -Facing) * _def.WalkSpeed * PaceScale;
         }
     }
 
@@ -269,13 +295,10 @@ public sealed class DuelMonster
         return options.LastOrDefault();
     }
 
-    private void StepWindup(DuelHero hero)
+    /// <summary>The side is chosen when the windup starts and kept, so getting behind the monster is safe and pays off.</summary>
+    private void StepWindup()
     {
-        if (TicksLeft > Move!.CueTicks)
-        {
-            Facing = hero.X < X ? -1 : 1;
-        }
-        else if (TicksLeft == Move.CueTicks)
+        if (TicksLeft == Move!.CueTicks)
         {
             _events.Add(new DuelEvent(DuelEventKind.Cue, X, 0, Move.Red ? 1 : 0, Id, Move.Id));
         }

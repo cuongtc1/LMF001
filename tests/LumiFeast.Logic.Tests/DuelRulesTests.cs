@@ -188,6 +188,40 @@ public sealed class DuelRulesTests
     }
 
     [Fact]
+    public void A_monster_keeps_its_side_during_the_windup_so_its_back_is_safe()
+    {
+        var sim = Sim(onlyMove: "headbutt");
+        RunUntil(sim, state => state.Monsters[0].State == DuelMonsterState.Windup);
+        var facing = sim.Monsters[0].Facing;
+        sim.Step(new DuelInput(1, DashPressed: true));
+        var events = Run(sim, 60);
+        Assert.True(sim.Hero.X > sim.Monsters[0].X || facing == sim.Monsters[0].Facing);
+        Assert.DoesNotContain(events, item => item.Kind == DuelEventKind.HeroHurt);
+    }
+
+    [Theory]
+    [InlineData("big_mushroom", "spore_burst", 20, GuardMistakes.Red)]
+    [InlineData("mushroom", "headbutt", 20, GuardMistakes.Early)]
+    [InlineData("mushroom", "headbutt", -4, GuardMistakes.Late)]
+    public void A_failed_guard_says_why(string monster, string move, int pressBefore, string why)
+    {
+        var hit = 0;
+        var watch = Sim(monster, onlyMove: move);
+        while (watch.Events.All(item => item.Kind != DuelEventKind.HeroHurt))
+        {
+            watch.Step(Wait);
+            hit++;
+        }
+
+        var sim = Sim(monster, onlyMove: move);
+        var events = Run(sim, hit - pressBefore - 1);
+        sim.Step(GuardTap);
+        events.AddRange(sim.Events);
+        events.AddRange(Run(sim, 40));
+        Assert.Equal(why, events.First(item => item.Kind == DuelEventKind.GuardFailed).Name);
+    }
+
+    [Fact]
     public void Two_parries_break_a_normal_mushroom_without_losing_health()
     {
         var sim = Sim(onlyMove: "headbutt");
@@ -322,26 +356,20 @@ public sealed class DuelRulesTests
     }
 
     [Fact]
-    public void Two_monsters_never_start_an_attack_at_the_same_moment()
+    public void The_attacks_of_two_monsters_never_arrive_together()
     {
         var game = TestData.Game;
         for (ulong seed = 1; seed <= 10; seed++)
         {
             var sim = new DuelSim(game.Duel, Attacks, seed, 1);
-            var last = -1000;
-            var states = sim.Monsters.Select(monster => monster.State).ToArray();
             for (var tick = 0; tick < 1500 && sim.State == DuelState.Fighting && sim.Wave == 1; tick++)
             {
                 sim.Step(Wait);
-                for (var i = 0; i < sim.Monsters.Count && i < states.Length; i++)
+                var started = sim.Monsters.FirstOrDefault(monster => monster is { State: DuelMonsterState.Windup, StateTicks: 0 });
+                var other = sim.Monsters.FirstOrDefault(monster => monster != started);
+                if (started?.ContactIn(sim.Hero) is { } mine && other?.ContactIn(sim.Hero) is { } theirs)
                 {
-                    if (states[i] != DuelMonsterState.Windup && sim.Monsters[i].State == DuelMonsterState.Windup)
-                    {
-                        Assert.True(tick - last >= game.Duel.Arena.AttackGapTicks, $"seed {seed} tick {tick}");
-                        last = tick;
-                    }
-
-                    states[i] = sim.Monsters[i].State;
+                    Assert.True(Math.Abs(mine - theirs) >= game.Duel.Arena.AttackGapTicks - 2, $"seed {seed} tick {tick}: {mine} and {theirs}");
                 }
             }
         }

@@ -9,6 +9,9 @@ public static class DuelValidator
     private const int MinTell = 24;
     private const int MinRedTell = 36;
 
+    /// <summary>A person answers a sign after about 11 to 19 ticks; the first version had 8 and nobody could parry.</summary>
+    private const int MinCue = 16;
+
     public static void Validate(DuelDef duel, GameData data)
     {
         Require(duel.Hero.MaxHp > 0 && duel.Hero.Dodge.SafeTo < duel.Hero.Movement.DashTicks, "duel.hero");
@@ -35,7 +38,7 @@ public static class DuelValidator
             Require(monster.MaxHp > 0 && monster.Posture.Max > 0 && monster.CooldownMaxTicks >= monster.CooldownMinTicks && monster.Moves.Count > 0, $"duel.{monster.Id}");
             foreach (var move in monster.Moves)
             {
-                Require(move.WindupTicks >= (move.Red ? MinRedTell : MinTell) && move.CueTicks < move.WindupTicks, $"duel.{monster.Id}.{move.Id}.tell");
+                Require(move.WindupTicks >= (move.Red ? MinRedTell : MinTell) && move.CueTicks >= MinCue && move.CueTicks < move.WindupTicks, $"duel.{monster.Id}.{move.Id}.tell");
             }
         }
     }

@@ -17,6 +17,9 @@ public sealed class ParryGuard(DuelGuardDef def)
 
     public bool ParryOpen => IsUp && _window;
 
+    /// <summary>A parry was tried a moment ago and nothing came.</summary>
+    public bool JustMissed => _missed > 0;
+
     /// <summary>A tap keeps the guard up for the whole parry window, so letting go early does not cut it.</summary>
     public bool Committed => IsUp && !_parried && _ticks < def.PerfectTicks;
 

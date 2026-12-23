@@ -18,7 +18,6 @@ public sealed class DuelSim
     private readonly List<DuelEvent> _events = [];
     private AttackTurns _turns;
     private DuelInput _kept;
-    private int _sinceWindup;
     private int _waveDelay;
     private int _nextId;
 
@@ -65,7 +64,6 @@ public sealed class DuelSim
         _kept = default;
         Hitstop = 0;
         Tick = 0;
-        _sinceWindup = _def.Arena.AttackGapTicks;
         _waveDelay = _def.Arena.WaveDelayTicks;
         foreach (var spawn in _def.Arena.Waves[wave].Spawns)
         {
@@ -95,16 +93,9 @@ public sealed class DuelSim
 
         _kept = default;
         Hero.Step(merged, _monsters);
-        _sinceWindup++;
         foreach (var monster in _monsters)
         {
-            var before = monster.State;
-            monster.Step(Hero, _turns, () => State == DuelState.Fighting && _sinceWindup >= _def.Arena.AttackGapTicks);
-            if (before != DuelMonsterState.Windup && monster.State == DuelMonsterState.Windup)
-            {
-                _sinceWindup = 0;
-            }
-
+            monster.Step(Hero, _turns, ticks => MayHitIn(monster, ticks), WaitAt(monster));
             monster.X = Math.Clamp(monster.X, monster.HalfWidth, _def.Arena.Width - monster.HalfWidth);
         }
 
@@ -125,6 +116,21 @@ public sealed class DuelSim
         SlashPressed = input.SlashPressed || _kept.SlashPressed,
         GuardPressed = input.GuardPressed || _kept.GuardPressed,
     };
+
+    /// <summary>Attacks of two monsters reach the hero well apart, so one can be answered before the next.</summary>
+    private bool MayHitIn(DuelMonster monster, int ticks) => State == DuelState.Fighting
+        && _monsters.All(other => other == monster || other.ContactIn(Hero) is not { } contact || Math.Abs(contact - ticks) >= _def.Arena.AttackGapTicks);
+
+    /// <summary>Behind another monster on the same side there is a place to wait, so the two do not cover each other.</summary>
+    private float WaitAt(DuelMonster monster)
+    {
+        var gap = MathF.Abs(monster.X - Hero.X);
+        return _monsters
+            .Where(other => other != monster && other.IsAlive && (other.X < Hero.X) == (monster.X < Hero.X) && MathF.Abs(other.X - Hero.X) < gap)
+            .Select(other => MathF.Abs(other.X - Hero.X) + _def.Arena.WaitSpacing)
+            .DefaultIfEmpty(0)
+            .Max();
+    }
 
     private void SpreadMonsters()
     {
