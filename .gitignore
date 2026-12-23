@@ -29,3 +29,7 @@ exports/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Third-party art: free to use, not allowed to be shared again
+assets/third_party/
+CharacterPack-*.zip

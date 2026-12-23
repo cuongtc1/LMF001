@@ -25,7 +25,18 @@ public partial class Boot : Node
         GameLog.Info(MessageKeys.DataLoaded, data.Characters.Count, data.Monsters.Count, data.Stages.Count);
         GameLog.Info(MessageKeys.GameBooted);
         var script = AutoplayRunner.RequestedScript();
-        var scene = script is null || script.StartsWith(GameConstants.RunScriptPrefix, System.StringComparison.Ordinal) ? GameConstants.RunScene : GameConstants.PrototypeScene;
-        GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile, scene);
+        GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile, FirstScene(script));
     }
+
+    private static string FirstScene(string? script)
+    {
+        if (System.Linq.Enumerable.Contains(OS.GetCmdlineUserArgs(), GameConstants.CombatTestArgument) || Starts(script, GameConstants.DuelScriptPrefix))
+        {
+            return GameConstants.CombatTestScene;
+        }
+
+        return script is null || Starts(script, GameConstants.RunScriptPrefix) ? GameConstants.RunScene : GameConstants.PrototypeScene;
+    }
+
+    private static bool Starts(string? script, string prefix) => script is not null && script.StartsWith(prefix, System.StringComparison.Ordinal);
 }

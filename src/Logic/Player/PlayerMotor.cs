@@ -50,6 +50,9 @@ public sealed class PlayerMotor(MovementDef move)
     /// <summary>A jump or dash is waiting for the current lock (attack, stun) to end.</summary>
     public bool HasQueuedAction => _jumpBuffer > 0 || _dashQueued;
 
+    /// <summary>A dash pressed now would start.</summary>
+    public bool CanDash(bool onFloor) => _dashCooldown == 0 && (onFloor || _airDashesLeft > 0);
+
     public void Face(int direction) => Facing = direction;
 
     public void Knockback(float velocityX, float velocityY)

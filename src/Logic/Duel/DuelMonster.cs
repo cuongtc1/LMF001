@@ -1,0 +1,298 @@
+using LumiFeast.Logic.Combat;
+using LumiFeast.Logic.Common;
+using LumiFeast.Logic.Data;
+using LumiFeast.Logic.Enemies;
+
+namespace LumiFeast.Logic.Duel;
+
+public enum DuelMonsterState
+{
+    Appear,
+    Approach,
+    Windup,
+    Attack,
+    Recover,
+
+    /// <summary>Its attack was parried.</summary>
+    Recoil,
+
+    /// <summary>Posture broken: helpless.</summary>
+    Broken,
+
+    /// <summary>Back on its feet, pushing the hero away.</summary>
+    Shove,
+    Healed,
+}
+
+/// <summary>
+/// A monster that keeps fighting while it is hit: slashes hurt it and fill its posture, but only a parry or a full
+/// posture bar stops an attack.
+/// </summary>
+public sealed class DuelMonster
+{
+    private const float TickSeconds = 1f / 60f;
+    private const int MaxRepeats = 2;
+    private const float KeepAwaySlack = 40;
+    private const float BackOffScale = 0.6f;
+
+    private readonly DuelMonsterDef _def;
+    private readonly SeededRandom _random;
+    private readonly List<DuelEvent> _events;
+    private int _cooldown;
+    private int _repeats;
+    private bool _struck;
+    private float _jolt;
+
+    public DuelMonster(int id, DuelMonsterDef def, float x, SeededRandom random, List<DuelEvent> events)
+    {
+        Id = id;
+        _def = def;
+        X = x;
+        _random = random;
+        _events = events;
+        Health = new Health(def.MaxHp);
+        Posture = new Posture(def.Posture);
+        Enter(DuelMonsterState.Appear, def.AppearTicks);
+        _cooldown = def.CooldownMinTicks / 2;
+    }
+
+    public int Id { get; }
+
+    public DuelMonsterDef Def => _def;
+
+    public float X { get; set; }
+
+    public int Facing { get; private set; } = -1;
+
+    public float VelocityX { get; private set; }
+
+    public Health Health { get; }
+
+    public Posture Posture { get; }
+
+    public DuelMonsterState State { get; private set; }
+
+    public int TicksLeft { get; private set; }
+
+    public int StateTicks { get; private set; }
+
+    /// <summary>The move being wound up or done.</summary>
+    public DuelMoveDef? Move { get; private set; }
+
+    public int ArmorTicks { get; private set; }
+
+    public bool IsAlive => State != DuelMonsterState.Healed;
+
+    public float HalfWidth => _def.Body.Width / 2;
+
+    public DuelBox Body => DuelBox.Body(X, 0, _def.Body);
+
+    public bool BlocksBody => State is not (DuelMonsterState.Attack or DuelMonsterState.Appear) || Move is { RushSpeed: 0 };
+
+    /// <summary>The end of the windup: no more turning, the attack is about to leave.</summary>
+    public bool InCue => State == DuelMonsterState.Windup && TicksLeft <= Move!.CueTicks;
+
+    public void Step(DuelHero hero, AttackTurns turns, Func<bool> mayStart)
+    {
+        if (!IsAlive)
+        {
+            return;
+        }
+
+        StateTicks++;
+        TicksLeft = Math.Max(0, TicksLeft - 1);
+        ArmorTicks = Math.Max(0, ArmorTicks - 1);
+        _cooldown = Math.Max(0, _cooldown - 1);
+        VelocityX = 0;
+        if (State != DuelMonsterState.Broken)
+        {
+            Posture.Step();
+        }
+
+        switch (State)
+        {
+            case DuelMonsterState.Appear when TicksLeft == 0:
+                Enter(DuelMonsterState.Approach);
+                break;
+            case DuelMonsterState.Approach:
+                StepApproach(hero, turns, mayStart);
+                break;
+            case DuelMonsterState.Windup:
+                StepWindup(hero);
+                break;
+            case DuelMonsterState.Attack:
+                VelocityX = Facing * Move!.RushSpeed;
+                if (TicksLeft == 0)
+                {
+                    Recover();
+                }
+
+                break;
+            case DuelMonsterState.Recover or DuelMonsterState.Recoil or DuelMonsterState.Shove when TicksLeft == 0:
+                Move = null;
+                _cooldown = _random.NextInt(_def.CooldownMinTicks, _def.CooldownMaxTicks + 1);
+                Enter(DuelMonsterState.Approach);
+                break;
+            case DuelMonsterState.Broken when TicksLeft == 0:
+                Posture.Clear();
+                ArmorTicks = _def.Posture.ArmorTicks;
+                Enter(DuelMonsterState.Shove, _def.Posture.ShoveTicks);
+                _events.Add(new DuelEvent(DuelEventKind.Shove, X, 0, 0, Id));
+                if (MathF.Abs(hero.X - X) <= _def.Posture.ShoveRange)
+                {
+                    hero.Shove(hero.X < X ? -1 : 1, _def.Posture.ShoveSpeed, _def.Posture.ShoveTicks);
+                }
+
+                break;
+        }
+
+        if (State is not (DuelMonsterState.Windup or DuelMonsterState.Attack))
+        {
+            turns.Release(this);
+        }
+
+        X += (VelocityX * TickSeconds) + _jolt;
+        _jolt = 0;
+    }
+
+    /// <summary>The live attack against the hero. Each attack lands once.</summary>
+    /// <returns>Freeze ticks when it touched the hero.</returns>
+    public int StepBlade(DuelHero hero, DuelHeroDef heroDef)
+    {
+        if (State != DuelMonsterState.Attack || _struck || !DuelBox.Attack(X, 0, Facing, Move!.Hitbox).Overlaps(hero.Body))
+        {
+            return 0;
+        }
+
+        var direction = Move.RushSpeed > 0 ? Facing : hero.X < X ? -1 : 1;
+        var damage = DamageCalculator.Compute(_def.Attack, Move.DamageMultiplier, 0);
+        var result = hero.TakeHit(damage, Move.Red, direction, out var landed);
+        if (!landed)
+        {
+            return 0; // dodged this tick; the attack goes on
+        }
+
+        _struck = true;
+        var hitstop = Move.HitstopTicks;
+        if (result == GuardResult.Perfect)
+        {
+            _events.Add(new DuelEvent(DuelEventKind.Parried, hero.X, hero.Y, 0, Id));
+            hitstop = heroDef.Guard.PerfectHitstopTicks;
+            Enter(DuelMonsterState.Recoil, _def.Posture.RecoilTicks);
+            FillPosture(_def.Posture.ParryGain);
+        }
+        else if (Move.StopsOnHit)
+        {
+            Recover();
+        }
+
+        return hitstop;
+    }
+
+    public void TakeSlash(int damage, float posture, int direction, string attackId)
+    {
+        var broken = State == DuelMonsterState.Broken;
+        var amount = broken ? (int)MathF.Round(damage * _def.Posture.BreakDamageScale) : damage;
+        Health.Damage(amount);
+        _jolt = direction * _def.FlinchPixels;
+        _events.Add(new DuelEvent(DuelEventKind.SlashHit, X, 0, amount, Id, attackId));
+        if (Health.IsDead)
+        {
+            Enter(DuelMonsterState.Healed);
+            Move = null;
+            _events.Add(new DuelEvent(DuelEventKind.Healed, X, 0, 0, Id));
+        }
+        else if (!broken)
+        {
+            FillPosture(posture);
+        }
+    }
+
+    private void FillPosture(float amount)
+    {
+        if (ArmorTicks > 0 || State == DuelMonsterState.Shove || !Posture.Add(amount))
+        {
+            return;
+        }
+
+        Move = null;
+        Enter(DuelMonsterState.Broken, _def.Posture.BreakTicks);
+        _events.Add(new DuelEvent(DuelEventKind.Broken, X, 0, 0, Id));
+    }
+
+    private void StepApproach(DuelHero hero, AttackTurns turns, Func<bool> mayStart)
+    {
+        var gap = MathF.Abs(hero.X - X);
+        Facing = hero.X < X ? -1 : 1;
+        if (_cooldown == 0 && Pick(gap) is { } move && turns.MayAttack(this) && mayStart())
+        {
+            turns.Take(this);
+            _repeats = move == LastMove ? _repeats + 1 : 1;
+            LastMove = move;
+            Move = move;
+            _struck = false;
+            Enter(DuelMonsterState.Windup, move.WindupTicks);
+            return;
+        }
+
+        var wanted = _cooldown > 0 ? _def.KeepAway : 0;
+        if (gap > wanted + KeepAwaySlack)
+        {
+            VelocityX = Facing * _def.WalkSpeed;
+        }
+        else if (gap < wanted - KeepAwaySlack)
+        {
+            VelocityX = -Facing * _def.WalkSpeed * BackOffScale;
+        }
+    }
+
+    private DuelMoveDef? LastMove { get; set; }
+
+    private DuelMoveDef? Pick(float gap)
+    {
+        var options = _def.Moves.Where(move => gap >= move.MinRange && gap <= move.MaxRange).ToList();
+        if (options.Count > 1 && _repeats >= MaxRepeats)
+        {
+            options.Remove(LastMove!);
+        }
+
+        var roll = (float)_random.NextDouble() * options.Sum(move => move.Weight);
+        foreach (var move in options)
+        {
+            roll -= move.Weight;
+            if (roll < 0)
+            {
+                return move;
+            }
+        }
+
+        return options.LastOrDefault();
+    }
+
+    private void StepWindup(DuelHero hero)
+    {
+        if (TicksLeft > Move!.CueTicks)
+        {
+            Facing = hero.X < X ? -1 : 1;
+        }
+        else if (TicksLeft == Move.CueTicks)
+        {
+            _events.Add(new DuelEvent(DuelEventKind.Cue, X, 0, Move.Red ? 1 : 0, Id, Move.Id));
+        }
+
+        if (TicksLeft == 0)
+        {
+            _events.Add(new DuelEvent(DuelEventKind.Rush, X, 0, Move.Red ? 1 : 0, Id, Move.Id));
+            Enter(DuelMonsterState.Attack, Move.ActiveTicks);
+        }
+    }
+
+    private void Recover() => Enter(DuelMonsterState.Recover, Move!.RecoveryTicks);
+
+    private void Enter(DuelMonsterState state, int ticks = 0)
+    {
+        State = state;
+        TicksLeft = ticks;
+        StateTicks = 0;
+    }
+}

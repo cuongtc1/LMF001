@@ -1,0 +1,52 @@
+namespace LumiFeast.Logic.Duel;
+
+/// <summary>The buttons of one tick.</summary>
+public readonly record struct DuelInput(float MoveX = 0, bool JumpPressed = false, bool JumpHeld = false, bool DashPressed = false, bool SlashPressed = false, bool GuardPressed = false, bool GuardHeld = false);
+
+public enum DuelEventKind
+{
+    WaveStarted,
+    Swing,
+    SlashHit,
+    Dash,
+    Jump,
+    Land,
+    GuardUp,
+    Blocked,
+    Parried,
+    HeroHurt,
+    HeroDown,
+    Cue,
+    Rush,
+    Broken,
+    Shove,
+    Healed,
+    Cleared,
+}
+
+/// <summary>Something the view or the sound must show. X and Y are where it happened.</summary>
+/// <param name="MonsterId">The monster involved, or -1.</param>
+public readonly record struct DuelEvent(DuelEventKind Kind, float X, float Y, int Amount = 0, int MonsterId = -1, string Name = "");
+
+public enum DuelState
+{
+    Fighting,
+    Lost,
+    Won,
+}
+
+/// <summary>An axis-aligned box in world pixels; Y grows downward and the floor is 0.</summary>
+public readonly record struct DuelBox(float Left, float Top, float Right, float Bottom)
+{
+    public bool Overlaps(in DuelBox other) => Left < other.Right && other.Left < Right && Top < other.Bottom && other.Top < Bottom;
+
+    public static DuelBox Body(float x, float y, Data.BodyDef body) => new(x - body.Width / 2, y - body.Height, x + body.Width / 2, y);
+
+    /// <summary>A box given for facing right, turned to the real facing.</summary>
+    public static DuelBox Attack(float x, float y, int facing, Data.RectDef box)
+    {
+        var near = x + box.X * facing;
+        var far = x + (box.X + box.Width) * facing;
+        return new DuelBox(Math.Min(near, far), y + box.Y, Math.Max(near, far), y + box.Y + box.Height);
+    }
+}

@@ -31,6 +31,9 @@ public sealed class GameData
 
     public required IReadOnlyDictionary<string, AmuletSetDef> AmuletSets { get; init; }
 
+    /// <summary>The combat test (round 95), separate from the run.</summary>
+    public required Duel.DuelDef Duel { get; init; }
+
     public CharacterDef Character(string id) => Find(Characters, id);
 
     public AttackSetDef AttackSet(string id) => Find(AttackSets, id);

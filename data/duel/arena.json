@@ -1,0 +1,43 @@
+{
+  "width": 2400,
+  "ground_y": 880,
+  "hero_x": 700,
+  "wave_delay_ticks": 90,
+  "max_attackers": 2,
+  "attack_gap_ticks": 34,
+  "face_reach": 420,
+  "camera_zoom": 1.2,
+  "waves": [
+    {
+      "title": "One mushroom",
+      "spawns": [
+        {
+          "monster": "mushroom",
+          "x": 1350
+        }
+      ]
+    },
+    {
+      "title": "Mushroom and fire beetle",
+      "spawns": [
+        {
+          "monster": "mushroom",
+          "x": 1300
+        },
+        {
+          "monster": "beetle",
+          "x": 1800
+        }
+      ]
+    },
+    {
+      "title": "Big mushroom",
+      "spawns": [
+        {
+          "monster": "big_mushroom",
+          "x": 1450
+        }
+      ]
+    }
+  ]
+}

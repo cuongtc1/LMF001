@@ -110,6 +110,13 @@ public static class MessageKeys
     public const string TrialWon = "trial.won";
     public const string TrialBonusLost = "trial.bonus_lost";
 
+    public const string DuelKeys = "duel.keys";
+    public const string DuelWave = "duel.wave";
+    public const string DuelWon = "duel.won";
+    public const string DuelLost = "duel.lost";
+    public const string DuelRetry = "duel.retry";
+    public const string DuelAgain = "duel.again";
+
     public static readonly string[] All =
     [
         DataFileMissing, DataFileInvalid, DataUnknownId, DataDuplicateId, DataBadValue, DataLoaded, DataReloaded,
@@ -118,5 +125,6 @@ public static class MessageKeys
         DebugRespawn, DebugReload, DebugHelp, HudCombo,
         ResultDefeatTitle, ResultDefeatLine, ResultClearTitle, ResultClearLine, ResultTime, ResultRooms, ResultHealed, ResultCombo, ResultLoadout, ResultRetry, ResultAgain, RunDefeated,
         TrialOffer, TrialStarted, TrialLair, TrialNoHit, TrialWon, TrialBonusLost,
+        DuelKeys, DuelWave, DuelWon, DuelLost, DuelRetry, DuelAgain,
     ];
 }

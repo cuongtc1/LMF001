@@ -159,6 +159,8 @@ public static class GameDataValidator
                 data.Monster(spawn.Monster);
             }
         }
+
+        Duel.DuelValidator.Validate(data.Duel, data);
     }
 
     private static void RequireVfx(GameData data, string id)

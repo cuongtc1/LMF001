@@ -9,6 +9,10 @@ public static class GameConstants
     public const string RunScene = "res://scenes/levels/run/run_stage.tscn";
     public const string FirstRunId = "honey_labyrinth_stage_1";
     public const string RunScriptPrefix = "data/debug/run_";
+    /// <summary>The combat test (round 95): its own scene, opened with this argument or a duel_* autoplay script.</summary>
+    public const string CombatTestScene = "res://scenes/levels/combat_test/combat_test.tscn";
+    public const string CombatTestArgument = "--combat-test";
+    public const string DuelScriptPrefix = "data/debug/duel_";
     public const ulong ScriptedRunSeed = 1;
     public const string PlayerCharacterId = "lumi";
     public const string AutoplayArgument = "--autoplay=";

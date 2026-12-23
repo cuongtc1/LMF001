@@ -71,6 +71,9 @@ public sealed class ComboRunner(AttackSetDef set, int bufferTicks)
         _heavyBuffered = heavy;
     }
 
+    /// <summary>Forgets a remembered press (a dodge or a guard replaces it).</summary>
+    public void ClearBuffer() => _buffer = 0;
+
     /// <summary>A skill replaces whatever attack is playing.</summary>
     public void StartSkill(string attackId)
     {

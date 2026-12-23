@@ -1,0 +1,143 @@
+using LumiFeast.Logic.Data;
+
+namespace LumiFeast.Logic.Duel;
+
+/// <summary>The combat test "dodge, parry, unleash" (round 95): everything it needs lives in data/duel.</summary>
+public sealed record DuelDef(DuelArenaDef Arena, DuelHeroDef Hero, IReadOnlyDictionary<string, DuelMonsterDef> Monsters);
+
+/// <param name="Width">Flat floor length in pixels.</param>
+/// <param name="AttackGapTicks">Two monsters never start a windup closer together than this, so each tell can be read.</param>
+/// <param name="CameraZoom">1 shows 1920 pixels across.</param>
+/// <param name="FaceReach">After going through a monster the hero turns to it when it is at most this far away.</param>
+public sealed record DuelArenaDef(
+    float Width,
+    float GroundY,
+    float HeroX,
+    int WaveDelayTicks,
+    int MaxAttackers,
+    int AttackGapTicks,
+    float FaceReach,
+    float CameraZoom,
+    IReadOnlyList<DuelWaveDef> Waves);
+
+public sealed record DuelWaveDef(string Title, IReadOnlyList<DuelSpawnDef> Spawns);
+
+public sealed record DuelSpawnDef(string Monster, float X);
+
+public sealed record DuelHeroDef(
+    int MaxHp,
+    int Attack,
+    string AttackSet,
+    int AttackBufferTicks,
+    BodyDef Body,
+    MovementDef Movement,
+    DuelDodgeDef Dodge,
+    DuelGuardDef Guard,
+    DuelHurtDef Hurt,
+    DuelHeroViewDef View);
+
+/// <param name="SafeFrom">First dash tick that cannot be hit.</param>
+/// <param name="SafeTo">Last dash tick that cannot be hit.</param>
+public sealed record DuelDodgeDef(int BufferTicks, int SafeFrom, int SafeTo);
+
+/// <param name="PerfectTicks">A hit in the first ticks after the guard goes up is a parry.</param>
+/// <param name="MissTicks">After a missed parry the next guard has no parry window for this long.</param>
+/// <param name="BufferTicks">X pressed while the blade is live is remembered this long.</param>
+public sealed record DuelGuardDef(float DamageScale, int PerfectTicks, int MissTicks, int BufferTicks, float PushSpeed, int PerfectHitstopTicks, int HitTicks);
+
+public sealed record DuelHurtDef(int StunTicks, int SafeTicks, float PushSpeed, float PushDecay, float HopSpeed, int HitstopTicks);
+
+/// <summary>Sprite strips of the stand-in fighter. One clip is a list of frames and how long each one stays.</summary>
+/// <param name="PivotX">The x of the feet inside one frame.</param>
+public sealed record DuelHeroViewDef(string Folder, int FrameWidth, int FrameHeight, float PivotX, float Scale, IReadOnlyList<DuelClipDef> Clips);
+
+/// <param name="ContactFrame">For slashes: index in <paramref name="Frames"/> of the first picture where the sword touches.</param>
+/// <param name="ContactFrames">How many pictures the blade is live for.</param>
+public sealed record DuelClipDef(string Id, string File, IReadOnlyList<int> Frames, IReadOnlyList<int> Ticks, bool Loop = false, int ContactFrame = -1, int ContactFrames = 0)
+{
+    public int TotalTicks => Ticks.Sum();
+
+    public int ContactStart => Ticks.Take(ContactFrame).Sum();
+
+    public int ContactTicks => Ticks.Skip(ContactFrame).Take(ContactFrames).Sum();
+
+    /// <summary>The picture shown at a tick; past the end a looping clip starts again and the others hold the last one.</summary>
+    public int FrameAt(int tick)
+    {
+        var left = Loop ? tick % TotalTicks : Math.Min(tick, TotalTicks - 1);
+        for (var i = 0; i < Ticks.Count; i++)
+        {
+            if (left < Ticks[i])
+            {
+                return Frames[i];
+            }
+
+            left -= Ticks[i];
+        }
+
+        return Frames[^1];
+    }
+}
+
+/// <param name="KeepAway">Between attacks the monster likes to stand this far from the hero.</param>
+public sealed record DuelMonsterDef(
+    string Id,
+    int MaxHp,
+    int Attack,
+    BodyDef Body,
+    float WalkSpeed,
+    float KeepAway,
+    int AppearTicks,
+    int CooldownMinTicks,
+    int CooldownMaxTicks,
+    float FlinchPixels,
+    DuelPostureDef Posture,
+    IReadOnlyList<DuelMoveDef> Moves,
+    DuelMonsterViewDef View);
+
+/// <param name="ParryGain">Posture filled by one parry.</param>
+/// <param name="DecayDelayTicks">Without a hit for this long the bar starts to empty.</param>
+/// <param name="BreakTicks">How long the broken monster stands still.</param>
+/// <param name="BreakDamageScale">Damage taken while broken.</param>
+/// <param name="ArmorTicks">After the break nothing fills the bar for this long.</param>
+/// <param name="ShoveRange">At the end of the break the hero is pushed away when this close.</param>
+/// <param name="RecoilTicks">A parried monster stumbles this long: the opening the parry earns.</param>
+public sealed record DuelPostureDef(
+    float Max,
+    float ParryGain,
+    int DecayDelayTicks,
+    float DecayPerSecond,
+    int BreakTicks,
+    float BreakDamageScale,
+    int ArmorTicks,
+    int ShoveTicks,
+    float ShoveRange,
+    float ShoveSpeed,
+    int RecoilTicks);
+
+/// <param name="Red">Cannot be guarded or parried.</param>
+/// <param name="CueTicks">The last part of the windup: the monster stops turning and dips, "now it comes".</param>
+/// <param name="StopsOnHit">The rush ends when it touches the hero (headbutt) instead of running through (charge).</param>
+/// <param name="Lean">How far the body leans back during the windup, in radians.</param>
+/// <param name="Swell">How much the body grows during the windup.</param>
+public sealed record DuelMoveDef(
+    string Id,
+    bool Red,
+    float MinRange,
+    float MaxRange,
+    float Weight,
+    int WindupTicks,
+    int CueTicks,
+    int ActiveTicks,
+    int RecoveryTicks,
+    float RushSpeed,
+    bool StopsOnHit,
+    float DamageMultiplier,
+    RectDef Hitbox,
+    int HitstopTicks,
+    float Lean,
+    float Swell,
+    string WindupImage,
+    string ActiveImage);
+
+public sealed record DuelMonsterViewDef(string Folder, float Height, string Idle, string Broken, string Healed);

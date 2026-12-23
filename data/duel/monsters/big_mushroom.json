@@ -1,0 +1,112 @@
+{
+  "id": "big_mushroom",
+  "max_hp": 1000,
+  "attack": 24,
+  "body": {
+    "width": 220,
+    "height": 220
+  },
+  "walk_speed": 170,
+  "keep_away": 310,
+  "appear_ticks": 45,
+  "cooldown_min_ticks": 20,
+  "cooldown_max_ticks": 60,
+  "flinch_pixels": 2,
+  "posture": {
+    "max": 170,
+    "parry_gain": 50,
+    "decay_delay_ticks": 180,
+    "decay_per_second": 14,
+    "break_ticks": 180,
+    "break_damage_scale": 1.5,
+    "armor_ticks": 90,
+    "shove_ticks": 18,
+    "shove_range": 320,
+    "shove_speed": 1100,
+    "recoil_ticks": 36
+  },
+  "moves": [
+    {
+      "id": "headbutt",
+      "red": false,
+      "min_range": 0,
+      "max_range": 400,
+      "weight": 3,
+      "windup_ticks": 30,
+      "cue_ticks": 8,
+      "active_ticks": 16,
+      "recovery_ticks": 40,
+      "rush_speed": 980,
+      "stops_on_hit": true,
+      "damage_multiplier": 1.0,
+      "hitbox": {
+        "x": -10,
+        "y": -200,
+        "width": 140,
+        "height": 190
+      },
+      "hitstop_ticks": 6,
+      "lean": 0.24,
+      "swell": 0,
+      "windup_image": "idle.png",
+      "active_image": "idle.png"
+    },
+    {
+      "id": "slow_headbutt",
+      "red": false,
+      "min_range": 0,
+      "max_range": 400,
+      "weight": 2,
+      "windup_ticks": 60,
+      "cue_ticks": 8,
+      "active_ticks": 16,
+      "recovery_ticks": 46,
+      "rush_speed": 1060,
+      "stops_on_hit": true,
+      "damage_multiplier": 1.4,
+      "hitbox": {
+        "x": -10,
+        "y": -200,
+        "width": 140,
+        "height": 190
+      },
+      "hitstop_ticks": 8,
+      "lean": 0.42,
+      "swell": 0.06,
+      "windup_image": "idle.png",
+      "active_image": "idle.png"
+    },
+    {
+      "id": "spore_burst",
+      "red": true,
+      "min_range": 0,
+      "max_range": 270,
+      "weight": 2,
+      "windup_ticks": 50,
+      "cue_ticks": 10,
+      "active_ticks": 5,
+      "recovery_ticks": 60,
+      "rush_speed": 0,
+      "stops_on_hit": false,
+      "damage_multiplier": 1.5,
+      "hitbox": {
+        "x": -255,
+        "y": -290,
+        "width": 510,
+        "height": 290
+      },
+      "hitstop_ticks": 8,
+      "lean": 0,
+      "swell": 0.35,
+      "windup_image": "swell.png",
+      "active_image": "burst.png"
+    }
+  ],
+  "view": {
+    "folder": "assets/monsters/combat_test/mushroom",
+    "height": 410,
+    "idle": "idle.png",
+    "broken": "broken.png",
+    "healed": "healed.png"
+  }
+}

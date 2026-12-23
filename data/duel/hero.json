@@ -1,0 +1,319 @@
+{
+  "max_hp": 100,
+  "attack": 20,
+  "attack_set": "test_swordsman",
+  "attack_buffer_ticks": 14,
+  "body": {
+    "width": 60,
+    "height": 170
+  },
+  "movement": {
+    "run_speed": 430,
+    "ground_acceleration": 6000,
+    "air_acceleration": 3400,
+    "gravity": 4400,
+    "fall_gravity_scale": 1.35,
+    "max_fall_speed": 2000,
+    "jump_velocity": 1500,
+    "jump_cut_scale": 0.6,
+    "coyote_ticks": 6,
+    "jump_buffer_ticks": 8,
+    "dash_speed": 1150,
+    "dash_ticks": 15,
+    "dash_cooldown_ticks": 36,
+    "air_dashes": 1,
+    "air_attack_gravity_scale": 1,
+    "sprint_speed": 430,
+    "air_jumps": 0,
+    "air_jump_velocity": 0,
+    "fast_fall_gravity_scale": 2,
+    "fast_fall_max_speed": 3000,
+    "drop_through_ticks": 0
+  },
+  "dodge": {
+    "buffer_ticks": 10,
+    "safe_from": 1,
+    "safe_to": 12
+  },
+  "guard": {
+    "damage_scale": 0.25,
+    "perfect_ticks": 10,
+    "miss_ticks": 20,
+    "buffer_ticks": 12,
+    "push_speed": 420,
+    "perfect_hitstop_ticks": 8,
+    "hit_ticks": 14
+  },
+  "hurt": {
+    "stun_ticks": 22,
+    "safe_ticks": 50,
+    "push_speed": 620,
+    "push_decay": 0.88,
+    "hop_speed": 520,
+    "hitstop_ticks": 6
+  },
+  "view": {
+    "folder": "assets/third_party/character_pack",
+    "frame_width": 96,
+    "frame_height": 64,
+    "pivot_x": 47,
+    "scale": 5,
+    "clips": [
+      {
+        "id": "idle",
+        "file": "Character-Attack-idle1.png",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "ticks": [
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "loop": true
+      },
+      {
+        "id": "run",
+        "file": "Character-run-weapon.png",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "ticks": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "loop": true
+      },
+      {
+        "id": "jump",
+        "file": "Character-jump.png",
+        "frames": [
+          1,
+          2,
+          3
+        ],
+        "ticks": [
+          6,
+          6,
+          6
+        ]
+      },
+      {
+        "id": "fall",
+        "file": "Character-falling.png",
+        "frames": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "ticks": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "loop": true
+      },
+      {
+        "id": "dash",
+        "file": "Character-dash-1.png",
+        "frames": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "ticks": [
+          4,
+          4,
+          4,
+          3
+        ]
+      },
+      {
+        "id": "guard",
+        "file": "Character-Attack-1.png",
+        "frames": [
+          2
+        ],
+        "ticks": [
+          10
+        ]
+      },
+      {
+        "id": "hurt",
+        "file": "Character-hurt-no-VFX.png",
+        "frames": [
+          0,
+          1,
+          2
+        ],
+        "ticks": [
+          8,
+          8,
+          6
+        ]
+      },
+      {
+        "id": "down",
+        "file": "Character-die.png",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17
+        ],
+        "ticks": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ]
+      },
+      {
+        "id": "z1",
+        "file": "Character-Attack-1.png",
+        "frames": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ticks": [
+          4,
+          4,
+          2,
+          2,
+          8,
+          6
+        ],
+        "contact_frame": 2,
+        "contact_frames": 2
+      },
+      {
+        "id": "z2",
+        "file": "Character-Attack-2.png",
+        "frames": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ticks": [
+          4,
+          5,
+          4,
+          3,
+          6,
+          5
+        ],
+        "contact_frame": 2,
+        "contact_frames": 1
+      },
+      {
+        "id": "z3",
+        "file": "Character-Attack-3.png",
+        "frames": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "ticks": [
+          5,
+          8,
+          5,
+          4,
+          6,
+          5,
+          5
+        ],
+        "contact_frame": 2,
+        "contact_frames": 1
+      },
+      {
+        "id": "x_pass",
+        "file": "Character-dash-1.png",
+        "frames": [
+          3,
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "ticks": [
+          5,
+          4,
+          3,
+          3,
+          5,
+          5
+        ],
+        "contact_frame": 1,
+        "contact_frames": 3
+      }
+    ]
+  }
+}

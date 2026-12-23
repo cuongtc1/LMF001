@@ -1,0 +1,338 @@
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using LumiFeast.Game.Common;
+using LumiFeast.Game.Gameplay.Combat;
+using LumiFeast.Game.Gameplay.Player;
+using LumiFeast.Game.Gameplay.World;
+using LumiFeast.Game.UI;
+using LumiFeast.Logic.Common;
+using LumiFeast.Logic.Data;
+using LumiFeast.Logic.Duel;
+
+namespace LumiFeast.Game.Gameplay.Duel;
+
+/// <summary>
+/// The combat test "dodge, parry, unleash" (round 95). All rules live in <see cref="DuelSim"/>; this scene reads the
+/// buttons, steps the fight 60 times a second and shows it.
+/// </summary>
+public partial class DuelStage : Node2D
+{
+    private const string Background = "assets/backgrounds/chapter_01/honey_forest/far.png";
+    private const float BackgroundScroll = 0.15f;
+    private const int BackgroundZ = -30;
+    private const float CameraRise = 270;
+    private const float ChestHeight = 95;
+    private const float SwordReach = 110;
+    private const float BigShake = 10;
+    private const float SmallShake = 3;
+    private const int RetryWaitTicks = 40;
+    private const string LightHit = "hit_light";
+    private const string HeavyHit = "hit_heavy";
+    private const string Ring = "slash_ring";
+    private static readonly Color BackgroundTint = new(0.62f, 0.68f, 0.8f);
+    private static readonly Color FloorColor = new("5b7a52");
+    private static readonly Color FloorEdge = new("86a86f");
+    private static readonly Color WallColor = new("3c4a4f");
+    private static readonly Color ParryColor = new("fff2b0");
+    private static readonly Color BlockColor = new("9fc4ff");
+
+    private readonly Dictionary<int, DuelMonsterView> _monsters = [];
+    private readonly SpriteStripView _hero = new();
+    private readonly GuardArc _guard = new() { ZIndex = GameConstants.PlayerZIndex };
+    private readonly Camera2D _camera = new() { PositionSmoothingEnabled = true, PositionSmoothingSpeed = 7 };
+    private readonly GameFeel _feel = new();
+    private readonly DuelHud _hud = new();
+    private DuelSim _sim = null!;
+    private DuelScript? _script;
+    private int _shownWave = -1;
+    private DuelState _shownState;
+    private int _resultTicks;
+
+    private DuelDef Def => _sim.Def;
+
+    private float GroundY => Def.Arena.GroundY;
+
+    public override void _Ready()
+    {
+        if (GameServices.Data is null)
+        {
+            GameServices.Load();
+        }
+
+        var data = GameServices.Data!;
+        if (AutoplayPath() is { } path)
+        {
+            _script = new DuelScript(path);
+            GameLog.Info(MessageKeys.AutoplayStarted, path);
+        }
+
+        var seed = _script is null ? Time.GetTicksUsec() + (ulong)Time.GetUnixTimeFromSystem() : (ulong)_script.Seed;
+        _sim = new DuelSim(data.Duel, data.AttackSet(data.Duel.Hero.AttackSet), seed, _script?.Wave ?? 0);
+        BuildArena();
+        AddChild(_hero);
+        _hero.Setup(Def.Hero.View);
+        _hero.ZIndex = GameConstants.PlayerZIndex;
+        AddChild(_guard);
+        AddChild(_camera);
+        _camera.LimitLeft = 0;
+        _camera.LimitRight = (int)Def.Arena.Width;
+        _camera.Zoom = Vector2.One * Def.Arena.CameraZoom;
+        _camera.MakeCurrent();
+        AddChild(_feel);
+        _feel.Setup(data.Feel, _camera);
+        AddChild(_hud);
+        _hud.Setup();
+        MoveCamera();
+        _camera.ResetSmoothing();
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        var device = _script is not { UsesKeys: false };
+        var restarted = device && ReadMenuKeys();
+        _sim.Step(restarted ? default : device ? ReadDevice() : _script!.Decide(_sim));
+        _script?.PressKeys();
+        foreach (var item in _sim.Events)
+        {
+            ShowEvent(item);
+        }
+
+        if (_sim.Hitstop == 0 || _sim.Events.Count > 0)
+        {
+            ShowBodies();
+        }
+
+        ShowState();
+        MoveCamera();
+        RunScript();
+    }
+
+    private static string? AutoplayPath() =>
+        OS.GetCmdlineUserArgs().FirstOrDefault(arg => arg.StartsWith(GameConstants.AutoplayArgument, System.StringComparison.Ordinal))?[GameConstants.AutoplayArgument.Length..];
+
+    private static DuelInput ReadDevice() => new(
+        Input.GetAxis(InputActions.MoveLeft, InputActions.MoveRight),
+        Input.IsActionJustPressed(InputActions.Jump),
+        Input.IsActionPressed(InputActions.Jump),
+        Input.IsActionJustPressed(InputActions.Dash),
+        Input.IsActionJustPressed(InputActions.AttackLight),
+        Input.IsActionJustPressed(InputActions.AttackHeavy),
+        Input.IsActionPressed(InputActions.AttackHeavy));
+
+    /// <summary>1, 2, 3 choose a wave at any time; Z fights again once a fight is over.</summary>
+    /// <returns>True when a fight just started.</returns>
+    private bool ReadMenuKeys()
+    {
+        for (var wave = 0; wave < Def.Arena.Waves.Count; wave++)
+        {
+            if (Input.IsPhysicalKeyPressed(Key.Key1 + wave) && (_sim.Wave != wave || _sim.Tick > 30))
+            {
+                StartWave(wave);
+                return true;
+            }
+        }
+
+        // a short wait, so mashing Z does not skip the moment that shows what went wrong
+        _resultTicks = _sim.State == DuelState.Fighting ? 0 : _resultTicks + 1;
+        if (_resultTicks < RetryWaitTicks || !Input.IsActionJustPressed(InputActions.AttackLight))
+        {
+            return false;
+        }
+
+        StartWave(_sim.State == DuelState.Won ? 0 : _sim.Wave);
+        return true;
+    }
+
+    private void StartWave(int wave)
+    {
+        foreach (var view in _monsters.Values.Where(IsInstanceValid))
+        {
+            view.QueueFree();
+        }
+
+        _monsters.Clear();
+        _shownWave = -1;
+        _sim.StartWave(wave);
+    }
+
+    private void BuildArena()
+    {
+        var width = Def.Arena.Width;
+        var background = StageBuilder.AddLayer(this, new LayerDef(Background, BackgroundScroll, BackgroundZ));
+        background.Modulate = BackgroundTint; // quiet, so bodies stand out
+        AddChild(new ColorRect { Color = FloorColor, Position = new Vector2(-400, GroundY), Size = new Vector2(width + 800, 600), ZIndex = -5 });
+        AddChild(new ColorRect { Color = FloorEdge, Position = new Vector2(-400, GroundY), Size = new Vector2(width + 800, 10), ZIndex = -5 });
+        AddChild(new ColorRect { Color = WallColor, Position = new Vector2(-400, GroundY - 1400), Size = new Vector2(400, 1400), ZIndex = -5 });
+        AddChild(new ColorRect { Color = WallColor, Position = new Vector2(width, GroundY - 1400), Size = new Vector2(400, 1400), ZIndex = -5 });
+    }
+
+    private void ShowBodies()
+    {
+        var hero = _sim.Hero;
+        _hero.Position = new Vector2(hero.X, GroundY + hero.Y);
+        _hero.Ghost = hero is { IsDashing: true, IsSafe: true };
+        _guard.Show(hero.Guard.IsUp, hero.Guard.ParryOpen || hero.GuardHit, hero.Facing, _hero.Position);
+        _hero.Show(new ViewState(
+            hero.Facing,
+            hero.VelocityX,
+            hero.VelocityY,
+            hero.OnFloor,
+            hero.IsDashing,
+            hero.IsBlinking,
+            hero.IsStunned,
+            hero.Attack is not null,
+            hero.Attack is { } attack ? attack.ViewClip ?? attack.Id : string.Empty,
+            hero.SwingId,
+            hero.AttackProgress,
+            hero.Guard.IsUp,
+            false,
+            hero.GuardHit,
+            hero.Health.IsDead,
+            false));
+        foreach (var monster in _sim.Monsters.Where(monster => !_monsters.ContainsKey(monster.Id)))
+        {
+            var view = new DuelMonsterView();
+            AddChild(view);
+            view.Setup(monster, GameServices.Data.Feel.MonsterPose);
+            _monsters[monster.Id] = view;
+        }
+
+        foreach (var view in _monsters.Values.Where(IsInstanceValid))
+        {
+            view.Step(GroundY);
+        }
+    }
+
+    private void ShowState()
+    {
+        _hud.ShowHealth(_sim.Hero.Health);
+        if (_shownWave != _sim.Wave)
+        {
+            _shownWave = _sim.Wave;
+            _hud.ShowWave(_sim.Wave, Def.Arena.Waves.Count, Def.Arena.Waves[_sim.Wave].Title);
+        }
+
+        if (_shownState != _sim.State)
+        {
+            _shownState = _sim.State;
+            if (_sim.State != DuelState.Fighting)
+            {
+                _hud.ShowResult(_sim.State == DuelState.Won);
+                AudioService.Play(_sim.State == DuelState.Won ? SoundIds.RunClear : SoundIds.RunDefeat);
+            }
+        }
+    }
+
+    private void ShowEvent(in DuelEvent item)
+    {
+        var at = new Vector2(item.X, GroundY + item.Y - ChestHeight);
+        var facing = _sim.Hero.Facing;
+        switch (item.Kind)
+        {
+            case DuelEventKind.Swing:
+                AudioService.Play(item.Name == "z3" ? SoundIds.SwingHeavy : SoundIds.SwingLight);
+                break;
+            case DuelEventKind.SlashHit:
+                ShowSlashHit(item);
+                break;
+            case DuelEventKind.Dash:
+                AudioService.Play(SoundIds.Dash);
+                break;
+            case DuelEventKind.Jump:
+                AudioService.Play(SoundIds.Jump);
+                break;
+            case DuelEventKind.Land:
+                AudioService.Play(SoundIds.Land);
+                break;
+            case DuelEventKind.Blocked:
+                AudioService.Play(SoundIds.GuardBlock);
+                _hero.Flash(BlockColor);
+                _feel.ShowDamage(at, item.Amount, Colors.LightGray);
+                break;
+            case DuelEventKind.Parried:
+                AudioService.Play(SoundIds.GuardPerfect);
+                _hero.Flash(ParryColor);
+                _feel.PlayEffect(HeavyHit, at + new Vector2(facing * SwordReach / 2, 0), facing);
+                _feel.Shake(BigShake / 2);
+                break;
+            case DuelEventKind.HeroHurt:
+                AudioService.Play(SoundIds.Hurt);
+                _hero.Flash(Colors.White);
+                _feel.PlayEffect(HeavyHit, at, facing);
+                _feel.ShowDamage(at + new Vector2(0, -ChestHeight), item.Amount, Colors.OrangeRed);
+                _feel.Shake(BigShake);
+                break;
+            case DuelEventKind.Rush:
+                AudioService.Play(SoundIds.MonsterAttack);
+                break;
+            case DuelEventKind.Broken:
+                AudioService.Play(SoundIds.CrateBreak);
+                _feel.PlayEffect(Ring, at, facing);
+                _feel.Shake(BigShake);
+                break;
+            case DuelEventKind.Shove:
+                AudioService.Play(SoundIds.SwingHeavy);
+                _feel.PlayEffect(Ring, at, facing);
+                break;
+            case DuelEventKind.Healed:
+                AudioService.Play(SoundIds.MonsterHealed);
+                break;
+        }
+    }
+
+    private void ShowSlashHit(in DuelEvent item)
+    {
+        var strong = item.Name is "z3" or "x_pass";
+        AudioService.Play(strong ? SoundIds.HitHeavy : SoundIds.HitLight);
+        if (_monsters.TryGetValue(item.MonsterId, out var view) && IsInstanceValid(view))
+        {
+            view.Hit();
+        }
+
+        // the spark sits where the sword meets the body, not in the middle of the monster
+        var side = _sim.Hero.X < item.X ? -1 : 1;
+        var id = item.MonsterId;
+        var monster = _sim.Monsters.First(found => found.Id == id);
+        var at = new Vector2(item.X + (side * monster.HalfWidth * 0.6f), GroundY - Mathf.Min(ChestHeight, monster.Def.Body.Height * 0.7f));
+        _feel.PlayEffect(strong ? HeavyHit : LightHit, at, _sim.Hero.Facing);
+        _feel.ShowDamage(new Vector2(item.X - 20, GroundY - monster.Def.Body.Height - 60), item.Amount, monster.State == DuelMonsterState.Broken ? Colors.Gold : Colors.White);
+        _feel.Shake(strong ? SmallShake * 2 : SmallShake);
+    }
+
+    /// <summary>Between the hero and the nearest monster, so both are on screen.</summary>
+    private void MoveCamera()
+    {
+        var hero = _sim.Hero.X;
+        var alive = _sim.Monsters.Where(monster => monster.IsAlive).ToList();
+        var other = alive.Count > 0 ? alive.Average(monster => monster.X) : hero;
+        _camera.Position = new Vector2((hero * 0.65f) + (other * 0.35f), GroundY - CameraRise);
+    }
+
+    private void RunScript()
+    {
+        if (_script is null)
+        {
+            return;
+        }
+
+        if (_script.Shot(_sim.Events) is { } name)
+        {
+            GD.Print($"[duel] {name} hero={_hero.Picture} tick={_sim.Hero.AttackTick} phase={_sim.Hero.Phase}");
+            Shoot(name);
+        }
+
+        if (_script.Finished)
+        {
+            GD.Print($"[duel] end wave={_sim.Wave + 1} state={_sim.State} hp={_sim.Hero.Health.Current} monsters={string.Join(' ', _sim.Monsters.Select(monster => monster.Health.Current))}");
+            GetTree().Quit();
+        }
+    }
+
+    /// <summary>The picture of this very tick: it is drawn after the physics step.</summary>
+    private async void Shoot(string name)
+    {
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        GetViewport().GetTexture().GetImage().SavePng($"user://{name}.png");
+    }
+}

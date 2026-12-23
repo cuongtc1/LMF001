@@ -1,0 +1,1 @@
+{"keys": [[20, "Right", 30], [52, "Z", 3], [70, "Z", 3], [92, "Z", 3], [150, "Shift", 3], [180, "Up", 12], [230, "X", 4], [270, "X", 40], [330, "3", 3], [1500, "Z", 3]], "seed": 1, "wave": 0, "end_tick": 1560, "shot_on": ["Swing", "Dash", "Jump", "GuardUp", "WaveStarted", "HeroDown", "Blocked", "Parried", "HeroHurt"], "shot_count": 5, "screenshots": [1550]}

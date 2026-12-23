@@ -1,0 +1,179 @@
+using LumiFeast.Logic.Combat;
+using LumiFeast.Logic.Common;
+using LumiFeast.Logic.Data;
+using LumiFeast.Logic.Enemies;
+
+namespace LumiFeast.Logic.Duel;
+
+/// <summary>
+/// The whole combat test without a screen: one flat floor, one hero, a few monsters. The game draws it and the tests
+/// let bots play it, so a rule is checked over hundreds of fights and not by one lucky run.
+/// </summary>
+public sealed class DuelSim
+{
+    private readonly DuelDef _def;
+    private readonly AttackSetDef _attacks;
+    private readonly SeededRandom _random;
+    private readonly List<DuelMonster> _monsters = [];
+    private readonly List<DuelEvent> _events = [];
+    private AttackTurns _turns;
+    private DuelInput _kept;
+    private int _sinceWindup;
+    private int _waveDelay;
+    private int _nextId;
+
+    public DuelSim(DuelDef def, AttackSetDef attacks, ulong seed, int wave = 0)
+    {
+        _def = def;
+        _attacks = attacks;
+        _random = new SeededRandom(seed);
+        _turns = new AttackTurns(def.Arena.MaxAttackers);
+        Hero = null!;
+        StartWave(wave);
+    }
+
+    public DuelDef Def => _def;
+
+    public DuelHero Hero { get; private set; }
+
+    public IReadOnlyList<DuelMonster> Monsters => _monsters;
+
+    /// <summary>What happened in the last step.</summary>
+    public IReadOnlyList<DuelEvent> Events => _events;
+
+    public DuelState State { get; private set; }
+
+    public int Wave { get; private set; }
+
+    /// <summary>Freeze ticks left: everybody holds still after a hit, but button presses are remembered.</summary>
+    public int Hitstop { get; private set; }
+
+    /// <summary>Ticks of the current wave, freezes included.</summary>
+    public int Tick { get; private set; }
+
+    /// <summary>Full health, this wave from its start. Also the quick retry after a defeat.</summary>
+    public void StartWave(int wave) => StartWave(wave, _def.Arena.HeroX, 1);
+
+    private void StartWave(int wave, float heroX, int facing)
+    {
+        Wave = wave;
+        State = DuelState.Fighting;
+        Hero = new DuelHero(_def.Hero, _def.Arena, _attacks, _events, heroX, facing);
+        _turns = new AttackTurns(_def.Arena.MaxAttackers);
+        _monsters.Clear();
+        _events.Clear();
+        _kept = default;
+        Hitstop = 0;
+        Tick = 0;
+        _sinceWindup = _def.Arena.AttackGapTicks;
+        _waveDelay = _def.Arena.WaveDelayTicks;
+        foreach (var spawn in _def.Arena.Waves[wave].Spawns)
+        {
+            // always on the open side, never on top of the hero
+            var x = heroX <= _def.Arena.Width / 2 ? spawn.X : _def.Arena.Width - spawn.X;
+            _monsters.Add(new DuelMonster(_nextId++, _def.Monsters[spawn.Monster], x, _random, _events));
+        }
+    }
+
+    public void Step(in DuelInput input)
+    {
+        _events.Clear();
+        if (Tick == 0)
+        {
+            _events.Add(new DuelEvent(DuelEventKind.WaveStarted, 0, 0, Wave));
+        }
+
+        Tick++;
+        // a press during a freeze must not get lost (the old game did lose it: every hit ate the next button)
+        var merged = Keep(input);
+        if (Hitstop > 0)
+        {
+            Hitstop--;
+            _kept = merged;
+            return;
+        }
+
+        _kept = default;
+        Hero.Step(merged, _monsters);
+        _sinceWindup++;
+        foreach (var monster in _monsters)
+        {
+            var before = monster.State;
+            monster.Step(Hero, _turns, () => State == DuelState.Fighting && _sinceWindup >= _def.Arena.AttackGapTicks);
+            if (before != DuelMonsterState.Windup && monster.State == DuelMonsterState.Windup)
+            {
+                _sinceWindup = 0;
+            }
+
+            monster.X = Math.Clamp(monster.X, monster.HalfWidth, _def.Arena.Width - monster.HalfWidth);
+        }
+
+        SpreadMonsters();
+        Hitstop = Hero.StepBlade(_monsters);
+        foreach (var monster in _monsters)
+        {
+            Hitstop = Math.Max(Hitstop, monster.StepBlade(Hero, _def.Hero));
+        }
+
+        StepResult();
+    }
+
+    private DuelInput Keep(in DuelInput input) => input with
+    {
+        JumpPressed = input.JumpPressed || _kept.JumpPressed,
+        DashPressed = input.DashPressed || _kept.DashPressed,
+        SlashPressed = input.SlashPressed || _kept.SlashPressed,
+        GuardPressed = input.GuardPressed || _kept.GuardPressed,
+    };
+
+    private void SpreadMonsters()
+    {
+        for (var i = 0; i < _monsters.Count; i++)
+        {
+            for (var j = i + 1; j < _monsters.Count; j++)
+            {
+                var (a, b) = (_monsters[i], _monsters[j]);
+                if (!a.IsAlive || !b.IsAlive || !a.BlocksBody || !b.BlocksBody)
+                {
+                    continue;
+                }
+
+                var push = BodyBlock.PushOut(a.X, a.HalfWidth, b.X, b.HalfWidth) / 2;
+                a.X += push;
+                b.X -= push;
+            }
+        }
+    }
+
+    private void StepResult()
+    {
+        if (State != DuelState.Fighting)
+        {
+            return;
+        }
+
+        if (Hero.Health.IsDead)
+        {
+            State = DuelState.Lost;
+        }
+        else if (_monsters.All(monster => !monster.IsAlive) && _waveDelay-- <= 0)
+        {
+            if (Wave + 1 < _def.Arena.Waves.Count)
+            {
+                NextWave();
+            }
+            else
+            {
+                State = DuelState.Won;
+                _events.Add(new DuelEvent(DuelEventKind.Cleared, Hero.X, Hero.Y));
+            }
+        }
+    }
+
+    private void NextWave()
+    {
+        var events = _events.ToList();
+        StartWave(Wave + 1, Hero.X, Hero.Facing);
+        _events.AddRange(events);
+    }
+}
