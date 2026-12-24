@@ -64,6 +64,7 @@
     "land": "land",
     "dash": "dash",
     "guard": "guard",
+    "guard_raise": "guard_raise",
     "guard_hit": "guard_hit",
     "hurt": "hurt",
     "knockdown": "knockdown",

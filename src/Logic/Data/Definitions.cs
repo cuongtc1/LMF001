@@ -68,6 +68,7 @@ public sealed record AmuletDef(string Id, IReadOnlyList<AmuletEffectDef> Effects
 /// <param name="IconFolder">Each amulet's icon is {IconFolder}/{amulet id}.png.</param>
 public sealed record AmuletSetDef(string Id, IReadOnlyList<AmuletDef> Amulets, string IconFolder = "");
 
+/// <param name="GuardRaise">Plays once before Guard; it covers the parry window.</param>
 /// <param name="DefaultAttack">Clip for attacks that have no animation of their own yet.</param>
 public sealed record SpineViewDef(
     string Skeleton,
@@ -83,6 +84,7 @@ public sealed record SpineViewDef(
     string Land,
     string Dash,
     string Guard,
+    string GuardRaise,
     string GuardHit,
     string Hurt,
     string Knockdown,

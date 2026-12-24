@@ -16,7 +16,6 @@ public partial class SpineLumiView : Node2D, ICharacterView
     private const float RunSpeedThreshold = 40;
     private const int BlinkTicks = 4;
     private const int Track = 0;
-    private const float MillisecondsPerSecond = 1000;
 
     private static readonly Color CounterGlow = new(1.5f, 1.3f, 0.6f);
 
@@ -28,7 +27,7 @@ public partial class SpineLumiView : Node2D, ICharacterView
     private int _swingId = -1;
     private float _clipSeconds;
     private bool _wasOnFloor = true;
-    private double _landingEndMs;
+    private int _landingTicks;
     private float _squash;
     private int _blink;
 
@@ -58,12 +57,35 @@ public partial class SpineLumiView : Node2D, ICharacterView
             return;
         }
 
+        // attacks and the hurt clip end in the ready stance, so what follows them starts like from idle
+        var from = _swingId >= 0 || _clip == _view.Hurt ? _view.Idle : _clip;
         _swingId = -1;
         var clip = PickClip(state);
         if (clip != _clip)
         {
-            Play(clip, IsLoop(clip), 1);
+            Enter(from, clip);
         }
+    }
+
+    /// <summary>The skeleton may hold a clip "from_to" for a change that needs its own way there.</summary>
+    private string? Between(string from, string to)
+    {
+        var name = $"{from}_{to}";
+        return _data.FindAnimation(name) is null ? null : name;
+    }
+
+    private void Enter(string from, string clip)
+    {
+        var between = clip == _view.Guard && from != _view.GuardHit ? _view.GuardRaise : Between(from, clip);
+        if (between is null)
+        {
+            Play(clip, IsLoop(clip), 1);
+            return;
+        }
+
+        Play(between, false, 1);
+        _sprite.GetAnimationState().AddAnimation(clip, 0, IsLoop(clip), Track);
+        _clip = clip;
     }
 
     private bool IsLoop(string clip) =>
@@ -112,7 +134,7 @@ public partial class SpineLumiView : Node2D, ICharacterView
             return speed > _view.SprintFromSpeed ? _view.Sprint : _view.Run;
         }
 
-        return Time.GetTicksMsec() < _landingEndMs ? _view.Land : _view.Idle;
+        return _landingTicks > 0 ? _view.Land : _view.Idle;
     }
 
     private void ShowAttack(in ViewState state)
@@ -121,7 +143,7 @@ public partial class SpineLumiView : Node2D, ICharacterView
         {
             _swingId = state.SwingId;
             var clip = _data.FindAnimation(state.AttackId) is null ? _view.DefaultAttack : state.AttackId;
-            Play(clip, false, 0);
+            Play(Between(_clip, clip) ?? clip, false, 0);
         }
 
         _entry?.SetTrackTime(state.AttackProgress * _clipSeconds);
@@ -133,18 +155,19 @@ public partial class SpineLumiView : Node2D, ICharacterView
         _clipSeconds = _data.FindAnimation(clip).GetDuration();
         _entry = _sprite.GetAnimationState().SetAnimation(clip, loop, Track);
         _entry.SetTimeScale(timeScale);
-        if (clip == _view.Dash || clip == _view.Hurt)
+        if (clip == _view.Dash || clip == _view.Hurt || clip == _view.GuardRaise)
         {
-            _entry.SetMixDuration(0); // both answer something that already happened: the strong pose shows at once
+            _entry.SetMixDuration(0); // these answer something that already happened: the strong pose shows at once
         }
     }
 
     private void ShowBody(in ViewState state)
     {
+        _landingTicks = Mathf.Max(0, _landingTicks - 1);
         if (state.OnFloor && !_wasOnFloor)
         {
             _squash = LandSquash;
-            _landingEndMs = Time.GetTicksMsec() + _data.FindAnimation(_view.Land).GetDuration() * MillisecondsPerSecond;
+            _landingTicks = Mathf.RoundToInt(_data.FindAnimation(_view.Land).GetDuration() * Engine.PhysicsTicksPerSecond);
         }
 
         _wasOnFloor = state.OnFloor;

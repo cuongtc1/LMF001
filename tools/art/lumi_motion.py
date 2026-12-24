@@ -1,4 +1,4 @@
-"""Second-pass motion for Lumi: seven clips written as poses in world space, then solved and curve-fitted into Spine keys.
+"""Second-pass motion for Lumi: clips written as poses in world space, then solved and curve-fitted into Spine keys.
 
 A pose says where the body leans, where the arm and the blade point (degrees, 0 = forward, 90 = up, 180 = back) and
 where the feet stand (rig units, floor = 0). The legs are solved from the feet, hair and skirt are springs that react
@@ -73,10 +73,12 @@ class Body:
         ankle = {s: p('hip') + p(f'leg_{s}') + p(f'boot_{s}') for s in 'LR'}
         self.stand = {s: ankle[s][0] + self.sole[s][2][0] for s in 'LR'}
 
-    def idle(self):
-        """The first tick of the idle clip, in pose channels."""
-        return dict(hx=0, hy=0, hr=0, torso=0, sq=0, tw=0, head=0, arm=self.arm0['R'] + 18, fore=self.fore0['R'] + 40, sword=50, sl=1,
-                    al=self.arm0['L'] - 6, fl=self.fore0['L'] - 12, rx=self.stand['R'], ry=0, ra=0, lx=self.stand['L'], ly=0, la=0)
+    def idle(self, phase=0.0):
+        """The ready stance: weight on the back leg, the sword low in front. phase 0..1 is one breath; every clip starts from and returns to phase 0."""
+        breath, late, last = (math.sin(2 * math.pi * (phase - lag)) - math.sin(-2 * math.pi * lag) for lag in (0, 0.10, 0.18))
+        return dict(hx=-30 + 3 * late, hy=-30 + 8 * breath, hr=-3, torso=-5 + 1.4 * breath, sq=0.02 * breath, tw=0, head=-1 - 1.4 * late,
+                    arm=-60 + 3 * late, fore=-22 + 4 * last, sword=-27 + 3.5 * last, sl=1, al=-116 + 3 * late, fl=-144 + 5 * last,
+                    rx=self.stand['R'] + 42, ry=0, ra=0, lx=self.stand['L'] - 16, ly=0, la=0)
 
     def solve(self, c):
         """Pose channels to local bone values: name -> [rotation, x, y, scaleX, scaleY, shearY], offsets from the setup pose."""
@@ -141,6 +143,8 @@ class Springs:
         'front_hair': ('head', (0, 320), 0.170, 0.36, 0.06, 0.05, 4),
     }
 
+    SPREAD = {'tail_L': -1, 'tail_R': 0.6}
+
     def __init__(self):
         self.angle = {n: 0.0 for n in self.PARTS}
         self.speed = {n: 0.0 for n in self.PARTS}
@@ -155,15 +159,18 @@ class Springs:
         return other
 
     def step(self, body, root_speed):
-        """root_speed: rig units per tick that the game moves the whole body."""
+        """root_speed: rig units per tick that the game moves the whole body, a number or (x, y)."""
+        root = np.array(root_speed if isinstance(root_speed, tuple) else (root_speed, 0.0), float)
         for n, (bone, at, stiff, damp, react, trail, limit) in self.PARTS.items():
             here = body.point(bone, *at)
             before = self.last.get(n, here)
-            v = here - before + np.array([root_speed, 0.0])
+            v = here - before + root
             a = v - self.velocity.get(n, v)
             self.last[n], self.velocity[n] = here, v
             sign = -1 if n == 'ahoge' else 1  # the ahoge stands up: its tip trails the other way round
             rest = -trail * v[0] + 0.25 * trail * -v[1] * (1 if n != 'skirt' else 0)
+            if n in self.SPREAD:  # falling lifts the tails away from the body, rising presses them to it
+                rest += self.SPREAD[n] * max(-10, -0.15 * root[1])
             rest = max(-limit, min(limit, rest))
             push = -react * a[0] * 0.8
             self.speed[n] += stiff * (rest - self.angle[n]) - damp * self.speed[n] + push * 0.5
@@ -305,7 +312,7 @@ class Moves:
         self.springs = {}
 
     def play(self, name, poses, total, root_speed, start=None, breaks=(), order=None, flip=None, slots=None):
-        """root_speed(tick): game pixels per tick. start: springs carried over from the clip before."""
+        """root_speed(tick): game pixels per tick, a number or (x, y). start: springs carried over from the clip before."""
         springs = start.copy() if start else Springs()
         springs.last = {}
         samples, saved = [], {}
@@ -319,7 +326,9 @@ class Moves:
                     for part in springs.angle:
                         for store in (springs.angle, springs.speed, springs.tip):
                             store[part] *= -1
-            angle, tip = springs.step(self.body, root_speed(tick) / VIEW_SCALE)
+            speed = root_speed(tick)
+            speed = tuple(v / VIEW_SCALE for v in speed) if isinstance(speed, tuple) else speed / VIEW_SCALE
+            angle, tip = springs.step(self.body, speed)
             hang(out, pose, angle, tip)
             samples.append(out)
             saved[tick] = springs.copy()
@@ -330,17 +339,16 @@ class Moves:
         self.poses[name], self.springs[name] = poses, saved
 
     # Z1: over the shoulder, down in front. Contact 8, live 8-11, next slash from 18, ends 26.
-    def z1(self):
-        i = self.idle
-        p = Poses(i)
-        p.at(4, 'out', hx=-46, hy=-34, torso=9, tw=-1, head=3, arm=118, fore=146, sword=150, sq=-0.02, rx=100, ry=46, ra=14, lx=-134, al=-52, fl=-12)
-        p.at(6, 'io', hx=-40, hy=-40, torso=10, arm=124, fore=154, sword=168, rx=130, ry=54, ra=16)
-        p.at(7, 'lin', hx=6, hy=-46, torso=-4, tw=0, head=0, arm=62, fore=70, sword=92, rx=215, ry=24, ra=10, al=-100, fl=-90)
+    def z1(self, name='z1', start=None):
+        p = Poses(start or self.idle)
+        p.at(4, 'out', hx=-46, hy=-34, torso=9, tw=-0.4, head=3, arm=50, fore=70, sword=138, sq=-0.02, rx=100, ry=46, ra=14, lx=-134, al=-52, fl=-12)
+        p.at(6, 'io', hx=-40, hy=-40, torso=10, arm=52, fore=74, sword=152, rx=130, ry=54, ra=16)
+        p.at(7, 'lin', hx=6, hy=-46, torso=-4, tw=0, head=0, arm=36, fore=50, sword=88, rx=215, ry=24, ra=10, al=-100, fl=-90)
         p.at(8, 'lin', hx=52, hy=-66, torso=-20, tw=1, head=-4, sq=-0.03, arm=-2, fore=6, sword=6, rx=262, ry=0, ra=0, lx=-196, la=-20, al=-160, fl=-176)
         p.at(11, 'out', hx=70, hy=-74, torso=-24, head=-6, arm=-30, fore=-22, sword=-30, sq=0, lx=-206, la=-26, al=-172, fl=-194)
         p.at(18, 'io', hx=64, hy=-70, torso=-21, arm=-34, fore=-26, sword=-35, al=-166, fl=-186)
         self.recover(p, 26)
-        self.play('z1', p, 26, lambda t: 5 if 0 < t <= 12 else 0)
+        self.play(name, p, 26, lambda t: 5 if 0 < t <= 12 else 0)
 
     def recover(self, p, end):
         p.at(end - 3, 'io', ry=0)
@@ -350,7 +358,7 @@ class Moves:
     def z2(self):
         start = self.poses['z1'].get(18)
         p = Poses(start)
-        p.at(3, 'io', sword=-96, sl=0.42, arm=-70, fore=-84)
+        p.at(3, 'io', sword=-96, arm=-70, fore=-84).at(2, 'out', sl=0.34).at(4, 'lin', sl=0.36)
         p.at(6, 'out', hx=14, hy=-104, torso=-22, tw=-0.8, head=-2, arm=-128, fore=-146, sword=-160, sl=0.95, sq=-0.03, rx=250, lx=-190, la=-10, al=-60, fl=-30)
         p.at(7, 'lin', hx=16, hy=-104, sword=-164)
         p.at(8, 'lin', hx=52, hy=-76, torso=-14, tw=0.3, arm=-66, fore=-58, sword=-74, sl=0.45, rx=290, ry=16, al=-120, fl=-110)
@@ -364,14 +372,14 @@ class Moves:
     def z3(self):
         start = self.poses['z2'].get(19)
         p = Poses(start)
-        p.at(4, 'io', hx=40, hy=-78, torso=2, tw=-0.3, head=0, sq=-0.05, arm=92, fore=112, sword=128, rx=250, ry=0, lx=-140, ly=0, la=0, al=-90, fl=-70)
-        p.at(9, 'out', hx=30, hy=96, torso=15, tw=-1, head=7, sq=0.05, arm=122, fore=158, sword=196, rx=210, ry=120, ra=16, lx=-130, ly=96, la=-34, al=-30, fl=15)
-        p.at(11, 'io', hx=40, hy=104, torso=17, arm=126, fore=164, sword=206, ry=150, ly=110)
-        p.at(12, 'lin', hx=80, hy=10, torso=-4, tw=0.2, head=0, arm=66, fore=74, sword=104, sq=0.02, rx=290, ry=50, ly=40, al=-110, fl=-100)
+        p.at(4, 'io', hx=40, hy=-78, torso=2, tw=-0.3, head=0, sq=-0.05, arm=50, fore=66, sword=112, rx=250, ry=0, lx=-140, ly=0, la=0, al=-90, fl=-70)
+        p.at(9, 'out', hx=30, hy=96, torso=15, tw=-0.4, head=7, sq=0.05, arm=62, fore=74, sword=146, rx=210, ry=120, ra=16, lx=-130, ly=96, la=-34, al=-30, fl=15)
+        p.at(11, 'io', hx=40, hy=104, torso=17, arm=64, fore=80, sword=162, ry=150, ly=110)
+        p.at(12, 'lin', hx=80, hy=10, torso=-4, tw=0.2, head=0, arm=42, fore=52, sword=92, sq=0.02, rx=290, ry=50, ly=40, al=-110, fl=-100)
         p.at(13, 'lin', hx=118, hy=-104, torso=-32, tw=1, head=-10, arm=-12, fore=-2, sword=-4, sq=-0.06, rx=345, ry=0, ra=0, lx=-230, ly=0, la=-34, al=-168, fl=-186)
         p.at(16, 'out', hx=128, hy=-128, torso=-36, head=-13, arm=-34, fore=-24, sword=-25, sq=-0.03, lx=-240, al=-196, fl=-214)
         p.at(24, 'io', hx=122, hy=-118, torso=-31, head=-10, arm=-36, fore=-26, sword=-28, sq=0, al=-186, fl=-202)
-        p.at(33, 'io', hx=20, hy=-14, torso=-3, tw=0.2, head=-1, arm=-60, fore=-14, sword=36, rx=150, lx=-150, la=0, al=-126, fl=-150)
+        p.at(33, 'io', hx=20, hy=-14, torso=-3, tw=0.2, head=-1, arm=-56, fore=-20, sword=-20, rx=165, lx=-150, la=0, al=-126, fl=-150)
         self.recover(p, 38)
         self.play('z3', p, 38, lambda t: 5 if 0 < t <= 18 else 0, self.springs['z2'][19])
 
@@ -403,6 +411,17 @@ class Moves:
         springs = Springs()
         self.play('dash', p, 15, lambda t: 1150 / 60, springs, order=[(0, False)])
 
+    @staticmethod
+    def squeezed_eyes(until):
+        """Swaps in the hurt face from the first tick; until: the tick the eyes open again, None = stay shut."""
+        def swap(shut, usual):
+            keys = [{'time': 0, 'name': shut}]
+            if until is not None:
+                keys.append({'time': round(until * TICK, 4), 'name': usual})
+            return {'attachment': keys}
+
+        return {**{n: swap(None, n) for n in FACE}, 'head': swap('head_hurt', 'head')}
+
     # Hurt: 22 ticks. The hop lands around tick 14.
     def hurt(self):
         i = dict(self.idle, torso=10, head=12, hx=-20, arm=-50, fore=0, sword=20, al=-80, fl=-60)
@@ -412,15 +431,34 @@ class Moves:
         p.at(14, 'in', hx=-24, hy=-74, torso=-8, head=-10, sq=-0.04, arm=-62, fore=-34, sword=-24, rx=150, ry=0, ra=0, lx=-190, ly=0, la=0, al=-110, fl=-120)
         p.at(16, 'io', hx=-18, hy=-80, torso=-10, head=-12)
         self.recover(p, 22)
-        shut, open_again = 0, round(17 * TICK, 4)
-        face = {n: {'attachment': [{'time': shut, 'name': None}, {'time': open_again, 'name': n}]} for n in FACE}
-        face['head'] = {'attachment': [{'time': shut, 'name': 'head_hurt'}, {'time': open_again, 'name': 'head'}]}
-        self.play('hurt', p, 22, lambda t: -620 / 60 * 0.88 ** t, slots=face)
+        self.play('hurt', p, 22, lambda t: -620 / 60 * 0.88 ** t, slots=self.squeezed_eyes(17))
 
-    # Run: 24 ticks for two steps at 430 px/s, feet locked to the floor while they carry her.
-    def run(self):
-        cycle, speed = 24, 430 / 60 / VIEW_SCALE
-        stance = 0.36
+    def loop(self, name, pose, cycle, speed=0, sway=0):
+        """pose(tick) repeats after cycle ticks. sway: degrees of air moving hair and skirt, for poses that hardly move."""
+        def swayed(tick, angle, tip):
+            w = 2 * math.pi * tick / cycle
+            wave = {'tail_L': math.sin(w), 'tail_R': 0.8 * math.sin(w - 0.7), 'skirt': 0.45 * math.sin(w - 1.2), 'ahoge': 0.7 * math.sin(w - 0.4)}
+            return tuple({n: v + sway * wave.get(n, 0) for n, v in part.items()} for part in (angle, tip))
+
+        springs = Springs()
+        for tick in range(cycle * 8):
+            self.body.solve(pose(tick))
+            springs.step(self.body, speed)
+        samples = []
+        for tick in range(cycle):
+            c = pose(tick)
+            out = self.body.solve(c)
+            hang(out, c, *swayed(tick, *springs.step(self.body, speed)))
+            samples.append(out)
+        samples.append({n: list(v) for n, v in samples[0].items()})
+        self.clips[name] = write(samples, {})
+
+    def stand(self):
+        self.loop('idle', lambda tick: self.body.idle(tick / 96), 96, sway=4)
+
+    def gait(self, name, pixels_per_second, cycle, stance, lean, lift):
+        """Two steps per cycle, feet locked to the floor while they carry her."""
+        speed = pixels_per_second / 60 / VIEW_SCALE
         reach = speed * cycle * stance
         front = reach * 0.54
 
@@ -431,46 +469,138 @@ class Moves:
                 return centre + front - reach * u, 0, 9 * max(0, 1 - 4 * u) - 30 * max(0, (u - 0.55) / 0.45) ** 1.5
             u = (phase - stance) / (1 - stance)
             x = centre + front - reach + reach * (0.5 - 0.5 * math.cos(math.pi * u)) + 24 * math.sin(2 * math.pi * u) * -1
-            lift = 132 * math.sin(math.pi * u ** 0.8) ** 1.1
+            height = lift * math.sin(math.pi * u ** 0.8) ** 1.1
             angle = -30 + 39 * u - 36 * math.sin(math.pi * min(1, u * 1.15)) ** 1.2 * (1 - u * 0.4) if u < 0.87 else -30 + 39 * u
-            return x, lift, angle
-
-        i = self.idle
+            return x, height, angle
 
         def pose(tick):
             w = (tick / cycle) % 1
-            c = dict(i)
+            c = dict(self.idle)
             c['rx'], c['ry'], c['ra'] = foot(w, 40)
             c['lx'], c['ly'], c['la'] = foot(w + 0.5, -30)
             bob = math.cos(4 * math.pi * (w - 0.18))  # lowest in the middle of each step
             swing = math.cos(2 * math.pi * (w - 0.04))  # plus = right foot in front
-            c.update(hx=10, hy=-34 - 24 * bob, hr=0, torso=-11 - 2.5 * bob, sq=-0.014 * bob, head=-3 + 2 * bob, tw=-0.55 - 0.25 * swing)
+            c.update(hx=10, hy=-34 - 24 * bob, hr=0, torso=lean - 2.5 * bob, sq=-0.014 * bob, head=0.3 * lean + 2 * bob, tw=-0.55 - 0.25 * swing)
             c.update(arm=-140 - 5 * swing, fore=-164 - 6 * swing, sword=-166 - 3 * swing + 2 * bob, sl=1)
             c.update(al=-108 + 40 * swing, fl=-52 + 74 * swing)
             return c
 
-        class Loop:
-            get = staticmethod(pose)
+        self.loop(name, pose, cycle, speed)
+        return pose
 
-        springs = Springs()
-        for tick in range(cycle * 8):
-            self.body.solve(pose(tick))
-            springs.step(self.body, speed)
-        samples = []
-        for tick in range(cycle + 1):
-            c = pose(tick)
-            out = self.body.solve(c)
-            angle, tip = springs.step(self.body, speed)
-            hang(out, c, angle, tip)
-            samples.append(out)
-        samples[-1] = {n: list(v) for n, v in samples[0].items()}
-        self.clips['run'] = write(samples, {})
-        self.poses['run'] = Loop
+    def runs(self):
+        self.running = self.gait('run', 430, 24, 0.36, -11, 132)
+        self.gait('sprint', 720, 22, 0.27, -17, 150)
+
+    # Between the low sword in front and the sword trailing behind the blade must pass her feet, so it turns side-on on the way.
+    def starts_and_stops(self):
+        end = self.running(0)
+        for name, start in {'idle_run': self.idle, 'guard_run': self.braced}.items():
+            p = Poses(start)
+            p.at(3, 'io', hx=-6, hy=-58, torso=-14, tw=-0.5, arm=-86, fore=-92, sword=-98, ry=60, ra=8, al=-70, fl=-20)
+            p.at(2, 'lin', sl=0.36).at(4, 'lin', sl=0.42)
+            p.at(5, 'lin', arm=-122, fore=-142, sword=-152, sl=0.85)
+            p.at(8, 'io', **end)
+            self.play(name, p, 8, lambda t: min(430, 100 * t) / 60)
+        stops = {'run_idle': self.running(0), 'sprint_idle': self.running(0), 'dash_idle': self.poses['dash'].get(15)}
+        for name, start in stops.items():
+            p = Poses(dict(start, ry=0, ly=0, ra=0, la=-14, rx=self.idle['rx'] + 30, lx=self.idle['lx'] - 20))
+            p.at(3, 'out', hx=-54, hy=-74, hr=0, torso=6, tw=-0.3, head=4, sq=-0.02, arm=-118, fore=-128, sword=-136, sl=0.75, al=-60, fl=-20)
+            p.at(5, 'lin', arm=-88, fore=-78, sword=-84, sl=0.42)
+            p.at(8, 'out', hx=-40, hy=-58, torso=-3, tw=0.2, head=0, arm=-56, fore=-16, sword=-16, sl=1, al=-112, fl=-136)
+            self.recover(p, 15)
+            self.play(name, p, 15, lambda t: 430 / 60 * 0.4 ** t)
+        # out of a run the blade is behind her already: it goes up over the back instead of down past the feet
+        behind = dict(end, arm=end['arm'] + 360, fore=end['fore'] + 360, sword=end['sword'] + 360)
+        for name in ('run_z1', 'sprint_z1', 'dash_z1'):
+            self.z1(name, behind)
+
+    # Jump: 1500 px/s up, about 20 ticks to the top; the last pose holds. The sword trails, like in the run.
+    def jump(self):
+        p = Poses(dict(self.idle, hy=0, torso=-10, sq=0.05, head=2, arm=-104, fore=-116, sword=-126, sl=0.65, rx=140, ry=20, ra=-30, lx=-120, ly=-10, la=-46))
+        p.at(4, 'out', hx=6, hy=40, torso=-9, tw=-0.6, sl=1, arm=-122, fore=-140, sword=-154, rx=165, ry=130, ra=-10, lx=-160, ly=20, la=-52, al=-30, fl=10)
+        p.at(12, 'io', hy=50, torso=-6, head=0, sq=0.02, arm=-132, fore=-150, sword=-168, rx=180, ry=205, ra=4, lx=-150, ly=80, la=-48, al=-14, fl=34)
+        p.at(22, 'io', torso=-1, head=-3, sq=0, arm=-152, fore=-170, sword=-192, rx=172, ry=165, ra=-8, lx=-136, ly=95, la=-40, al=0, fl=26)
+        self.play('jump', p, 22, lambda t: (0, max(0, 1500 - 73 * t) / 60))
+
+    def fall(self):
+        def pose(tick):
+            wave, late = math.sin(2 * math.pi * tick / 24), math.sin(2 * math.pi * tick / 24 - 0.8)
+            return dict(self.idle, hx=6, hy=50 + 3 * wave, hr=0, torso=3 + wave, tw=-0.5, head=-6 - wave, sq=0.02,
+                        arm=-178 + 3 * wave, fore=-194 + 4 * late, sword=-212 + 4 * late, al=4 + 6 * late, fl=36 + 10 * wave,
+                        rx=172, ry=96 + 6 * late, ra=-14, lx=-126, ly=40 + 6 * wave, la=-34)
+
+        self.loop('fall', pose, 24, (0.0, -1500 / 60 / VIEW_SCALE))
+        self.falling = pose(0)
+
+    # Landing: the knees take it, the blade comes round to the front while she stands up.
+    def land(self):
+        p = Poses(dict(self.falling, hx=0, hy=-40, ry=0, ra=0, ly=0, la=-10, rx=185, lx=-180))
+        p.at(3, 'out', hx=2, hy=-112, torso=-17, tw=-0.4, head=-12, sq=-0.05, arm=-150, fore=-164, sword=-184, al=-46, fl=-6)
+        p.at(6, 'io', hy=-104, torso=-15, arm=-136, fore=-150, sword=-160)
+        p.at(9, 'lin', hy=-74, arm=-92, fore=-84, sword=-90, sl=0.42, al=-90, fl=-90)
+        p.at(12, 'out', hy=-36, torso=-4, tw=0.2, head=0, sq=0.01, arm=-56, fore=-16, sword=-18, sl=1)
+        self.recover(p, 20)
+        self.play('land', p, 20, lambda t: 0)
+
+    # Guard: the first 12 ticks can parry, so the blade is pushed out at the monster; after that she braces behind it.
+    def guard(self):
+        p = Poses(dict(self.idle, hy=-50, arm=-46, fore=0, sword=40))
+        p.at(3, 'snap', hx=2, hy=-66, torso=-12, tw=0.9, head=-4, arm=-12, fore=26, sword=84, rx=205, lx=-196, la=-18, al=-30, fl=10)
+        p.at(12, 'io', hx=-4, hy=-68, torso=-10, sword=88)
+        p.at(18, 'io', hx=-44, hy=-80, torso=5, tw=0.4, head=-2, arm=-20, fore=58, sword=102, al=-20, fl=22, la=-10)
+        self.play('guard_raise', p, 18, lambda t: 0)
+        braced = self.braced = p.get(18)
+
+        def hold(tick):
+            breath = 0.5 - 0.5 * math.cos(2 * math.pi * tick / 72)
+            return dict(braced, hy=braced['hy'] - 8 * breath, torso=braced['torso'] - 1.5 * breath, arm=braced['arm'] - 2 * breath,
+                        fore=braced['fore'] - 3 * breath, sword=braced['sword'] - 3 * breath)
+
+        self.loop('guard', hold, 72, sway=3)
+
+    # Guard hit: 14 ticks. The blade rings back, the body gives way, then stands behind it again.
+    def guard_hit(self):
+        p = Poses(dict(self.braced, hx=-62, torso=13, head=8, arm=-2, fore=74, sword=126, al=-6, fl=40))
+        p.at(3, 'out', hx=-76, hy=-94, torso=16, head=10, sq=-0.03, arm=4, fore=78, sword=132, rx=212)
+        p.at(14, 'io', **{**self.braced, 'sq': 0})
+        self.play('guard_hit', p, 14, lambda t: -7 * 0.88 ** t)
+
+    FLOOR_SEAT = dict(hx=-60, hy=-392, hr=8, torso=2, tw=0, head=-8, sq=-0.02, arm=-62, fore=-38, sword=-3, sl=1, al=-112, fl=-94,
+                      rx=325, ry=0, ra=74, lx=235, ly=0, la=68)
+
+    # Knocked down or out of health: a wobble, then she sits down with a small bounce and catches her breath.
+    def sit(self):
+        p = Poses(dict(self.idle, torso=9, head=12, hx=-50, arm=-46, fore=-6, sword=-12, al=-60, fl=-20))
+        p.at(5, 'io', hx=-20, hy=-70, torso=-9, head=-12, arm=-66, fore=-40, sword=-24, al=-100, fl=-100)
+        p.at(11, 'io', hx=-50, hy=-80, torso=7, head=8, arm=-40, fore=-14, sword=-14, al=-70, fl=-50)
+        p.at(20, 'in', **dict(self.FLOOR_SEAT, sq=-0.07, torso=8, head=8, al=-80, fl=-40, arm=-60, fore=-30, sword=2))
+        p.at(24, 'out', hy=-372, sq=0.02, ra=84, la=80, sword=3)
+        p.at(29, 'in', **dict(self.FLOOR_SEAT, sq=-0.04))
+        p.at(42, 'io', torso=-7, head=-20, sq=0)
+        breath = 104
+        for start in range(42, 42 + 3 * breath, breath):
+            p.at(start + breath // 2, 'io', torso=-2, head=-15, sq=0.03).at(start + breath, 'io', torso=-7, head=-20, sq=0)
+        self.play('knockdown', p, 42 + 3 * breath, lambda t: -300 / 60 * 0.85 ** t, slots=self.squeezed_eyes(None))
+
+        p = Poses(dict(self.FLOOR_SEAT, torso=-7, head=-20, sq=0))
+        p.at(7, 'io', hx=-20, hy=-330, hr=0, torso=-22, head=-12, sq=-0.03, rx=230, ra=20, lx=-40, la=-20, arm=-50, fore=-30, sword=-6, al=-150, fl=-170)
+        p.at(16, 'io', hx=-16, hy=-70, torso=-12, head=-4, sq=0.02, rx=190, ra=0, lx=-150, la=0, arm=-50, fore=-14, sword=-12, al=-100, fl=-110)
+        p.at(20, 'out', hy=-14, torso=-2, head=2)
+        self.recover(p, 26)
+        self.play('getup', p, 26, lambda t: 0, slots=self.squeezed_eyes(9))
+
+
+def stance(rig):
+    """The ready stance as local rotations: bone -> degrees."""
+    body = Body(rig)
+    return {name: round(values[0], 2) for name, values in body.solve(body.idle()).items()}
 
 
 def build(rig):
     add_parts(rig)
     moves = Moves(rig)
-    for step in (moves.z1, moves.z2, moves.z3, moves.x_pass, moves.dash, moves.hurt, moves.run):
+    for step in (moves.stand, moves.z1, moves.z2, moves.z3, moves.x_pass, moves.dash, moves.hurt, moves.runs, moves.guard, moves.guard_hit,
+                 moves.starts_and_stops, moves.jump, moves.fall, moves.land, moves.sit):
         step()
     return moves.clips
