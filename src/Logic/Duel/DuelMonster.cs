@@ -25,8 +25,8 @@ public enum DuelMonsterState
 }
 
 /// <summary>
-/// A monster that keeps fighting while it is hit: slashes hurt it and fill its posture, but only a parry or a full
-/// posture bar stops an attack.
+/// A monster that keeps fighting while it is hit: slashes hurt it and fill its posture, but only a parry, a full
+/// posture bar, or letting the air out of a big breath stops an attack.
 /// </summary>
 public sealed class DuelMonster
 {
@@ -53,6 +53,7 @@ public sealed class DuelMonster
     private bool _followingUp;
     private bool _chase;
     private float _jolt;
+    private DuelMoveDef? _opener;
 
     public DuelMonster(int id, DuelMonsterDef def, float x, SeededRandom random, List<DuelEvent> events)
     {
@@ -91,6 +92,12 @@ public sealed class DuelMonster
     public DuelMoveDef? Move { get; private set; }
 
     public int ArmorTicks { get; private set; }
+
+    /// <summary>0 at the start; one more for every health mark passed.</summary>
+    public int Phase { get; private set; }
+
+    /// <summary>Slashes that landed during the present breath.</summary>
+    public int AirLost { get; private set; }
 
     /// <summary>Ticks since its last attack could still land.</summary>
     public int SinceContact { get; private set; } = LongAgo;
@@ -257,10 +264,45 @@ public sealed class DuelMonster
             Move = null;
             _events.Add(new DuelEvent(DuelEventKind.Healed, X, 0, 0, Id));
         }
-        else if (!broken)
+        else
         {
-            FillPosture(posture);
+            EnterPhase();
+            if (!broken)
+            {
+                FillPosture(posture);
+                LoseAir();
+            }
         }
+    }
+
+    private void EnterPhase()
+    {
+        var phase = _def.Phases?.Count(item => Health.Current <= Health.Max * item.HpShare) ?? 0;
+        if (phase > Phase)
+        {
+            Phase = phase;
+            _opener = Find(_def.Phases![phase - 1].Opener);
+            _events.Add(new DuelEvent(DuelEventKind.Phase, X, 0, phase, Id));
+        }
+    }
+
+    private void LoseAir()
+    {
+        if (State != DuelMonsterState.Windup || Move is not { Breath: { } breath })
+        {
+            return;
+        }
+
+        AirLost++;
+        if (AirLost < breath.Slashes)
+        {
+            _events.Add(new DuelEvent(DuelEventKind.AirOut, X, 0, breath.Slashes - AirLost, Id));
+            return;
+        }
+
+        _events.Add(new DuelEvent(DuelEventKind.Deflated, X, 0, 0, Id));
+        Enter(DuelMonsterState.Recoil, breath.StumbleTicks);
+        FillPosture(breath.Posture);
     }
 
     private void FillPosture(float amount)
@@ -293,11 +335,8 @@ public sealed class DuelMonster
             turns.Take(this);
             _repeats = move == LastMove ? _repeats + 1 : 1;
             LastMove = move;
-            Move = move;
-            _struck = false;
-            _cued = false;
-            _cueLeft = 0;
-            Enter(DuelMonsterState.Windup, move.WindupTicks);
+            _opener = move == _opener ? null : _opener;
+            Begin(move);
             return;
         }
 
@@ -319,11 +358,32 @@ public sealed class DuelMonster
         }
     }
 
+    private void Begin(DuelMoveDef move)
+    {
+        Move = move;
+        _struck = false;
+        _cued = false;
+        _cueLeft = 0;
+        AirLost = 0;
+        Enter(DuelMonsterState.Windup, move.WindupTicks);
+        if (move.Breath is not null)
+        {
+            _events.Add(new DuelEvent(DuelEventKind.Breath, X, 0, 0, Id));
+        }
+    }
+
     private DuelMoveDef? LastMove { get; set; }
+
+    private DuelMoveDef? Find(string id) => _def.Moves.FirstOrDefault(move => move.Id == id);
 
     private DuelMoveDef? Pick(float gap)
     {
-        var options = _def.Moves.Where(move => gap >= move.MinRange && gap <= move.MaxRange).ToList();
+        if (_opener is not null && gap <= _opener.MaxRange)
+        {
+            return _opener;
+        }
+
+        var options = _def.Moves.Where(move => Phase >= move.FromPhase && gap >= move.MinRange && gap <= move.MaxRange).ToList();
         if (options.Count > 1 && _repeats >= MaxRepeats)
         {
             options.Remove(LastMove!);
@@ -351,10 +411,19 @@ public sealed class DuelMonster
         }
 
         StepCue(hero);
+        if (TicksLeft == Move.Stomp?.FlightTicks)
+        {
+            _events.Add(new DuelEvent(DuelEventKind.Leap, X, 0, 0, Id));
+        }
+
         if (TicksLeft == 0)
         {
             _events.Add(new DuelEvent(DuelEventKind.Rush, X, 0, Move.Red ? 1 : 0, Id, Move.Id));
             Enter(DuelMonsterState.Attack, Move.ActiveTicks);
+            if (Move.Stomp is not null)
+            {
+                _events.Add(new DuelEvent(DuelEventKind.Stomp, X, 0, 0, Id));
+            }
         }
     }
 
@@ -363,7 +432,7 @@ public sealed class DuelMonster
     {
         var tooEarly = State == DuelMonsterState.Windup && TicksLeft > Move!.CueTicks;
         var behind = State == DuelMonsterState.Attack && Math.Sign(hero.X - X) != Facing;
-        if (_cued || _struck || tooEarly || behind || ContactIn(hero) > Move!.CueTicks + CueTravel)
+        if (_cued || _struck || Move!.Stomp is not null || tooEarly || behind || ContactIn(hero) > Move!.CueTicks + CueTravel)
         {
             return;
         }
@@ -376,7 +445,13 @@ public sealed class DuelMonster
     /// <summary>Running away in front of the monster costs the turn; going through it earns the whole recovery.</summary>
     private void Recover(DuelHero hero)
     {
-        _chase = Move!.FollowsUp && !_struck && !_followingUp && Math.Sign(hero.X - X) == Facing;
+        if (Phase >= Move!.ThenFromPhase && Move.Then is { } then && Find(then) is { } second)
+        {
+            Begin(second);
+            return;
+        }
+
+        _chase = Move.FollowsUp && !_struck && !_followingUp && Math.Sign(hero.X - X) == Facing;
         Enter(DuelMonsterState.Recover, _chase ? _def.Posture.FollowUpRecoveryTicks : Move.RecoveryTicks);
     }
 

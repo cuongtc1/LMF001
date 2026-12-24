@@ -36,8 +36,15 @@ public static class DuelValidator
         foreach (var monster in duel.Monsters.Values)
         {
             Require(monster.MaxHp > 0 && monster.Posture.Max > 0 && monster.CooldownMaxTicks >= monster.CooldownMinTicks && monster.Moves.Count > 0, $"duel.{monster.Id}");
+            foreach (var phase in monster.Phases ?? [])
+            {
+                Require(monster.Moves.Any(move => move.Id == phase.Opener), $"duel.{monster.Id}.phase");
+            }
+
             foreach (var move in monster.Moves)
             {
+                Require(move.Then is null || monster.Moves.Any(item => item.Id == move.Then && item.Then is null), $"duel.{monster.Id}.{move.Id}.then");
+                Require(move.Stomp is null || (move.Stomp.FlightTicks < move.WindupTicks && move.Stomp.FlightTicks / 2 >= MinCue), $"duel.{monster.Id}.{move.Id}.stomp");
                 Require(move.WindupTicks >= (move.Red ? MinRedTell : MinTell) && move.CueTicks >= MinCue && move.CueTicks < move.WindupTicks, $"duel.{monster.Id}.{move.Id}.tell");
             }
         }

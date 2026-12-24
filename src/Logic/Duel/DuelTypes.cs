@@ -28,6 +28,22 @@ public enum DuelEventKind
     Shove,
     Healed,
     Cleared,
+
+    /// <summary>A monster starts to breathe in.</summary>
+    Breath,
+
+    /// <summary>A slash let some of that air out; the amount is how many slashes are still needed.</summary>
+    AirOut,
+
+    /// <summary>All the air is out: the burst never comes.</summary>
+    Deflated,
+    Leap,
+
+    /// <summary>A leap landed and sends waves along the floor.</summary>
+    Stomp,
+
+    /// <summary>A new phase begins; the amount is its number.</summary>
+    Phase,
 }
 
 /// <summary>Something the view or the sound must show. X and Y are where it happened.</summary>

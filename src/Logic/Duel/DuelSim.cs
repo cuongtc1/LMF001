@@ -16,6 +16,7 @@ public sealed class DuelSim
     private readonly SeededRandom _random;
     private readonly List<DuelMonster> _monsters = [];
     private readonly List<DuelEvent> _events = [];
+    private readonly List<DuelFloorWave> _floorWaves = [];
     private AttackTurns _turns;
     private DuelInput _kept;
     private int _waveDelay;
@@ -37,6 +38,9 @@ public sealed class DuelSim
     public DuelHero Hero { get; private set; }
 
     public IReadOnlyList<DuelMonster> Monsters => _monsters;
+
+    /// <summary>The waves on the floor, also those that start a moment later.</summary>
+    public IReadOnlyList<DuelFloorWave> FloorWaves => _floorWaves;
 
     /// <summary>What happened in the last step.</summary>
     public IReadOnlyList<DuelEvent> Events => _events;
@@ -64,6 +68,7 @@ public sealed class DuelSim
         Hero = new DuelHero(_def.Hero, _def.Arena, _attacks, _events, heroX, facing) { GuardAllowed = GuardAllowed };
         _turns = new AttackTurns(_def.Arena.MaxAttackers);
         _monsters.Clear();
+        _floorWaves.Clear();
         _events.Clear();
         _kept = default;
         Hitstop = 0;
@@ -116,7 +121,30 @@ public sealed class DuelSim
             Hitstop = Math.Max(Hitstop, monster.StepBlade(Hero, _def.Hero));
         }
 
+        Hitstop = Math.Max(Hitstop, StepFloorWaves());
         StepResult();
+    }
+
+    /// <returns>Freeze ticks when a wave touched the hero.</returns>
+    private int StepFloorWaves()
+    {
+        foreach (var monster in _monsters.Where(monster => monster is { State: DuelMonsterState.Attack, StateTicks: 0, Move.Stomp: not null }))
+        {
+            for (var i = 0; i < monster.Move!.Stomp!.Waves; i++)
+            {
+                _floorWaves.Add(new DuelFloorWave(monster, -1, i));
+                _floorWaves.Add(new DuelFloorWave(monster, 1, i));
+            }
+        }
+
+        var freeze = 0;
+        foreach (var wave in _floorWaves)
+        {
+            freeze = Math.Max(freeze, wave.Step(Hero, _def.Arena.Width, _events));
+        }
+
+        _floorWaves.RemoveAll(wave => wave.IsOver);
+        return freeze;
     }
 
     private DuelInput Keep(in DuelInput input) => input with

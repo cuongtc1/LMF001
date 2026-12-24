@@ -15,17 +15,6 @@ public sealed class DuelReviewTests
 
     private static AttackSetDef Attacks => TestData.Game.AttackSet(TestData.Game.Duel.Hero.AttackSet);
 
-    /// <summary>The real data with one monster that never waits and (when given) knows one move from any distance.</summary>
-    private static DuelSim Sim(string monster, float distance, string? onlyMove, bool anyRange = true)
-    {
-        var duel = TestData.Game.Duel;
-        var def = duel.Monsters[monster];
-        var moves = def.Moves.Where(move => move.Id == onlyMove).Select(move => anyRange ? move with { MinRange = 0, MaxRange = 5000 } : move);
-        def = def with { MaxHp = 100000, AppearTicks = 1, CooldownMinTicks = 0, CooldownMaxTicks = 0, WalkSpeed = 0, Moves = [.. moves] };
-        var arena = duel.Arena with { HeroX = HeroX, GuardAtStart = false, Waves = [new DuelWaveDef("test", [new DuelSpawnDef(monster, HeroX + distance)])] };
-        return new DuelSim(new DuelDef(arena, duel.Hero, new Dictionary<string, DuelMonsterDef> { [monster] = def }), Attacks, 1);
-    }
-
     private static bool Saw(DuelSim sim, DuelEventKind kind) => sim.Events.Any(item => item.Kind == kind);
 
     private static void WaitForCue(DuelSim sim)
@@ -53,7 +42,7 @@ public sealed class DuelReviewTests
         {
             for (var reaction = 8; reaction <= 18; reaction++)
             {
-                var sim = Sim(monster, distance, moveId);
+                var sim = DuelTestSims.OneMove(monster, distance, moveId);
                 WaitForCue(sim);
                 var clean = false;
                 for (var i = 1; i < 60 && !clean; i++)
@@ -78,9 +67,9 @@ public sealed class DuelReviewTests
         {
             for (var distance = Math.Max(move.MinRange, 100); distance <= move.MaxRange; distance += 5)
             {
-                var sim = Sim(monster, distance, move.Id);
+                var sim = DuelTestSims.OneMove(monster, distance, move.Id);
                 var hurt = false;
-                for (var i = 0; i < 200 && !hurt && sim.Monsters[0].State != DuelMonsterState.Recover; i++)
+                for (var i = 0; i < 200 && !hurt && (sim.Monsters[0].State != DuelMonsterState.Recover || sim.FloorWaves.Count > 0); i++)
                 {
                     sim.Step(default);
                     hurt = Saw(sim, DuelEventKind.HeroHurt);
@@ -98,7 +87,7 @@ public sealed class DuelReviewTests
     [InlineData(20)]
     public void ZZX_on_a_broken_monster_goes_through_at_any_speed(int rhythm)
     {
-        var sim = Sim("mushroom", 130, null);
+        var sim = DuelTestSims.OneMove("mushroom", 130, null);
         while (sim.Monsters[0].State != DuelMonsterState.Broken)
         {
             sim.Monsters[0].TakeSlash(1, 50, 1, "test");
