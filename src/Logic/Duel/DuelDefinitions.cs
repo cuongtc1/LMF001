@@ -86,6 +86,14 @@ public sealed record DuelClipDef(string Id, string File, IReadOnlyList<int> Fram
     }
 }
 
+/// <summary>When a beaten monster sits down hungry instead of hopping off (the food run).</summary>
+public enum SitRule
+{
+    Never,
+    FinishedWhileBroken,
+    Always,
+}
+
 /// <param name="KeepAway">Between attacks the monster likes to stand this far from the hero.</param>
 public sealed record DuelMonsterDef(
     string Id,
@@ -100,7 +108,8 @@ public sealed record DuelMonsterDef(
     float FlinchPixels,
     DuelPostureDef Posture,
     IReadOnlyList<DuelMoveDef> Moves,
-    DuelMonsterViewDef View);
+    DuelMonsterViewDef View,
+    SitRule Sits = SitRule.Never);
 
 /// <param name="ParryGain">Posture filled by one parry.</param>
 /// <param name="DodgeGain">Posture filled by one clean dodge.</param>

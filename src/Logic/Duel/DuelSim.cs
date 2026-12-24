@@ -129,6 +129,9 @@ public sealed class DuelSim
     /// <summary>Tells the view about something that happened next to the fight.</summary>
     public void Report(in DuelEvent item) => _events.Add(item);
 
+    /// <summary>A hit that did not come from the hero's sword holds the picture too.</summary>
+    public void Freeze(int ticks) => Hitstop = Math.Max(Hitstop, ticks);
+
     private DuelInput Keep(in DuelInput input) => input with
     {
         JumpPressed = input.JumpPressed || _kept.JumpPressed,

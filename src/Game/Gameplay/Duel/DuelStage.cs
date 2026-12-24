@@ -3,6 +3,7 @@ using System.Linq;
 using Godot;
 using LumiFeast.Game.Common;
 using LumiFeast.Game.Gameplay.Combat;
+using LumiFeast.Game.Gameplay.Duel.Food;
 using LumiFeast.Game.Gameplay.Player;
 using LumiFeast.Game.Gameplay.World;
 using LumiFeast.Game.UI;
@@ -55,6 +56,8 @@ public partial class DuelStage : Node2D
     private DuelSim _plain = null!;
     private DuelSim _sim = null!;
     private FoodRun? _food;
+    private FoodRunView? _foodView;
+    private FoodBot? _foodBot;
     private DuelScript? _script;
     private int _shownWave = -1;
     private DuelState _shownState;
@@ -104,7 +107,8 @@ public partial class DuelStage : Node2D
         _hud.ShowMode(_sim.GuardAllowed);
         if (_script is { FoodRun: true })
         {
-            StartFoodRun(_script.WithFood);
+            StartFoodRun(_script.FoodBot is not null);
+            _foodBot = _script.FoodBot;
         }
 
         MoveCamera();
@@ -115,7 +119,7 @@ public partial class DuelStage : Node2D
     {
         var device = _script is not { UsesKeys: false };
         var restarted = device && ReadMenuKeys();
-        var input = restarted ? default : device ? ReadDevice() : _script!.Decide(_sim);
+        var input = restarted ? default : device ? ReadDevice() : _foodBot is null ? _script!.Decide(_sim) : _foodBot.Decide(_food!);
         if (_food is null)
         {
             _sim.Step(input);
@@ -129,6 +133,11 @@ public partial class DuelStage : Node2D
         foreach (var item in _sim.Events)
         {
             ShowEvent(item);
+            _foodView?.ShowEvent(item);
+            if (item.Kind == DuelEventKind.CallFailed)
+            {
+                _hud.Food.ShowNoEnergy();
+            }
         }
 
         if (_sim.Hitstop == 0 || _sim.Events.Count > 0)
@@ -151,7 +160,9 @@ public partial class DuelStage : Node2D
         Input.IsActionJustPressed(InputActions.Dash),
         Input.IsActionJustPressed(InputActions.AttackLight),
         Input.IsActionJustPressed(InputActions.AttackHeavy),
-        Input.IsActionPressed(InputActions.AttackHeavy));
+        Input.IsActionPressed(InputActions.AttackHeavy),
+        Input.IsActionJustPressed(InputActions.Guard),
+        Input.IsActionPressed(InputActions.MoveDown));
 
     private ulong Seed() => _script is null ? Time.GetTicksUsec() + (ulong)Time.GetUnixTimeFromSystem() : (ulong)_script.Seed;
 
@@ -210,7 +221,6 @@ public partial class DuelStage : Node2D
     private void StartWave(int wave)
     {
         ClearViews();
-        _food = null;
         _sim = _plain;
         _sim.StartWave(wave);
         _hud.ShowMode(_sim.GuardAllowed);
@@ -222,6 +232,9 @@ public partial class DuelStage : Node2D
         var data = GameServices.Data;
         _food = new FoodRun(data.FoodRun, data.Duel, data.AttackSet(data.Duel.Hero.AttackSet), Seed(), withFood);
         _sim = _food.Sim;
+        _foodView = new FoodRunView(_food, _feel, GroundY);
+        AddChild(_foodView);
+        _hud.Food.Show(_food);
         _hud.ShowFoodRun(withFood);
     }
 
@@ -234,6 +247,10 @@ public partial class DuelStage : Node2D
 
         _monsters.Clear();
         _shownWave = -1;
+        _food = null;
+        _foodView?.QueueFree();
+        _foodView = null;
+        _hud.Food.Show(null);
     }
 
     private void BuildArena()
@@ -282,6 +299,8 @@ public partial class DuelStage : Node2D
         {
             view.Step(GroundY);
         }
+
+        _foodView?.Step();
     }
 
     private void ShowState()
@@ -313,7 +332,7 @@ public partial class DuelStage : Node2D
         }
         else
         {
-            _hud.ShowFoodResult(won, _food.Stats);
+            _hud.ShowFoodResult(won, _food.WithFood, _food.Stats);
         }
     }
 
@@ -412,7 +431,7 @@ public partial class DuelStage : Node2D
     {
         var hero = _sim.Hero.X;
         var alive = _sim.Monsters.Where(monster => monster.IsAlive).ToList();
-        var other = alive.Count > 0 ? alive.Average(monster => monster.X) : hero;
+        var other = alive.Count > 0 ? alive.Average(monster => monster.X) : _food?.FocusX ?? hero;
         _camera.Position = new Vector2((hero * 0.65f) + (other * 0.35f), GroundY - CameraRise);
     }
 

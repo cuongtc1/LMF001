@@ -1,9 +1,28 @@
 {
   "heal": 30,
+  "sit_ticks": 180,
+  "sit_ticks_empty_bag": 70,
+  "serve_reach": 260,
+  "eat_ticks": 40,
+  "lunch": "roast_mushrooms",
+  "dishes": [
+    { "id": "roast_mushrooms", "ingredients": ["mushroom", "mushroom"], "trigger": "clean_dodge", "damage": 20, "posture": 30, "delay_ticks": 1 },
+    { "id": "hot_skewer", "ingredients": ["pepper", "pepper"], "trigger": "third_slash", "damage": 20, "posture": 0, "delay_ticks": 8 },
+    { "id": "spicy_stew", "ingredients": ["mushroom", "pepper"], "trigger": "break", "damage": 30, "posture": 0, "delay_ticks": 14 }
+  ],
+  "pot": { "before_fights": [3, 4], "min_ingredients": 3, "distance": 190, "rest_ticks": 30, "cook_ticks": 70 },
+  "feeding": {
+    "ticks": { "Sit": 100, "Bowl": 70, "Swell": 80, "Rumble": 100, "Eat": 90, "GiveAway": 110, "GiveBack": 130, "Supper": 170 },
+    "lines": ["Rumble", "GiveBack", "Supper"],
+    "skip_ticks": 30,
+    "distance": 330
+  },
+  "friends": { "max": 2, "eat_ticks": 80, "windup_ticks": 8, "walk_speed": 420, "return_speed": 800, "spacing": 130, "hitstop_ticks": 4, "buffer_ticks": 14 },
+  "energy": { "per_swing": 1, "per_dodge": 4, "per_pip": 12, "max_pips": 2 },
   "monsters": {
-    "mushroom": { "max_hp": 200, "attack": 14 },
-    "beetle": { "max_hp": 200, "attack": 14 },
-    "big_mushroom": { "max_hp": 760, "attack": 15 }
+    "mushroom": { "max_hp": 200, "attack": 21, "drops": "mushroom", "friend": { "move": "headbutt", "damage": 10, "posture": 40, "push": 160, "overrun": 0 } },
+    "beetle": { "max_hp": 200, "attack": 21, "drops": "pepper", "friend": { "move": "charge", "damage": 10, "posture": 30, "push": 130, "overrun": 320 } },
+    "big_mushroom": { "max_hp": 760, "attack": 22 }
   },
   "waves": [
     { "title": "One mushroom", "spawns": [{ "monster": "mushroom", "x": 1350 }] },
