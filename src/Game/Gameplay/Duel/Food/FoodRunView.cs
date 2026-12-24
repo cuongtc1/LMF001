@@ -3,6 +3,7 @@ using System.Linq;
 using Godot;
 using LumiFeast.Game.Common;
 using LumiFeast.Game.Gameplay.Combat;
+using LumiFeast.Game.UI;
 using LumiFeast.Logic.Common;
 using LumiFeast.Logic.Duel;
 using LumiFeast.Logic.Duel.Food;
@@ -148,6 +149,7 @@ public partial class FoodRunView : Node2D
             case DuelEventKind.Ate:
                 AudioService.Play(SoundIds.Shrine);
                 FoodPictures.Fly(this, item.Name, DishSize, at + new Vector2(0, -FlyHeight), at, FlySeconds, 0);
+                Notice(at, FoodHud.RuleKeys + item.Name);
                 break;
             case DuelEventKind.PotReady:
                 AudioService.Play(SoundIds.CrateHit);

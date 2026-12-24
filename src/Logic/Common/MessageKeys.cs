@@ -132,6 +132,7 @@ public static class MessageKeys
     public const string FoodHealth = "food.health";
     public const string FoodAgain = "food.again";
     public const string FoodBag = "food.bag";
+    public const string FoodBagRule = "food.bag.rule";
     public const string FoodNewFriend = "food.new_friend";
     public const string FoodNoEnergy = "food.no_energy";
     public const string FoodEatenBefore = "food.eaten_before";
@@ -151,6 +152,6 @@ public static class MessageKeys
         ResultDefeatTitle, ResultDefeatLine, ResultClearTitle, ResultClearLine, ResultTime, ResultRooms, ResultHealed, ResultCombo, ResultLoadout, ResultRetry, ResultAgain, RunDefeated,
         TrialOffer, TrialStarted, TrialLair, TrialNoHit, TrialWon, TrialBonusLost,
         DuelKeys, DuelKeysGuard, DuelSigns, DuelSignsGuard, DuelCleanDodge, DuelWave, DuelWon, DuelLost, DuelRetry, DuelAgain, DuelMistakeRed, DuelMistakeBehind, DuelMistakeEarly, DuelMistakeLate,
-        FoodSigns, FoodKeys, FoodKeysPlain, FoodWon, FoodHealth, FoodAgain, FoodBag, FoodNewFriend, FoodNoEnergy, FoodEatenBefore, FoodPotChoose, FoodPotKeys, FoodPotKeysFull, FoodSkip, FoodResult, FoodNobody,
+        FoodSigns, FoodKeys, FoodKeysPlain, FoodWon, FoodHealth, FoodAgain, FoodBag, FoodBagRule, FoodNewFriend, FoodNoEnergy, FoodEatenBefore, FoodPotChoose, FoodPotKeys, FoodPotKeysFull, FoodSkip, FoodResult, FoodNobody,
     ];
 }

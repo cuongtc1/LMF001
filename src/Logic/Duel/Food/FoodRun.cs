@@ -209,7 +209,8 @@ public sealed class FoodRun
         }
     }
 
-    private void Answer(DuelEvent item)
+    /// <summary>The food side of one event of the fight. Public so a rule can be tested on its own.</summary>
+    public void Answer(DuelEvent item)
     {
         if (Sim.Monsters.FirstOrDefault(found => found.Id == item.MonsterId) is not { } monster)
         {
@@ -418,7 +419,7 @@ public sealed class FoodRun
             Sim.Report(new DuelEvent(DuelEventKind.Dropped, PotX, 0, 0, -1, found));
         }
 
-        Choice = Kitchen.Options[0];
+        Choice = Kitchen.Options.FirstOrDefault(dish => !_eaten.Contains(dish)) ?? Kitchen.Options[0];
         _lastSide = 0;
         Enter(FoodPhase.Pot);
         Sim.Report(new DuelEvent(DuelEventKind.PotReady, PotX, 0));

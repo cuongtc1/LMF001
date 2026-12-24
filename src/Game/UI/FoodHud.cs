@@ -13,7 +13,7 @@ public partial class FoodHud : Control
 {
     public const string DishKeys = "food.dish.";
     public const string MonsterKeys = "food.monster.";
-    private const string RuleKeys = "food.rule.";
+    public const string RuleKeys = "food.rule.";
     private const string LineKeys = "food.line.";
     private const float Left = 48;
     private const float Top = 96;
@@ -22,8 +22,8 @@ public partial class FoodHud : Control
     private const float Gap = 14;
     private const float PipWidth = 120;
     private const float PipHeight = 22;
-    private const float CardWidth = 250;
-    private const float CardHeight = 270;
+    private const float CardWidth = 330;
+    private const float CardHeight = 290;
     private const float CardTop = 190;
     private const float CardGap = 30;
     private const float ChosenRise = 18;
@@ -112,6 +112,7 @@ public partial class FoodHud : Control
         if (run.Kitchen.Bag is { } dish)
         {
             DrawTextureRect(FoodPictures.Get(dish.Id), at.Grow(-8), false);
+            Write(GameServices.Messages.Get(MessageKeys.FoodBagRule, Text(run.Eaten.Contains(dish) ? MessageKeys.FoodEatenBefore : RuleKeys + dish.Id)), at.Position + new Vector2(Slot + Gap, Slot + 28), 24, Colors.White);
         }
     }
 
@@ -171,8 +172,8 @@ public partial class FoodHud : Control
             DrawStyleBox(UiCommon.RoundPanel(chosen ? Chosen : Back, 0), card.Grow(chosen ? 9 : 4));
             DrawStyleBox(UiCommon.RoundPanel(chosen ? Paper : PaperDim, 0), card);
             DrawTextureRect(FoodPictures.Get(dish.Id), new Rect2(card.Position + new Vector2((CardWidth - 130) / 2, 8), new Vector2(130, 130)), false, chosen ? Colors.White : Dim with { A = 0.8f });
-            Write(Text(DishKeys + dish.Id), card.Position + new Vector2(8, 172), 26, Ink, CardWidth - 16, false);
-            Write(run.Eaten.Contains(dish) ? Text(MessageKeys.FoodEatenBefore) : Text(RuleKeys + dish.Id), card.Position + new Vector2(10, 204), 21, Ink, CardWidth - 20, false);
+            Write(Text(DishKeys + dish.Id), card.Position + new Vector2(8, 178), 32, Ink, CardWidth - 16, false);
+            Write(run.Eaten.Contains(dish) ? Text(MessageKeys.FoodEatenBefore) : Text(RuleKeys + dish.Id), card.Position + new Vector2(10, 218), 26, Ink, CardWidth - 20, false);
         }
 
         var keys = Text(run.Kitchen.Bag is null ? MessageKeys.FoodPotKeys : MessageKeys.FoodPotKeysFull);
