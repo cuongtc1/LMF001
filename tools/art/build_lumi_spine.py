@@ -43,6 +43,7 @@ def swing(total, arm, fore, sword, torso, front_leg, back_leg, left_arm, hip_y=N
         'leg_R': rest('leg_R', front_leg),
         'leg_L': rest('leg_L', back_leg),
         'boot_L': rest('boot_L', [(t, -abs(v) * 0.6) for t, v in back_leg]),
+        'boot_R': rest('boot_R', []),
         'upperarm_L': rest('upperarm_L', left_arm),
         'head': rest('head', [(t, -v * 0.4) for t, v in torso]),
         'skirt': rest('skirt', [(t, v * 0.5) for t, v in torso]),
