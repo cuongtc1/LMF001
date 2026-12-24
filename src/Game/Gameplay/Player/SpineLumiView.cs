@@ -32,6 +32,8 @@ public partial class SpineLumiView : Node2D, ICharacterView
     private float _squash;
     private int _blink;
 
+    public SpineSprite Sprite => _sprite;
+
     public void Setup(SpineViewDef view)
     {
         _view = view;
@@ -39,7 +41,7 @@ public partial class SpineLumiView : Node2D, ICharacterView
         _data.Set("skeleton_file_res", GD.Load<Resource>(GameConstants.ResourceRoot + view.Skeleton));
         _data.Set("atlas_res", GD.Load<Resource>(GameConstants.ResourceRoot + view.Atlas));
         _data.Set("default_mix", view.MixSeconds);
-        _sprite = new SpineSprite { Scale = Vector2.One * view.Scale };
+        _sprite = new SpineSprite { Scale = Vector2.One * view.Scale, TextureFilter = TextureFilterEnum.LinearWithMipmaps };
         _sprite.Set("skeleton_data_res", _data);
         AddChild(_sprite);
         _sprite.GetSkeleton().SetSkinByName(view.Skin);
@@ -131,6 +133,10 @@ public partial class SpineLumiView : Node2D, ICharacterView
         _clipSeconds = _data.FindAnimation(clip).GetDuration();
         _entry = _sprite.GetAnimationState().SetAnimation(clip, loop, Track);
         _entry.SetTimeScale(timeScale);
+        if (clip == _view.Dash || clip == _view.Hurt)
+        {
+            _entry.SetMixDuration(0); // both answer something that already happened: the strong pose shows at once
+        }
     }
 
     private void ShowBody(in ViewState state)

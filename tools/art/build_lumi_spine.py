@@ -1,9 +1,13 @@
-"""Write Lumi's first-pass animations into the rig JSON, import it into Spine and export for Godot.
+"""Write Lumi's animations into the rig JSON, import it into Spine and export for Godot.
+Run, dash, hurt, z1, z2, z3 and x_pass come from lumi_motion.py (posed, sprung and curve-fitted); the rest are first-pass clips.
 Run from the repo root: python tools/art/build_lumi_spine.py
 This rebuilds the project from scratch, so do not run it after animations were edited by hand in Spine."""
 import json
 import os
 import subprocess
+
+import lumi_motion
+import paint_hurt_face
 
 SPINE = r'C:\Program Files\Spine\Spine.com'
 FOLDER = 'art_source/characters/lumi/spine/'
@@ -11,7 +15,7 @@ RIG = FOLDER + 'lumi_rig_v3.json'
 PROJECT = FOLDER + 'lumi_prototype.spine'
 EXPORT = 'assets/characters/lumi/spine/'
 TICK = 1 / 60
-SWORD_SCALE = 1.25
+SWORD_SCALE = 0.95  # 1.25 reached 40-60 px past the Z1 hitbox
 WEAPON_X, WEAPON_Y = 62, -18
 
 REST = {'upperarm_R': 18, 'forearm_R': 22, 'weapon': -80, 'upperarm_L': -6, 'forearm_L': -6}
@@ -61,50 +65,6 @@ def idle():
         'tail_R': [(0, 0), (40, -3), (80, 0)],
         'ahoge': [(0, 0), (40, 4), (80, 0)],
     }, hip_y=[(0, 0), (40, -8), (80, 0)])
-
-
-def run():
-    a, b = 32, -30
-    return clip({
-        'torso': [(0, -9), (36, -9)],
-        'head': [(0, 6), (36, 6)],
-        'leg_R': [(0, a), (9, 2), (18, b), (27, 8), (36, a)],
-        'boot_R': [(0, -8), (9, -14), (18, -35), (27, -58), (36, -8)],
-        'leg_L': [(0, b), (9, 8), (18, a), (27, 2), (36, b)],
-        'boot_L': [(0, -35), (9, -58), (18, -8), (27, -14), (36, -35)],
-        'upperarm_R': [(0, 30), (18, 42), (36, 30)],
-        'forearm_R': [(0, 35), (36, 35)],
-        'weapon': [(0, -125), (18, -135), (36, -125)],
-        'upperarm_L': [(0, 26), (18, -40), (36, 26)],
-        'forearm_L': [(0, 22), (18, -30), (36, 22)],
-        'skirt': [(0, 3), (18, -3), (36, 3)],
-        'tail_L': [(0, -14), (18, -22), (36, -14)],
-        'tail_R': [(0, -10), (18, -18), (36, -10)],
-    }, hip_y=[(0, -12), (9, 8), (18, -12), (27, 8), (36, -12)])
-
-
-def z1():
-    return swing(30,
-                 arm=[(7, 125), (11, 60), (15, 20)], fore=[(7, 35), (11, 5), (15, -5)],
-                 sword=[(7, -100), (11, -150), (15, -130)], torso=[(7, 8), (11, -12), (15, -14)],
-                 front_leg=[(7, -6), (11, 20), (15, 22)], back_leg=[(7, 6), (11, -16), (15, -18)],
-                 left_arm=[(7, 20), (11, -40), (15, -50)])
-
-
-def z2():
-    return swing(30,
-                 arm=[(7, 10), (11, 95), (15, 135)], fore=[(7, -15), (11, 10), (15, 25)],
-                 sword=[(7, -150), (11, -115), (15, -110)], torso=[(7, -10), (11, 4), (15, 10)],
-                 front_leg=[(7, 16), (11, 8), (15, -4)], back_leg=[(7, -14), (11, -6), (15, 6)],
-                 left_arm=[(7, -35), (11, 10), (15, 25)])
-
-
-def z3():
-    return swing(33,
-                 arm=[(9, 140), (13, 70), (17, 15)], fore=[(9, 40), (13, 5), (17, -10)],
-                 sword=[(9, -120), (13, -160), (17, -135)], torso=[(9, 12), (13, -18), (17, -22)],
-                 front_leg=[(9, -10), (13, 28), (17, 32)], back_leg=[(9, 10), (13, -24), (17, -26)],
-                 left_arm=[(9, 30), (13, -55), (17, -65)])
 
 
 def x1():
@@ -175,24 +135,6 @@ def counter():
                  sword=[(3, -110), (6, -160), (10, -130), (16, -130)], torso=[(3, 10), (6, -18), (10, -24), (16, -20)],
                  front_leg=[(3, -6), (6, 30), (10, 36), (16, 36)], back_leg=[(3, 8), (6, -28), (10, -32), (16, -32)],
                  left_arm=[(3, 30), (6, -60), (10, -75), (16, -70)], hip_y=[(0, 0), (6, -26), (16, -26), (26, 0)])
-
-
-def hurt():
-    return clip({
-        'torso': [(0, 6), (5, 20), (20, 14)],
-        'head': [(0, 6), (5, 16), (20, 12)],
-        'upperarm_R': [(0, -30), (5, -45), (20, -30)],
-        'forearm_R': [(0, 10), (20, 10)],
-        'weapon': [(0, -40), (5, -60), (20, -60)],
-        'upperarm_L': [(0, 40), (5, 55), (20, 45)],
-        'forearm_L': [(0, 10), (20, 10)],
-        'leg_R': [(0, 8), (5, 14), (20, 10)],
-        'leg_L': [(0, -10), (5, -16), (20, -12)],
-        'boot_L': [(0, -8), (20, -8)],
-        'tail_L': [(0, 14), (5, 24), (20, 16)],
-        'tail_R': [(0, 10), (5, 20), (20, 12)],
-        'skirt': [(0, 4), (5, 8), (20, 6)],
-    })
 
 
 LYING = {
@@ -299,24 +241,6 @@ def land():
     }, hip_y=[(0, -28), (5, -42), (18, 0)])
 
 
-def dash():
-    return clip({
-        'torso': [(0, -14), (12, -14)],
-        'head': [(0, 12), (12, 12)],
-        'leg_R': [(0, 30), (12, 30)],
-        'boot_R': [(0, -20), (12, -20)],
-        'leg_L': [(0, -32), (12, -32)],
-        'boot_L': [(0, -40), (12, -40)],
-        'upperarm_R': [(0, -25), (12, -25)],
-        'forearm_R': [(0, 10), (12, 10)],
-        'weapon': [(0, 100), (12, 100)],
-        'upperarm_L': [(0, -30), (12, -30)],
-        'tail_L': [(0, -50), (12, -50)],
-        'tail_R': [(0, -45), (12, -45)],
-        'skirt': [(0, -10), (12, -10)],
-    }, hip_y=[(0, -8), (12, -8)])
-
-
 def sprint():
     a, b = 45, -42
     return clip({
@@ -347,11 +271,13 @@ def main():
     sword = rig['skins'][0]['attachments']['weapon']['weapon_sword']
     sword.update(scaleX=SWORD_SCALE, scaleY=SWORD_SCALE, y=round(sword['height'] * SWORD_SCALE * 0.34))
     rig['animations'] = {
-        'idle': idle(), 'run': run(), 'sprint': sprint(), 'jump': jump(), 'fall': fall(), 'land': land(), 'dash': dash(),
-        'guard': guard(), 'z1': z1(), 'z2': z2(), 'z3': z3(), 's1': z_dash(),
+        'idle': idle(), 'sprint': sprint(), 'jump': jump(), 'fall': fall(), 'land': land(), 
+        'guard': guard(), 's1': z_dash(),
         'x1': x1(), 'xx': xx(), 'zx': zx(), 'a1': a1(), 'au': au(), 'ax': ax(),
-        'guard_hit': guard_hit(), 'counter': counter(), 'hurt': hurt(), 'knockdown': knockdown(), 'getup': getup(),
+        'guard_hit': guard_hit(), 'counter': counter(), 'knockdown': knockdown(), 'getup': getup(),
     }
+    paint_hurt_face.main()
+    rig['animations'].update(lumi_motion.build(rig))
     json.dump(rig, open(RIG, 'w', encoding='utf-8', newline='\n'), indent=1)
     if os.path.exists(PROJECT):
         os.remove(PROJECT)

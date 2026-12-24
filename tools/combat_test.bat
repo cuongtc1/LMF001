@@ -2,4 +2,4 @@
 rem Opens the combat test (round 95): builds the game code, then starts its own scene.
 cd /d "%~dp0.."
 dotnet build LumiFeast.csproj -v q -nologo || (pause & exit /b 1)
-start "" "..\_github_tools\godot-spine-4.3-godot-4.7.2\godot-4.3-4.7.2-stable-mono.exe" --path . -- --combat-test
+start "" "..\_github_tools\godot-spine-4.3-godot-4.7.2\godot-4.3-4.7.2-stable-mono.exe" --path . -- --combat-test --hero=lumi

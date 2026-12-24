@@ -11,7 +11,7 @@ namespace LumiFeast.Game.Gameplay.Player;
 /// Shows a character drawn as frame strips (the stand-in fighter of the combat test). Slashes follow the attack's own
 /// progress, so the picture where the sword touches is on screen exactly while the blade hurts.
 /// </summary>
-public partial class SpriteStripView : Node2D, ICharacterView
+public partial class SpriteStripView : Node2D, Duel.IDuelHeroView
 {
     private const string Idle = "idle";
     private const string Run = "run";

@@ -1,0 +1,16 @@
+using Godot;
+using LumiFeast.Game.Gameplay.Player;
+
+namespace LumiFeast.Game.Gameplay.Duel;
+
+/// <summary>What the combat test needs from a picture of the hero: the stand-in strips or Lumi's Spine rig.</summary>
+public interface IDuelHeroView : ICharacterView
+{
+    /// <summary>What is on screen, for checks and logs.</summary>
+    string Picture { get; }
+
+    /// <summary>Cannot be hit right now (the middle of a dodge): shown see-through.</summary>
+    bool Ghost { get; set; }
+
+    void Flash(Color color);
+}

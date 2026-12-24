@@ -42,7 +42,10 @@ public partial class DuelStage : Node2D
     private static readonly Color BlockColor = new("9fc4ff");
 
     private readonly Dictionary<int, DuelMonsterView> _monsters = [];
-    private readonly SpriteStripView _hero = new();
+    private const string LumiArgument = "--hero=lumi";
+    private const string NoTrailArgument = "--no-trail";
+    private Node2D _heroNode = null!;
+    private IDuelHeroView _hero = null!;
     private readonly GuardArc _guard = new() { ZIndex = GameConstants.PlayerZIndex };
     private readonly Camera2D _camera = new() { PositionSmoothingEnabled = true, PositionSmoothingSpeed = 7 };
     private readonly GameFeel _feel = new();
@@ -81,9 +84,9 @@ public partial class DuelStage : Node2D
         }
 
         BuildArena();
-        AddChild(_hero);
-        _hero.Setup(Def.Hero.View);
-        _hero.ZIndex = GameConstants.PlayerZIndex;
+        BuildHero(data);
+        AddChild(_heroNode);
+        _heroNode.ZIndex = GameConstants.PlayerZIndex;
         AddChild(_guard);
         AddChild(_camera);
         _camera.LimitLeft = 0;
@@ -179,6 +182,23 @@ public partial class DuelStage : Node2D
         _sim.StartWave(wave);
     }
 
+    /// <summary>--hero=lumi shows Lumi's Spine rig; without it the stand-in fighter plays.</summary>
+    private void BuildHero(GameData data)
+    {
+        var args = OS.GetCmdlineUserArgs();
+        if (args.Contains(LumiArgument))
+        {
+            var lumi = new SpineDuelHero { TrailOn = !args.Contains(NoTrailArgument) };
+            lumi.Setup(data.Character(GameConstants.PlayerCharacterId).SpineView, data.AttackSet(data.Duel.Hero.AttackSet));
+            (_hero, _heroNode) = (lumi, lumi);
+            return;
+        }
+
+        var strips = new SpriteStripView();
+        strips.Setup(Def.Hero.View);
+        (_hero, _heroNode) = (strips, strips);
+    }
+
     private void BuildArena()
     {
         var width = Def.Arena.Width;
@@ -193,9 +213,9 @@ public partial class DuelStage : Node2D
     private void ShowBodies()
     {
         var hero = _sim.Hero;
-        _hero.Position = new Vector2(hero.X, GroundY + hero.Y);
+        _heroNode.Position = new Vector2(hero.X, GroundY + hero.Y);
         _hero.Ghost = hero is { IsDashing: true, IsSafe: true };
-        _guard.Show(hero.Guard.IsUp, hero.Guard.ParryOpen || hero.GuardHit, hero.Facing, _hero.Position);
+        _guard.Show(hero.Guard.IsUp, hero.Guard.ParryOpen || hero.GuardHit, hero.Facing, _heroNode.Position);
         _hero.Show(new ViewState(
             hero.Facing,
             hero.VelocityX,
