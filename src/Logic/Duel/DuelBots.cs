@@ -121,7 +121,6 @@ public sealed class ReactingBot(SeededRandom random, Answer answer, int fastest,
     private const float Reach = 90;
     private const float WallRoom = 320;
     private const float RedRoom = 260;
-    private const int AnswerLead = 9;
     private const int SlashRhythm = 8;
 
     private readonly Dictionary<int, int> _pending = [];
@@ -137,7 +136,7 @@ public sealed class ReactingBot(SeededRandom random, Answer answer, int fastest,
         foreach (var monster in sim.Monsters)
         {
             Watch(monster);
-            if (Due(sim, monster))
+            if (Due(monster))
             {
                 return React(sim, monster);
             }
@@ -160,15 +159,13 @@ public sealed class ReactingBot(SeededRandom random, Answer answer, int fastest,
             : new DuelInput(turn, SlashPressed: sim.Tick % SlashRhythm == 0);
     }
 
-    private static bool IsAttacking(DuelMonster monster) => monster.State is DuelMonsterState.Windup or DuelMonsterState.Attack;
-
     /// <summary>Nobody walks back into a red cloud.</summary>
-    private static bool IsRedThreat(DuelSim sim, DuelMonster monster) => monster.Move is { Red: true } && IsAttacking(monster) && Gap(sim, monster) < RedRoom;
+    private static bool IsRedThreat(DuelSim sim, DuelMonster monster) => monster.Move is { Red: true } && monster.IsAttacking && Gap(sim, monster) < RedRoom;
 
     private void Watch(DuelMonster monster)
     {
-        // red shows from the first tick of the windup, the yellow flash only at its end
-        var sign = monster.State == DuelMonsterState.Windup && (answer == Answer.RunEarly || monster.Move!.Red || monster.InCue);
+        // red shows from the first tick of the windup, the yellow flash only shortly before the contact
+        var sign = monster.IsAttacking && (answer == Answer.RunEarly || monster.Move!.Red || monster.InCue);
         if (!sign && monster.State != DuelMonsterState.Attack)
         {
             _seen.Remove(monster.Id);
@@ -179,8 +176,7 @@ public sealed class ReactingBot(SeededRandom random, Answer answer, int fastest,
         }
     }
 
-    /// <summary>The finger is ready, and a charge from far away is close enough to answer.</summary>
-    private bool Due(DuelSim sim, DuelMonster monster)
+    private bool Due(DuelMonster monster)
     {
         if (!_pending.TryGetValue(monster.Id, out var left))
         {
@@ -188,14 +184,13 @@ public sealed class ReactingBot(SeededRandom random, Answer answer, int fastest,
         }
 
         _pending[monster.Id] = left - 1;
-        var tooFar = answer is Answer.Parry or Answer.Through && monster.Move is { Red: false } && monster.ContactIn(sim.Hero) > AnswerLead;
-        if (left > 0 || (tooFar && IsAttacking(monster)))
+        if (left > 0)
         {
             return false;
         }
 
         _pending.Remove(monster.Id);
-        return IsAttacking(monster);
+        return monster.IsAttacking;
     }
 
     private DuelInput React(DuelSim sim, DuelMonster monster)

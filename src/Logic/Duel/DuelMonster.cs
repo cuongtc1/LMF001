@@ -38,12 +38,18 @@ public sealed class DuelMonster
     private const int PaceTicks = 28;
     private const int LongAgo = 10000;
 
+    /// <summary>At the flash a rush may still need this many ticks on its way; from farther away it flashes later.</summary>
+    private const int CueTravel = 4;
+
     private readonly DuelMonsterDef _def;
     private readonly SeededRandom _random;
     private readonly List<DuelEvent> _events;
     private int _cooldown;
     private int _repeats;
     private bool _struck;
+    private bool _cued;
+    private int _cueLeft;
+    private int _heroSide;
     private bool _followingUp;
     private bool _chase;
     private float _jolt;
@@ -97,8 +103,10 @@ public sealed class DuelMonster
 
     public bool BlocksBody => State is not (DuelMonsterState.Attack or DuelMonsterState.Appear) || Move is { RushSpeed: 0 };
 
-    /// <summary>The end of the windup, always equally long for one monster: the sign to answer.</summary>
-    public bool InCue => State == DuelMonsterState.Windup && TicksLeft <= Move!.CueTicks;
+    /// <summary>The flash, always equally long: the sign to answer.</summary>
+    public bool InCue => _cueLeft > 0 && IsAttacking;
+
+    public bool IsAttacking => State is DuelMonsterState.Windup or DuelMonsterState.Attack;
 
     /// <summary>About how many ticks until the current attack reaches the hero; null when it is not attacking.</summary>
     public int? ContactIn(DuelHero hero) => State switch
@@ -123,6 +131,7 @@ public sealed class DuelMonster
         TicksLeft = Math.Max(0, TicksLeft - 1);
         ArmorTicks = Math.Max(0, ArmorTicks - 1);
         _cooldown = Math.Max(0, _cooldown - 1);
+        _cueLeft = Math.Max(0, _cueLeft - 1);
         VelocityX = 0;
         if (State != DuelMonsterState.Broken)
         {
@@ -143,6 +152,7 @@ public sealed class DuelMonster
             case DuelMonsterState.Attack:
                 VelocityX = Facing * Move!.RushSpeed;
                 SinceContact = 0;
+                StepCue(hero);
                 if (TicksLeft == 0)
                 {
                     Recover(hero);
@@ -182,6 +192,14 @@ public sealed class DuelMonster
     /// <returns>Freeze ticks when it touched the hero.</returns>
     public int StepBlade(DuelHero hero, DuelHeroDef heroDef)
     {
+        var side = Math.Sign(hero.X - X);
+        var wentThrough = side != _heroSide && _heroSide != 0 && hero.IsCleanDodge;
+        _heroSide = side;
+        if (wentThrough && !_struck && InCue && Move is { Red: false })
+        {
+            return Dodged(hero, heroDef); // through it during the flash counts, however quick the hand was
+        }
+
         if (State != DuelMonsterState.Attack || _struck || !DuelBox.Attack(X, 0, Facing, Move!.Hitbox).Overlaps(hero.Body))
         {
             return 0;
@@ -197,11 +215,7 @@ public sealed class DuelMonster
                 return 0; // dodged this tick; the attack goes on
             }
 
-            _struck = true;
-            hero.CleanDodge();
-            _events.Add(new DuelEvent(DuelEventKind.CleanDodge, hero.X, hero.Y, 0, Id, Move.Id));
-            FillPosture(_def.Posture.DodgeGain);
-            return heroDef.Dodge.CleanHitstopTicks;
+            return Dodged(hero, heroDef);
         }
 
         _struck = true;
@@ -219,6 +233,15 @@ public sealed class DuelMonster
         }
 
         return hitstop;
+    }
+
+    private int Dodged(DuelHero hero, DuelHeroDef heroDef)
+    {
+        _struck = true;
+        hero.CleanDodge();
+        _events.Add(new DuelEvent(DuelEventKind.CleanDodge, hero.X, hero.Y, 0, Id, Move!.Id));
+        FillPosture(_def.Posture.DodgeGain);
+        return heroDef.Dodge.CleanHitstopTicks;
     }
 
     public void TakeSlash(int damage, float posture, int direction, string attackId)
@@ -248,13 +271,15 @@ public sealed class DuelMonster
         }
 
         Move = null;
+        _chase = false;
         Enter(DuelMonsterState.Broken, _def.Posture.BreakTicks);
         _events.Add(new DuelEvent(DuelEventKind.Broken, X, 0, 0, Id));
     }
 
     private int Travel(DuelHero hero, DuelMoveDef move)
     {
-        var space = MathF.Max(0, MathF.Abs(hero.X - X) - move.Hitbox.X - move.Hitbox.Width);
+        var body = hero.Body;
+        var space = MathF.Max(0, MathF.Abs(hero.X - X) - ((body.Right - body.Left) / 2) - move.Hitbox.X - move.Hitbox.Width);
         return move.RushSpeed > 0 ? Math.Min(move.ActiveTicks, (int)(space / (move.RushSpeed * TickSeconds))) : 0;
     }
 
@@ -270,6 +295,8 @@ public sealed class DuelMonster
             LastMove = move;
             Move = move;
             _struck = false;
+            _cued = false;
+            _cueLeft = 0;
             Enter(DuelMonsterState.Windup, move.WindupTicks);
             return;
         }
@@ -322,16 +349,28 @@ public sealed class DuelMonster
         {
             Facing = hero.X < X ? -1 : 1;
         }
-        else if (TicksLeft == Move.CueTicks)
-        {
-            _events.Add(new DuelEvent(DuelEventKind.Cue, X, 0, Move.Red ? 1 : 0, Id, Move.Id));
-        }
 
+        StepCue(hero);
         if (TicksLeft == 0)
         {
             _events.Add(new DuelEvent(DuelEventKind.Rush, X, 0, Move.Red ? 1 : 0, Id, Move.Id));
             Enter(DuelMonsterState.Attack, Move.ActiveTicks);
         }
+    }
+
+    /// <summary>The flash comes the same time before the contact, not before the start: a charge from far away flashes on its way.</summary>
+    private void StepCue(DuelHero hero)
+    {
+        var tooEarly = State == DuelMonsterState.Windup && TicksLeft > Move!.CueTicks;
+        var behind = State == DuelMonsterState.Attack && Math.Sign(hero.X - X) != Facing;
+        if (_cued || _struck || tooEarly || behind || ContactIn(hero) > Move!.CueTicks + CueTravel)
+        {
+            return;
+        }
+
+        _cued = true;
+        _cueLeft = Move.CueTicks + 1;
+        _events.Add(new DuelEvent(DuelEventKind.Cue, X, 0, Move.Red ? 1 : 0, Id, Move.Id));
     }
 
     /// <summary>Running away in front of the monster costs the turn; going through it earns the whole recovery.</summary>

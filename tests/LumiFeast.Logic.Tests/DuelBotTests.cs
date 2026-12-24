@@ -39,7 +39,7 @@ public sealed class DuelBotTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("through")]
-    [InlineData("parry")]
+    [InlineData("human_parry")] // a parry has to wait for the contact: the fastest hand is too early
     public void Reading_the_monster_wins(string kind)
     {
         Assert.True(Play(kind, BigMushroom, 0).WinRate >= 0.9f);

@@ -96,6 +96,11 @@ public sealed class DuelSim
         }
 
         _kept = default;
+        if (_waveDelay <= 0 && _monsters.All(monster => !monster.IsAlive))
+        {
+            merged = merged with { SlashPressed = false }; // the next fight waits for a calm hero: Z must not hold it back
+        }
+
         Hero.Step(merged, _monsters);
         foreach (var monster in _monsters)
         {

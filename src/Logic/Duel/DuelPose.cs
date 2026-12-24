@@ -51,7 +51,7 @@ public sealed class DuelPose(MonsterPoseDef def, int phaseTicks)
 
     private Pose Windup(Pose pose, DuelMonster monster, DuelMoveDef move)
     {
-        if (monster.InCue)
+        if (monster.TicksLeft <= move.CueTicks)
         {
             var cue = 1 - (monster.TicksLeft / (float)move.CueTicks);
             var grown = 1 + move.Swell;

@@ -245,6 +245,10 @@ public partial class PlayerController : CharacterBody2D, IDamageable
         if (Health.IsDead)
         {
             _respawnTicks = _feel.RespawnTicks;
+            _combo.Cancel();
+            _combo.ClearBuffer();
+            _guard.ClearCounter();
+            _motor.ForgetPresses();
         }
     }
 

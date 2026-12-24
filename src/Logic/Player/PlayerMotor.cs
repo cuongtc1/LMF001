@@ -62,8 +62,19 @@ public sealed class PlayerMotor(MovementDef move)
         _dashTicks = 0;
     }
 
+    /// <summary>Presses that wait for a free moment are dropped (Lumi fell).</summary>
+    public void ForgetPresses()
+    {
+        _dashQueued = false;
+        _jumpBuffer = 0;
+    }
+
     /// <summary>The next dash is ready at once; the current one goes on.</summary>
-    public void RefundDash() => _dashCooldown = 0;
+    public void RefundDash()
+    {
+        _dashCooldown = 0;
+        _airDashesLeft = move.AirDashes;
+    }
 
     /// <summary>An attack ends the dash and the run; Lumi walks again afterwards.</summary>
     public void EndRun()

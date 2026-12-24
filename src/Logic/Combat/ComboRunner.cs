@@ -71,6 +71,9 @@ public sealed class ComboRunner(AttackSetDef set, int bufferTicks)
         _heavyBuffered = heavy;
     }
 
+    /// <summary>A press waits for its turn.</summary>
+    public bool HasPress => _buffer > 0;
+
     /// <summary>Forgets a remembered press (a dodge or a guard replaces it).</summary>
     public void ClearBuffer() => _buffer = 0;
 

@@ -32,6 +32,7 @@ public sealed class DuelHero
     private int _guardHit;
     private float _push;
     private bool _passWanted;
+    private bool _passNext;
     private float _passLunge;
     private int _faceTo;
     private int _heldWhenPassed;
@@ -101,8 +102,8 @@ public sealed class DuelHero
         || (IsDashing && DashTick >= _def.Dodge.SafeFrom && DashTick <= _def.Dodge.SafeTo)
         || (Attack is { PassThrough: true } && BladeLive);
 
-    /// <summary>Safe because of the dash itself, not because of an earlier hit.</summary>
-    public bool IsCleanDodge => IsDashing && _safe == 0 && DashTick >= _def.Dodge.SafeFrom && DashTick <= _def.Dodge.SafeTo;
+    /// <summary>The safe part of the dash, also while blinking from an earlier hit.</summary>
+    public bool IsCleanDodge => IsDashing && DashTick >= _def.Dodge.SafeFrom && DashTick <= _def.Dodge.SafeTo;
 
     /// <summary>The reward for going through an attack: the next dash is ready at once.</summary>
     public void CleanDodge() => _motor.RefundDash();
@@ -121,7 +122,7 @@ public sealed class DuelHero
         var canAct = !IsStunned && !Health.IsDead;
         ReadButtons(input, monsters);
         Guard.Step(input.GuardHeld && canAct);
-        if (_heldWhenPassed != 0 && Math.Sign(input.MoveX) != _heldWhenPassed)
+        if (_heldWhenPassed != 0 && (Math.Sign(input.MoveX) != _heldWhenPassed || NearestSide(monsters) == _heldWhenPassed))
         {
             _heldWhenPassed = 0;
         }
@@ -297,6 +298,10 @@ public sealed class DuelHero
         {
             _passWanted = true; // the blade has not landed yet: decided when it does
         }
+        else if (_combo.HasPress && Attack?.Next is not null && (HitBroken(monsters) || BrokenInReach(monsters)))
+        {
+            _passNext = true; // a fast Z Z X: the second Z still waits for its turn
+        }
         else if (GuardAllowed)
         {
             _guardBuffer = _def.Guard.BufferTicks;
@@ -330,6 +335,7 @@ public sealed class DuelHero
         _combo.Cancel();
         _combo.ClearBuffer();
         _passWanted = false;
+        _passNext = false;
         Guard.Drop();
         _guardBuffer = 0;
     }
@@ -374,7 +380,8 @@ public sealed class DuelHero
         if (_combo.JustStarted)
         {
             Guard.Drop();
-            _passWanted = false;
+            _passWanted = _passNext && Attack?.NextHeavy is not null;
+            _passNext = false;
         }
 
         if (before is { TurnAtEnd: true } && beforePhase == AttackPhase.Active && Phase != AttackPhase.Active)
@@ -470,6 +477,9 @@ public sealed class DuelHero
 
         return Facing * _passLunge / (attack.StartupTicks + attack.ActiveTicks) / TickSeconds;
     }
+
+    private int NearestSide(IReadOnlyList<DuelMonster> monsters) =>
+        monsters.Where(monster => monster.IsAlive).MinBy(monster => MathF.Abs(monster.X - X)) is { } near ? Math.Sign(near.X - X) : 0;
 
     private void RememberSides(IReadOnlyList<DuelMonster> monsters)
     {
