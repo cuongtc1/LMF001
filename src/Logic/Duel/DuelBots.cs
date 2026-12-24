@@ -97,6 +97,17 @@ public sealed class MashDashBot(int rhythm) : DuelBot
     }
 }
 
+/// <summary>Plays like another bot, but now and then the finger does not make it to Shift.</summary>
+/// <param name="miss">Share of the dashes that never come.</param>
+public sealed class ForgetfulBot(DuelBot player, double miss, SeededRandom random) : DuelBot
+{
+    public override DuelInput Decide(DuelSim sim)
+    {
+        var input = player.Decide(sim);
+        return input.DashPressed && random.NextDouble() < miss ? input with { DashPressed = false } : input;
+    }
+}
+
 /// <summary>What a player does when a yellow attack is announced. From a red one everybody gets away.</summary>
 public enum Answer
 {

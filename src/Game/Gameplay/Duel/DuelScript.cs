@@ -29,6 +29,8 @@ public sealed class DuelScript
         var root = document.RootElement;
         Seed = Number(root, "seed", 1);
         Wave = Number(root, "wave", 0);
+        FoodRun = root.TryGetProperty("food", out var food);
+        WithFood = FoodRun && food.GetBoolean();
         EndTick = Number(root, "end_tick", 600);
         if (root.TryGetProperty("keys", out var keys))
         {
@@ -56,6 +58,12 @@ public sealed class DuelScript
     public int Seed { get; }
 
     public int Wave { get; }
+
+    /// <summary>The food run instead of a single fight.</summary>
+    public bool FoodRun { get; }
+
+    /// <summary>False: the food run's fights without food.</summary>
+    public bool WithFood { get; }
 
     public int EndTick { get; }
 

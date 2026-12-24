@@ -11,6 +11,7 @@ public sealed record DuelDef(DuelArenaDef Arena, DuelHeroDef Hero, IReadOnlyDict
 /// <param name="GuardAtStart">X parries and blocks from the start. Off: the dash is the only defence (play test 3 compares both).</param>
 /// <param name="CameraZoom">1 shows 1920 pixels across.</param>
 /// <param name="FaceReach">After going through a monster the hero turns to it when it is at most this far away.</param>
+/// <param name="CarryHealth">The next fight starts with the health left from this one (the food run).</param>
 public sealed record DuelArenaDef(
     float Width,
     float GroundY,
@@ -22,7 +23,8 @@ public sealed record DuelArenaDef(
     bool GuardAtStart,
     float FaceReach,
     float CameraZoom,
-    IReadOnlyList<DuelWaveDef> Waves);
+    IReadOnlyList<DuelWaveDef> Waves,
+    bool CarryHealth = false);
 
 public sealed record DuelWaveDef(string Title, IReadOnlyList<DuelSpawnDef> Spawns);
 

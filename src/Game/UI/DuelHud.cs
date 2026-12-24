@@ -2,6 +2,7 @@ using Godot;
 using LumiFeast.Game.Common;
 using LumiFeast.Logic.Combat;
 using LumiFeast.Logic.Common;
+using LumiFeast.Logic.Duel.Food;
 
 namespace LumiFeast.Game.UI;
 
@@ -46,6 +47,12 @@ public partial class DuelHud : CanvasLayer
         _keys.Text = GameServices.Messages.Get(guard ? MessageKeys.DuelKeysGuard : MessageKeys.DuelKeys);
     }
 
+    public void ShowFoodRun(bool withFood)
+    {
+        _signs.Text = GameServices.Messages.Get(withFood ? MessageKeys.FoodSigns : MessageKeys.DuelSigns);
+        _keys.Text = GameServices.Messages.Get(withFood ? MessageKeys.FoodKeys : MessageKeys.FoodKeysPlain);
+    }
+
     public void ShowHealth(Health health)
     {
         var share = (float)health.Current / health.Max;
@@ -69,6 +76,12 @@ public partial class DuelHud : CanvasLayer
     {
         _result.Text = GameServices.Messages.Get(won ? MessageKeys.DuelWon : MessageKeys.DuelLost);
         _hint.Text = GameServices.Messages.Get(won ? MessageKeys.DuelAgain : MessageKeys.DuelRetry);
+    }
+
+    public void ShowFoodResult(bool won, FoodStats stats)
+    {
+        _result.Text = GameServices.Messages.Get(won ? MessageKeys.FoodWon : MessageKeys.DuelLost);
+        _hint.Text = $"{GameServices.Messages.Get(MessageKeys.FoodHealth, string.Join("  /  ", stats.HealthAfterFight))}\n{GameServices.Messages.Get(MessageKeys.FoodAgain)}";
     }
 
     private Label Centered(int size, float y)

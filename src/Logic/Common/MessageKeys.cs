@@ -125,6 +125,13 @@ public static class MessageKeys
     public const string DuelMistakeEarly = "duel.mistake.early";
     public const string DuelMistakeLate = "duel.mistake.late";
 
+    public const string FoodSigns = "food.signs";
+    public const string FoodKeys = "food.keys";
+    public const string FoodKeysPlain = "food.keys.plain";
+    public const string FoodWon = "food.won";
+    public const string FoodHealth = "food.health";
+    public const string FoodAgain = "food.again";
+
     public static readonly string[] All =
     [
         DataFileMissing, DataFileInvalid, DataUnknownId, DataDuplicateId, DataBadValue, DataLoaded, DataReloaded,
@@ -134,5 +141,6 @@ public static class MessageKeys
         ResultDefeatTitle, ResultDefeatLine, ResultClearTitle, ResultClearLine, ResultTime, ResultRooms, ResultHealed, ResultCombo, ResultLoadout, ResultRetry, ResultAgain, RunDefeated,
         TrialOffer, TrialStarted, TrialLair, TrialNoHit, TrialWon, TrialBonusLost,
         DuelKeys, DuelKeysGuard, DuelSigns, DuelSignsGuard, DuelCleanDodge, DuelWave, DuelWon, DuelLost, DuelRetry, DuelAgain, DuelMistakeRed, DuelMistakeBehind, DuelMistakeEarly, DuelMistakeLate,
+        FoodSigns, FoodKeys, FoodKeysPlain, FoodWon, FoodHealth, FoodAgain,
     ];
 }

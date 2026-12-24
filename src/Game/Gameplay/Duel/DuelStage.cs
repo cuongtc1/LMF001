@@ -9,6 +9,7 @@ using LumiFeast.Game.UI;
 using LumiFeast.Logic.Common;
 using LumiFeast.Logic.Data;
 using LumiFeast.Logic.Duel;
+using LumiFeast.Logic.Duel.Food;
 
 namespace LumiFeast.Game.Gameplay.Duel;
 
@@ -27,6 +28,9 @@ public partial class DuelStage : Node2D
     private const float BigShake = 10;
     private const float SmallShake = 3;
     private const int RetryWaitTicks = 40;
+
+    /// <summary>A number key still held down does not start the same fight again and again.</summary>
+    private const int KeyRestTicks = 30;
     private const float MistakeWidth = 90;
     private const float MistakeSlowness = 2.2f;
     private const string MistakeKeys = "duel.mistake.";
@@ -39,6 +43,7 @@ public partial class DuelStage : Node2D
     private static readonly Color WallColor = new("3c4a4f");
     private static readonly Color ParryColor = new("fff2b0");
     private static readonly Color MistakeColor = new("ffd7a0");
+    private static readonly Color HealColor = new("9ff0a0");
     private static readonly Color BlockColor = new("9fc4ff");
 
     private readonly Dictionary<int, DuelMonsterView> _monsters = [];
@@ -47,7 +52,9 @@ public partial class DuelStage : Node2D
     private readonly Camera2D _camera = new() { PositionSmoothingEnabled = true, PositionSmoothingSpeed = 7 };
     private readonly GameFeel _feel = new();
     private readonly DuelHud _hud = new();
+    private DuelSim _plain = null!;
     private DuelSim _sim = null!;
+    private FoodRun? _food;
     private DuelScript? _script;
     private int _shownWave = -1;
     private DuelState _shownState;
@@ -72,8 +79,8 @@ public partial class DuelStage : Node2D
             GameLog.Info(MessageKeys.AutoplayStarted, path);
         }
 
-        var seed = _script is null ? Time.GetTicksUsec() + (ulong)Time.GetUnixTimeFromSystem() : (ulong)_script.Seed;
-        _sim = new DuelSim(data.Duel, data.AttackSet(data.Duel.Hero.AttackSet), seed, _script?.Wave ?? 0);
+        _plain = new DuelSim(data.Duel, data.AttackSet(data.Duel.Hero.AttackSet), Seed(), _script?.Wave ?? 0);
+        _sim = _plain;
         if (_script is { NeedsGuard: true })
         {
             _sim.GuardAllowed = true;
@@ -95,6 +102,11 @@ public partial class DuelStage : Node2D
         AddChild(_hud);
         _hud.Setup();
         _hud.ShowMode(_sim.GuardAllowed);
+        if (_script is { FoodRun: true })
+        {
+            StartFoodRun(_script.WithFood);
+        }
+
         MoveCamera();
         _camera.ResetSmoothing();
     }
@@ -103,7 +115,16 @@ public partial class DuelStage : Node2D
     {
         var device = _script is not { UsesKeys: false };
         var restarted = device && ReadMenuKeys();
-        _sim.Step(restarted ? default : device ? ReadDevice() : _script!.Decide(_sim));
+        var input = restarted ? default : device ? ReadDevice() : _script!.Decide(_sim);
+        if (_food is null)
+        {
+            _sim.Step(input);
+        }
+        else
+        {
+            _food.Step(input);
+        }
+
         _script?.PressKeys();
         foreach (var item in _sim.Events)
         {
@@ -132,24 +153,37 @@ public partial class DuelStage : Node2D
         Input.IsActionJustPressed(InputActions.AttackHeavy),
         Input.IsActionPressed(InputActions.AttackHeavy));
 
-    /// <summary>1, 2, 3 choose a wave at any time, 4 switches the guard on or off; Z fights again once a fight is over.</summary>
+    private ulong Seed() => _script is null ? Time.GetTicksUsec() + (ulong)Time.GetUnixTimeFromSystem() : (ulong)_script.Seed;
+
+    /// <summary>
+    /// 1, 2, 3 choose a wave at any time, 4 switches the guard of these waves on or off, 5 and 6 start the food run
+    /// with and without food; Z fights again once a fight is over.
+    /// </summary>
     /// <returns>True when a fight just started.</returns>
     private bool ReadMenuKeys()
     {
-        for (var wave = 0; wave < Def.Arena.Waves.Count; wave++)
+        for (var wave = 0; wave < _plain.Def.Arena.Waves.Count; wave++)
         {
-            if (Input.IsPhysicalKeyPressed(Key.Key1 + wave) && (_sim.Wave != wave || _sim.Tick > 30))
+            if (Input.IsPhysicalKeyPressed(Key.Key1 + wave) && (_food is not null || _sim.Wave != wave || _sim.Tick > KeyRestTicks))
             {
                 StartWave(wave);
                 return true;
             }
         }
 
-        if (Input.IsPhysicalKeyPressed(Key.Key4) && !_guardKeyHeld)
+        foreach (var withFood in new[] { true, false })
+        {
+            if (Input.IsPhysicalKeyPressed(withFood ? Key.Key5 : Key.Key6) && (_food?.WithFood != withFood || _sim.Wave > 0 || _sim.Tick > KeyRestTicks))
+            {
+                StartFoodRun(withFood);
+                return true;
+            }
+        }
+
+        if (_food is null && Input.IsPhysicalKeyPressed(Key.Key4) && !_guardKeyHeld)
         {
             _guardKeyHeld = true;
             _sim.GuardAllowed = !_sim.GuardAllowed;
-            _hud.ShowMode(_sim.GuardAllowed);
             StartWave(_sim.Wave);
             return true;
         }
@@ -163,11 +197,35 @@ public partial class DuelStage : Node2D
             return false;
         }
 
+        if (_food is not null)
+        {
+            StartFoodRun(_food.WithFood);
+            return true;
+        }
+
         StartWave(_sim.State == DuelState.Won ? 0 : _sim.Wave);
         return true;
     }
 
     private void StartWave(int wave)
+    {
+        ClearViews();
+        _food = null;
+        _sim = _plain;
+        _sim.StartWave(wave);
+        _hud.ShowMode(_sim.GuardAllowed);
+    }
+
+    private void StartFoodRun(bool withFood)
+    {
+        ClearViews();
+        var data = GameServices.Data;
+        _food = new FoodRun(data.FoodRun, data.Duel, data.AttackSet(data.Duel.Hero.AttackSet), Seed(), withFood);
+        _sim = _food.Sim;
+        _hud.ShowFoodRun(withFood);
+    }
+
+    private void ClearViews()
     {
         foreach (var view in _monsters.Values.Where(IsInstanceValid))
         {
@@ -176,7 +234,6 @@ public partial class DuelStage : Node2D
 
         _monsters.Clear();
         _shownWave = -1;
-        _sim.StartWave(wave);
     }
 
     private void BuildArena()
@@ -241,9 +298,22 @@ public partial class DuelStage : Node2D
             _shownState = _sim.State;
             if (_sim.State != DuelState.Fighting)
             {
-                _hud.ShowResult(_sim.State == DuelState.Won);
+                ShowResult();
                 AudioService.Play(_sim.State == DuelState.Won ? SoundIds.RunClear : SoundIds.RunDefeat);
             }
+        }
+    }
+
+    private void ShowResult()
+    {
+        var won = _sim.State == DuelState.Won;
+        if (_food is null)
+        {
+            _hud.ShowResult(won);
+        }
+        else
+        {
+            _hud.ShowFoodResult(won, _food.Stats);
         }
     }
 
@@ -291,6 +361,11 @@ public partial class DuelStage : Node2D
                 _feel.PlayEffect(HeavyHit, at, facing);
                 _feel.ShowDamage(at + new Vector2(0, -ChestHeight), item.Amount, Colors.OrangeRed);
                 _feel.Shake(BigShake);
+                break;
+            case DuelEventKind.HeroHealed:
+                AudioService.Play(SoundIds.TokenPickup);
+                _hero.Flash(HealColor);
+                _feel.ShowText(at + new Vector2(0, -ChestHeight), $"+{item.Amount}", HealColor, MistakeSlowness);
                 break;
             case DuelEventKind.GuardFailed:
                 _feel.ShowText(at + new Vector2(-MistakeWidth, -ChestHeight * 1.9f), GameServices.Messages.Get($"{MistakeKeys}{item.Name}"), MistakeColor, MistakeSlowness);

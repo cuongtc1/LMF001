@@ -1,0 +1,14 @@
+{
+  "heal": 30,
+  "monsters": {
+    "mushroom": { "max_hp": 200, "attack": 14 },
+    "beetle": { "max_hp": 200, "attack": 14 },
+    "big_mushroom": { "max_hp": 760, "attack": 15 }
+  },
+  "waves": [
+    { "title": "One mushroom", "spawns": [{ "monster": "mushroom", "x": 1350 }] },
+    { "title": "Mushroom and fire beetle", "spawns": [{ "monster": "mushroom", "x": 1300 }, { "monster": "beetle", "x": 1800 }] },
+    { "title": "Two fire beetles", "spawns": [{ "monster": "beetle", "x": 1350 }, { "monster": "beetle", "x": 1850 }] },
+    { "title": "Big mushroom", "spawns": [{ "monster": "big_mushroom", "x": 1450 }] }
+  ]
+}
