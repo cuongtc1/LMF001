@@ -84,7 +84,7 @@
       "id": "big_breath",
       "red": true,
       "min_range": 0,
-      "max_range": 200,
+      "max_range": 190,
       "weight": 3,
       "windup_ticks": 84,
       "cue_ticks": 18,
@@ -94,9 +94,9 @@
       "stops_on_hit": false,
       "damage_multiplier": 1.4,
       "hitbox": {
-        "x": -175,
+        "x": -162,
         "y": -190,
-        "width": 350,
+        "width": 324,
         "height": 190
       },
       "hitstop_ticks": 8,

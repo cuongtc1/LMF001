@@ -379,7 +379,8 @@ public static class ManaRules
 /// <summary>One sound: a random file from <paramref name="Files"/> plays each time, with a small random pitch change.</summary>
 /// <param name="VolumeDb">Loudness change; 0 keeps the file as it is.</param>
 /// <param name="PitchSpread">0.05 plays between 95% and 105% pitch, so repeated sounds do not tire the ear.</param>
-public sealed record SoundDef(string Id, IReadOnlyList<string> Files, float VolumeDb = 0, float PitchSpread = 0);
+/// <param name="Pitch">0.6 plays the file slower and deeper: one file can serve several sounds.</param>
+public sealed record SoundDef(string Id, IReadOnlyList<string> Files, float VolumeDb = 0, float PitchSpread = 0, float Pitch = 1);
 
 public sealed record SoundSetDef(string Folder, IReadOnlyList<SoundDef> Sounds);
 

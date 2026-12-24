@@ -33,6 +33,8 @@ public partial class DuelStage : Node2D
     private const string LightHit = "hit_light";
     private const string HeavyHit = "hit_heavy";
     private const string Ring = "slash_ring";
+    private const float AirSpeed = 1100;
+    private const float DustSpeed = 900;
     private static readonly Color BackgroundTint = new(0.62f, 0.68f, 0.8f);
     private static readonly Color FloorColor = new("5b7a52");
     private static readonly Color FloorEdge = new("86a86f");
@@ -46,6 +48,8 @@ public partial class DuelStage : Node2D
     private readonly GuardArc _guard = new() { ZIndex = GameConstants.PlayerZIndex };
     private readonly Camera2D _camera = new() { PositionSmoothingEnabled = true, PositionSmoothingSpeed = 7 };
     private readonly GameFeel _feel = new();
+    private readonly Puffs _puffs = new() { ZIndex = GameConstants.PlayerZIndex + 1 };
+    private readonly FloorWaveView _floorWaves = new() { ZIndex = GameConstants.PlayerZIndex + 2 };
     private readonly DuelHud _hud = new();
     private DuelSim _sim = null!;
     private DuelScript? _script;
@@ -85,6 +89,9 @@ public partial class DuelStage : Node2D
         _hero.Setup(Def.Hero.View);
         _hero.ZIndex = GameConstants.PlayerZIndex;
         AddChild(_guard);
+        AddChild(_floorWaves);
+        _floorWaves.Setup(_puffs, GroundY);
+        AddChild(_puffs);
         AddChild(_camera);
         _camera.LimitLeft = 0;
         _camera.LimitRight = (int)Def.Arena.Width;
@@ -113,6 +120,8 @@ public partial class DuelStage : Node2D
         if (_sim.Hitstop == 0 || _sim.Events.Count > 0)
         {
             ShowBodies();
+            _floorWaves.Step(_sim.FloorWaves);
+            _puffs.Step();
         }
 
         ShowState();
@@ -217,7 +226,7 @@ public partial class DuelStage : Node2D
         {
             var view = new DuelMonsterView();
             AddChild(view);
-            view.Setup(monster, GameServices.Data.Feel.MonsterPose);
+            view.Setup(monster, GameServices.Data.Feel.MonsterPose, _puffs);
             _monsters[monster.Id] = view;
         }
 
@@ -310,6 +319,57 @@ public partial class DuelStage : Node2D
             case DuelEventKind.Healed:
                 AudioService.Play(SoundIds.MonsterHealed);
                 break;
+            case DuelEventKind.Breath:
+                AudioService.Play(SoundIds.BreathIn);
+                break;
+            case DuelEventKind.AirOut:
+                AudioService.Play(SoundIds.AirOut);
+                BlowAir(item, 7);
+                break;
+            case DuelEventKind.Deflated:
+                AudioService.Play(SoundIds.Deflated);
+                BlowAir(item, 16);
+                _feel.PlayEffect(Ring, at, facing);
+                _feel.Shake(BigShake / 2);
+                break;
+            case DuelEventKind.Rush when item.Amount == 1:
+                AudioService.Play(SoundIds.Burst);
+                _feel.Shake(BigShake / 2);
+                break;
+            case DuelEventKind.Leap:
+                AudioService.Play(SoundIds.Leap);
+                BlowDust(item, 4, 0.4f);
+                break;
+            case DuelEventKind.Stomp:
+                AudioService.Play(SoundIds.Stomp);
+                BlowDust(item, 7, 1);
+                _feel.Shake(BigShake * 1.5f);
+                break;
+            case DuelEventKind.Phase:
+                AudioService.Play(SoundIds.Phase);
+                _feel.PlayEffect(Ring, at + new Vector2(0, -ChestHeight), facing);
+                _feel.Shake(BigShake / 2);
+                break;
+        }
+    }
+
+    /// <summary>The air leaves where the sword cut: on the hero's side, up and out.</summary>
+    private void BlowAir(in DuelEvent item, int count)
+    {
+        var id = item.MonsterId;
+        var body = _sim.Monsters.First(found => found.Id == id).Def.Body;
+        var side = _sim.Hero.X < item.X ? -1 : 1;
+        _puffs.Blow(new Vector2(item.X + (side * body.Width / 2), GroundY - (body.Height * 0.6f)), new Vector2(side, -0.9f) * AirSpeed, 0.35f, count, body.Width * 0.15f, 40, Puffs.Air);
+    }
+
+    /// <param name="strength">1 for a landing.</param>
+    private void BlowDust(in DuelEvent item, int count, float strength)
+    {
+        var id = item.MonsterId;
+        var half = _sim.Monsters.First(found => found.Id == id).HalfWidth;
+        foreach (var side in new[] { -1, 1 })
+        {
+            _puffs.Blow(new Vector2(item.X + (side * half * 0.8f), GroundY - 12), new Vector2(side, -0.35f) * DustSpeed * strength, 0.4f, count, half * 0.16f, 28, Puffs.Dust);
         }
     }
 
