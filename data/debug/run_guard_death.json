@@ -1,0 +1,28 @@
+{
+  "room": "gate",
+  "start_hp": 28,
+  "skills": [
+    "jam_spread"
+  ],
+  "end_tick": 1500,
+  "screenshots": [
+    1480
+  ],
+  "steps": [
+    {
+      "tick": 40,
+      "action": "move_right",
+      "pressed": true
+    },
+    {
+      "tick": 200,
+      "action": "move_right",
+      "pressed": false
+    },
+    {
+      "tick": 230,
+      "action": "guard",
+      "pressed": true
+    }
+  ]
+}

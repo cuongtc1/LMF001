@@ -285,6 +285,8 @@ public partial class RunStage : Node2D
             ? StageMap.Generate(_run, seed, GameServices.MerchantMet)
             : StageMap.Generate(_run, _area.Layouts, _random, GameServices.MerchantMet, _usedRooms);
         _wallet = new RunWallet();
+        _keys = 0;
+        _player.LoseMp(_player.MaxMp);
         _player.Loadout.Clear();
         EquipSkills();
         _player.Modifiers.Clear();
@@ -789,8 +791,7 @@ public partial class RunStage : Node2D
         _loadoutScreen.Open(set, equipped, chosen =>
         {
             GameServices.EquippedSkills = chosen;
-            _player.Loadout.Clear();
-            EquipSkills();
+            _player.Loadout.Replace([.. chosen.Select(id => set.Skills.First(skill => skill.Id == id))]);
             _rewardPending = false;
             _player.InputPaused = false;
         });

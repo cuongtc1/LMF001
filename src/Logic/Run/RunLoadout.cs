@@ -59,6 +59,22 @@ public sealed class SkillLoadout(int slotCount)
         return true;
     }
 
+    /// <summary>A new choice of skills. A skill that stays keeps its level and its cooldown.</summary>
+    public void Replace(IReadOnlyList<SkillDef> skills)
+    {
+        var before = _slots.Select((slot, i) => (slot?.Id, Level: _levels[i], Cooldown: _cooldowns[i])).Where(item => item.Id is not null).ToDictionary(item => item.Id!);
+        Clear();
+        foreach (var skill in skills)
+        {
+            if (Add(skill) && before.TryGetValue(skill.Id, out var kept))
+            {
+                var slot = Array.FindIndex(_slots, item => item?.Id == skill.Id);
+                _levels[slot] = kept.Level;
+                _cooldowns[slot] = kept.Cooldown;
+            }
+        }
+    }
+
     public void Clear()
     {
         Array.Clear(_slots);

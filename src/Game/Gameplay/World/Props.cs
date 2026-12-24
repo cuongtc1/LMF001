@@ -151,7 +151,7 @@ public partial class Pickup : Node2D
     {
         _age += (float)delta;
         GetChild<Sprite2D>(0).Position = new Vector2(0, Mathf.Sin(_age * BobSpeed) * BobPixels);
-        if (_player.GlobalPosition.DistanceTo(GlobalPosition + new Vector2(0, Height)) > TakeDistance + Height)
+        if (_player.Health.IsDead || _player.GlobalPosition.DistanceTo(GlobalPosition + new Vector2(0, Height)) > TakeDistance + Height)
         {
             return;
         }

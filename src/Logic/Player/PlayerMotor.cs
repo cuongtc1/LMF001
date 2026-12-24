@@ -62,6 +62,9 @@ public sealed class PlayerMotor(MovementDef move)
         _dashTicks = 0;
     }
 
+    /// <summary>The next dash is ready at once; the current one goes on.</summary>
+    public void RefundDash() => _dashCooldown = 0;
+
     /// <summary>An attack ends the dash and the run; Lumi walks again afterwards.</summary>
     public void EndRun()
     {
@@ -110,7 +113,10 @@ public sealed class PlayerMotor(MovementDef move)
             }
 
             TryStartDash(input);
-            TryJump(input);
+            if (!IsDashing)
+            {
+                TryJump(input); // the buffer keeps a press from the end of the dash
+            }
         }
 
         if (IsDashing)

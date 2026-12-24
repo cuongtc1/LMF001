@@ -7,6 +7,17 @@ public readonly record struct PlayerFrameInput(float MoveX, bool JumpPressed, bo
 {
     /// <summary>No button held. Use this, not <c>default</c>, which would read as skill slot 0.</summary>
     public static readonly PlayerFrameInput None = new(0, false, false, false, false, false, false, false, false);
+
+    /// <summary>The buttons held now, plus the presses of <paramref name="earlier"/> that nobody has used yet.</summary>
+    public PlayerFrameInput Keep(in PlayerFrameInput earlier) => this with
+    {
+        JumpPressed = JumpPressed || earlier.JumpPressed,
+        DashPressed = DashPressed || earlier.DashPressed,
+        AttackPressed = AttackPressed || earlier.AttackPressed,
+        HeavyPressed = HeavyPressed || earlier.HeavyPressed,
+        DownPressed = DownPressed || earlier.DownPressed,
+        SkillPressed = SkillPressed >= 0 ? SkillPressed : earlier.SkillPressed,
+    };
 }
 
 /// <summary>Where the player's buttons come from: the device, or a script in smoke tests.</summary>

@@ -177,6 +177,7 @@ public partial class PlayerController : CharacterBody2D, IDamageable
     /// <summary>Slowed right now (the view tints Lumi).</summary>
     public bool IsSlowed => _slowTicks > 0;
 
+    private PlayerFrameInput _keptInput = PlayerFrameInput.None;
     private float _slow;
     private int _slowTicks;
 
@@ -234,12 +235,17 @@ public partial class PlayerController : CharacterBody2D, IDamageable
 
         _motor.Knockback(hit.Direction * _feel.HurtKnockbackSpeed, -_feel.HurtKnockbackUp);
         _gameFeel.Hitstop(_feel.HurtHitstopTicks);
+        StartFall();
+        return true;
+    }
+
+    /// <summary>Any hit can be the last one, a guarded hit too.</summary>
+    private void StartFall()
+    {
         if (Health.IsDead)
         {
             _respawnTicks = _feel.RespawnTicks;
         }
-
-        return true;
     }
 
     private void ApplyGuard(GuardResult result, in HitInfo hit)
@@ -263,21 +269,27 @@ public partial class PlayerController : CharacterBody2D, IDamageable
         GameLog.Info(MessageKeys.CombatGuardBlock, damage);
         AudioService.Play(SoundIds.GuardBlock);
         _gameFeel.ShowDamage(GlobalPosition + new Vector2(0, -_def.Body.Height), damage, Colors.LightGray);
+        StartFall();
     }
 
     public override void _PhysicsProcess(double delta)
     {
+        var paused = InputPaused || Health.IsDead;
+        var pressed = paused ? PlayerFrameInput.None : InputSource.Read().Keep(_keptInput);
         if (_gameFeel.Frozen)
         {
+            _keptInput = pressed; // a press during a freeze counts right after it
             return;
         }
+
+        _keptInput = PlayerFrameInput.None;
 
         if (Health.IsDead)
         {
             StepDead();
         }
 
-        var input = InputPaused ? PlayerFrameInput.None : InputSource.Read();
+        var input = pressed;
         MoveInput = input.MoveX;
         if ((input.AttackPressed || input.HeavyPressed) && _stunTicks == 0 && _landingLagTicks == 0)
         {

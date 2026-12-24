@@ -46,6 +46,20 @@ public class RunLoadoutTests
     }
 
     [Fact]
+    public void ANewChoiceKeepsLevelAndCooldownOfTheSkillsThatStay()
+    {
+        var leveled = Skill with { Levels = [new SkillLevelDef(), new SkillLevelDef()] };
+        var loadout = new SkillLoadout(2);
+        loadout.Add(leveled);
+        Assert.True(loadout.LevelUp(leveled.Id));
+        loadout.TryUse(0, 50, 1);
+        loadout.Replace([leveled with { Id = "new" }, leveled]);
+        Assert.Equal(2, loadout.LevelOf(leveled.Id));
+        Assert.Equal(1, loadout.LevelOf("new"));
+        Assert.Equal(100, loadout.CooldownLeft(1));
+    }
+
+    [Fact]
     public void AmuletsAddUp()
     {
         var mods = new RunModifiers();
