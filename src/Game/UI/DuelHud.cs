@@ -94,9 +94,9 @@ public partial class DuelHud : CanvasLayer
     {
         _result.Text = GameServices.Messages.Get(won ? MessageKeys.FoodWon : MessageKeys.DuelLost);
         PlaceResult(FoodResultTop);
-        var health = GameServices.Messages.Get(MessageKeys.FoodHealth, string.Join("  /  ", stats.HealthAfterFight));
+        var health = stats.HealthAfterFight.Count > 0 ? GameServices.Messages.Get(MessageKeys.FoodHealth, string.Join("  /  ", stats.HealthAfterFight)) + "\n" : string.Empty;
         var food = withFood ? GameServices.Messages.Get(MessageKeys.FoodResult, Names(FoodHud.MonsterKeys, stats.Fed), Names(FoodHud.DishKeys, stats.Eaten), stats.Calls) + "\n" : string.Empty;
-        _hint.Text = $"{food}{health}\n{GameServices.Messages.Get(MessageKeys.FoodAgain)}";
+        _hint.Text = $"{food}{health}{GameServices.Messages.Get(MessageKeys.FoodAgain)}";
     }
 
     private void PlaceResult(float top)

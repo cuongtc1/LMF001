@@ -278,7 +278,8 @@ public sealed class DuelMonster
     /// <param name="push">Speed per flinch pixel, so heavy monsters move less.</param>
     public void TakeFriendHit(int damage, float posture, int direction, float push, string attackId)
     {
-        TakeSlash(Math.Min(damage, Health.Current - 1), posture, direction, attackId);
+        var scale = State == DuelMonsterState.Broken ? _def.Posture.BreakDamageScale : 1;
+        TakeSlash(Math.Min(damage, (int)((Health.Current - 1) / scale)), posture, direction, attackId);
         _push = direction * push * _def.FlinchPixels;
         if (State is DuelMonsterState.Broken or DuelMonsterState.Shove or DuelMonsterState.Appear)
         {

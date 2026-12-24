@@ -36,6 +36,7 @@ public sealed record FeedingDef(IReadOnlyDictionary<string, int> Ticks, IReadOnl
 public sealed class FeedingScene(FeedingDef def, float bossX, float heroX)
 {
     private int _skip;
+    private bool _released;
 
     public float BossX => bossX;
 
@@ -60,9 +61,17 @@ public sealed class FeedingScene(FeedingDef def, float bossX, float heroX)
     /// <returns>True when a new step begins.</returns>
     public bool Advance(bool skipHeld)
     {
-        _skip = skipHeld ? _skip + 1 : 0;
+        _released |= !skipHeld; // Up still held from the last jump does not count
+        _skip = skipHeld && _released ? _skip + 1 : 0;
         StepTicks++;
-        IsOver = _skip >= def.SkipTicks || (Step == FeedingStep.Supper && Share >= 1);
+        if (_skip >= def.SkipTicks)
+        {
+            Step = FeedingStep.Supper; // whoever skips still sees it healed
+            IsOver = true;
+            return false;
+        }
+
+        IsOver = Step == FeedingStep.Supper && Share >= 1;
         if (IsOver || Share < 1)
         {
             return false;

@@ -448,7 +448,7 @@ public sealed class FoodRunRulesTests
         var ticks = 0;
         while (run.Phase == FoodPhase.Feeding)
         {
-            Step(run, new DuelInput(JumpHeld: skip));
+            Step(run, new DuelInput(JumpHeld: skip && ticks > 0));
             ticks++;
         }
 
@@ -456,6 +456,99 @@ public sealed class FoodRunRulesTests
         StepUntil(run, () => run.IsOver);
         Assert.Equal(DuelState.Won, run.Sim.State);
         Assert.Equal(4, run.Stats.HealthAfterFight.Count);
+        Assert.Equal(["big_mushroom"], run.Stats.Fed);
+    }
+
+    [Fact]
+    public void Death_while_eating_ends_the_meal()
+    {
+        var run = Run();
+        Step(run, Eat, Def.EatTicks / 2);
+        Assert.True(run.EatShare > 0);
+        run.Sim.Hero.Health.Damage(9999);
+        Step(run, Eat, 5);
+        Assert.Equal(DuelState.Lost, run.Sim.State);
+        Assert.Equal(0, run.EatShare);
+    }
+
+    [Fact]
+    public void The_pot_waits_until_a_started_meal_is_over()
+    {
+        var run = Run();
+        GoToFight(run, 2);
+        FinishAll(run, false);
+        Step(run, Wait, Def.Pot.CalmTicks - 10);
+        StepUntil(run, () => run.Phase == FoodPhase.Pot, Eat);
+        Assert.Equal(0, run.EatShare);
+        Assert.Equal(Def.Lunch, Assert.Single(run.Eaten).Id);
+    }
+
+    [Fact]
+    public void An_arrow_still_held_when_the_pot_appears_does_not_choose()
+    {
+        var run = Run();
+        GoToFight(run, 2);
+        FinishAll(run, false);
+        var events = StepUntil(run, () => run.Phase == FoodPhase.Pot, new DuelInput(1));
+        events.AddRange(Step(run, new DuelInput(1), 20));
+        Assert.DoesNotContain(events, item => item.Kind == DuelEventKind.Pointed);
+        Assert.Contains(Step(run, new DuelInput(-1)), item => item.Kind == DuelEventKind.Pointed);
+    }
+
+    [Fact]
+    public void Up_still_held_from_the_last_jump_does_not_skip_the_scene()
+    {
+        var run = Run();
+        GoToFight(run, 4);
+        Finish(run, run.Sim.Monsters[0], false);
+        Step(run, new DuelInput(JumpHeld: true), Def.Feeding.SkipTicks * 2);
+        Assert.Equal(FoodPhase.Feeding, run.Phase);
+        Step(run);
+        Step(run, new DuelInput(JumpHeld: true), Def.Feeding.SkipTicks + 1);
+        Assert.Equal(FoodPhase.Fight, run.Phase);
+        Assert.Equal(FeedingStep.Supper, run.Scene!.Step); // whoever skips still sees it healed
+    }
+
+    [Fact]
+    public void A_friend_does_not_finish_a_broken_monster_either()
+    {
+        var run = WithFriend();
+        run.Energy.Add(Def.Energy.PerPip);
+        var target = run.Sim.Monsters.MinBy(monster => MathF.Abs(monster.X - run.Sim.Hero.X))!;
+        Break(target);
+        target.TakeSlash((int)((target.Health.Current - 12) / target.Def.Posture.BreakDamageScale), 0, 1, "test");
+        var health = target.Health.Current;
+        Assert.InRange(health, 11, 13);
+        Step(run, PressC);
+        StepUntil(run, () => target.Health.Current < health);
+        Assert.True(target.IsAlive);
+    }
+
+    [Fact]
+    public void A_second_C_while_the_new_friend_eats_does_not_complain()
+    {
+        var run = Run();
+        GoToFight(run, 2);
+        run.Sim.Monsters[0].X = run.Sim.Hero.X + 150;
+        Finish(run, run.Sim.Monsters[0], true);
+        Step(run, PressC);
+        Assert.Single(run.Friends);
+        Assert.DoesNotContain(Step(run, PressC), item => item.Kind == DuelEventKind.CallFailed);
+    }
+
+    [Fact]
+    public void The_first_swing_of_every_fight_pays()
+    {
+        var run = Run();
+        for (var fight = 1; fight <= 2; fight++)
+        {
+            GoToFight(run, fight);
+            var before = run.Energy.Points;
+            run.Sim.Monsters[0].X = run.Sim.Hero.X + 150;
+            Step(run, new DuelInput(SlashPressed: true));
+            StepUntil(run, () => run.Sim.Events.Any(item => item.Kind == DuelEventKind.SlashHit));
+            Assert.Equal(before + Def.Energy.PerSwing, run.Energy.Points);
+        }
     }
 
     /// <summary>Whatever nonsense is pressed, a player who then plays on reaches the end.</summary>

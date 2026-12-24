@@ -92,7 +92,7 @@ public sealed class FoodRun
     /// <summary>The end of the run; null before it.</summary>
     public FeedingScene? Scene { get; private set; }
 
-    public float EatShare => _eatHeld / (float)_def.EatTicks;
+    public float EatShare => IsOver ? 0 : _eatHeld / (float)_def.EatTicks;
 
     /// <summary>Where something happens after the last monster is beaten; null: nowhere.</summary>
     public float? FocusX => Phase switch
@@ -108,7 +108,7 @@ public sealed class FoodRun
     public bool IsOver => Sim.State != DuelState.Fighting;
 
     /// <summary>The sitting monster that C would feed now.</summary>
-    public Sitter? InReach => Kitchen.Bag is null ? null : _sitters
+    public Sitter? InReach => Kitchen.Bag is null || IsOver ? null : _sitters
         .Where(sitter => MathF.Abs(sitter.Monster.X - Sim.Hero.X) <= _def.ServeReach)
         .MinBy(sitter => MathF.Abs(sitter.Monster.X - Sim.Hero.X));
 
@@ -117,7 +117,12 @@ public sealed class FoodRun
         var frozen = Sim.Hitstop > 0;
         var wave = Sim.Wave;
         Sim.Step(HeroInput(input));
-        _potDone &= Sim.Wave == wave;
+        if (Sim.Wave != wave)
+        {
+            _potDone = false;
+            _paidSwing = -1; // the swings are counted from the start again
+        }
+
         if (IsOver)
         {
             return;
@@ -148,9 +153,9 @@ public sealed class FoodRun
             EndFight();
         }
 
-        if (Phase == FoodPhase.Fight && PotIsDue() && _calmTicks >= _def.Pot.CalmTicks && Sim.Hero.IsAtEase)
+        if (Phase == FoodPhase.Fight && PotIsDue() && _calmTicks >= _def.Pot.CalmTicks && _eatHeld == 0 && Sim.Hero.IsAtEase)
         {
-            OpenPot();
+            OpenPot(input);
         }
 
         Sim.IsHeld = _sitters.Count > 0 || PotIsDue() || Phase != FoodPhase.Fight;
@@ -241,6 +246,7 @@ public sealed class FoodRun
                 break;
             case DuelEventKind.SatDown when Monster(monster).IsBoss:
                 monster.Feed();
+                Stats.Fed.Add(monster.Def.Id);
                 Scene = new FeedingScene(_def.Feeding, monster.X, BesideBoss(monster.X));
                 Enter(FoodPhase.Feeding);
                 ReportScene();
@@ -352,7 +358,7 @@ public sealed class FoodRun
             return;
         }
 
-        if (_friends.Count == 0 || Nearest() is not { } target || target.State == DuelMonsterState.Appear)
+        if (_friends.All(friend => friend.State == FriendState.Eating) || Nearest() is not { } target || target.State == DuelMonsterState.Appear)
         {
             return;
         }
@@ -407,7 +413,7 @@ public sealed class FoodRun
 
     private bool PotIsDue() => WithFood && !_potDone && _def.Pot.BeforeFights.Contains(Sim.Wave + 2) && Sim.IsCleared;
 
-    private void OpenPot()
+    private void OpenPot(in DuelInput input)
     {
         _potDone = true;
         var hero = Sim.Hero;
@@ -419,7 +425,7 @@ public sealed class FoodRun
         }
 
         Choice = Kitchen.Options.FirstOrDefault(dish => !_eaten.Contains(dish)) ?? Kitchen.Options[0];
-        _lastSide = 0;
+        _lastSide = MathF.Sign(input.MoveX); // still walking is not choosing
         Enter(FoodPhase.Pot);
         Sim.Report(new DuelEvent(DuelEventKind.PotReady, PotX, 0));
     }
@@ -469,6 +475,7 @@ public sealed class FoodRun
     {
         Phase = phase;
         _phaseTicks = 0;
+        _eatHeld = 0;
     }
 
     private sealed class ExtraHit(DuelMonster monster, DishDef dish)
