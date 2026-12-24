@@ -41,7 +41,7 @@
       "knockdown": false,
       "mana": 0,
       "plunge_speed": 0,
-      "stagger": 11,
+      "stagger": 6,
       "landing_lag_ticks": 0,
       "guard_break": false
     },
@@ -75,7 +75,7 @@
       "knockdown": false,
       "mana": 0,
       "plunge_speed": 0,
-      "stagger": 11,
+      "stagger": 6,
       "landing_lag_ticks": 0,
       "guard_break": false
     },
@@ -109,7 +109,7 @@
       "knockdown": false,
       "mana": 0,
       "plunge_speed": 0,
-      "stagger": 15,
+      "stagger": 10,
       "landing_lag_ticks": 0,
       "guard_break": false
     },

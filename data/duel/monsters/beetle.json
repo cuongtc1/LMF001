@@ -23,12 +23,14 @@
     "shove_ticks": 18,
     "shove_range": 260,
     "shove_speed": 1100,
-    "recoil_ticks": 40
+    "recoil_ticks": 40,
+    "dodge_gain": 35,
+    "follow_up_recovery_ticks": 10
   },
   "moves": [
     {
       "id": "charge",
-      "red": true,
+      "red": false,
       "min_range": 240,
       "max_range": 1000,
       "weight": 3,
@@ -49,7 +51,8 @@
       "lean": 0.12,
       "swell": 0,
       "windup_image": "windup.png",
-      "active_image": "charge.png"
+      "active_image": "charge.png",
+      "follows_up": false
     },
     {
       "id": "horn_toss",
@@ -74,7 +77,8 @@
       "lean": 0.3,
       "swell": 0,
       "windup_image": "windup.png",
-      "active_image": "idle.png"
+      "active_image": "idle.png",
+      "follows_up": true
     }
   ],
   "view": {

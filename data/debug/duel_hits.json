@@ -1,1 +1,1 @@
-{"bot": "dodge", "seed": 3, "wave": 0, "end_tick": 700, "shot_on": ["SlashHit", "Swing", "Parried", "HeroHurt", "Broken", "Healed"], "shot_count": 4}
+{"bot": "through", "seed": 3, "wave": 0, "end_tick": 700, "shot_on": ["SlashHit", "Swing", "Parried", "HeroHurt", "Broken", "Healed", "CleanDodge"], "shot_count": 4}

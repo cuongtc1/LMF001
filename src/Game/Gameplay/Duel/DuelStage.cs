@@ -52,6 +52,7 @@ public partial class DuelStage : Node2D
     private int _shownWave = -1;
     private DuelState _shownState;
     private int _resultTicks;
+    private bool _guardKeyHeld;
 
     private DuelDef Def => _sim.Def;
 
@@ -73,6 +74,12 @@ public partial class DuelStage : Node2D
 
         var seed = _script is null ? Time.GetTicksUsec() + (ulong)Time.GetUnixTimeFromSystem() : (ulong)_script.Seed;
         _sim = new DuelSim(data.Duel, data.AttackSet(data.Duel.Hero.AttackSet), seed, _script?.Wave ?? 0);
+        if (_script is { NeedsGuard: true })
+        {
+            _sim.GuardAllowed = true;
+            _sim.StartWave(_script.Wave);
+        }
+
         BuildArena();
         AddChild(_hero);
         _hero.Setup(Def.Hero.View);
@@ -87,6 +94,7 @@ public partial class DuelStage : Node2D
         _feel.Setup(data.Feel, _camera);
         AddChild(_hud);
         _hud.Setup();
+        _hud.ShowMode(_sim.GuardAllowed);
         MoveCamera();
         _camera.ResetSmoothing();
     }
@@ -124,7 +132,7 @@ public partial class DuelStage : Node2D
         Input.IsActionJustPressed(InputActions.AttackHeavy),
         Input.IsActionPressed(InputActions.AttackHeavy));
 
-    /// <summary>1, 2, 3 choose a wave at any time; Z fights again once a fight is over.</summary>
+    /// <summary>1, 2, 3 choose a wave at any time, 4 switches the guard on or off; Z fights again once a fight is over.</summary>
     /// <returns>True when a fight just started.</returns>
     private bool ReadMenuKeys()
     {
@@ -136,6 +144,17 @@ public partial class DuelStage : Node2D
                 return true;
             }
         }
+
+        if (Input.IsPhysicalKeyPressed(Key.Key4) && !_guardKeyHeld)
+        {
+            _guardKeyHeld = true;
+            _sim.GuardAllowed = !_sim.GuardAllowed;
+            _hud.ShowMode(_sim.GuardAllowed);
+            StartWave(_sim.Wave);
+            return true;
+        }
+
+        _guardKeyHeld = Input.IsPhysicalKeyPressed(Key.Key4);
 
         // a short wait, so mashing Z does not skip the moment that shows what went wrong
         _resultTicks = _sim.State == DuelState.Fighting ? 0 : _resultTicks + 1;
@@ -259,6 +278,12 @@ public partial class DuelStage : Node2D
                 _hero.Flash(ParryColor);
                 _feel.PlayEffect(HeavyHit, at + new Vector2(facing * SwordReach / 2, 0), facing);
                 _feel.Shake(BigShake / 2);
+                break;
+            case DuelEventKind.CleanDodge:
+                AudioService.Play(SoundIds.GuardPerfect);
+                _hero.Flash(ParryColor);
+                _feel.PlayEffect(LightHit, at + new Vector2(facing * SwordReach / 2, 0), facing);
+                _feel.ShowText(at + new Vector2(-MistakeWidth, -ChestHeight * 1.9f), GameServices.Messages.Get(MessageKeys.DuelCleanDodge), ParryColor, MistakeSlowness);
                 break;
             case DuelEventKind.HeroHurt:
                 AudioService.Play(SoundIds.Hurt);

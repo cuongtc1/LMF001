@@ -2,7 +2,7 @@
   "max_hp": 100,
   "attack": 20,
   "attack_set": "test_swordsman",
-  "attack_buffer_ticks": 14,
+  "attack_buffer_ticks": 18,
   "body": {
     "width": 60,
     "height": 170
@@ -33,7 +33,7 @@
   "dodge": {
     "buffer_ticks": 10,
     "safe_from": 1,
-    "safe_to": 12
+    "safe_to": 12, "clean_hitstop_ticks": 6
   },
   "guard": {
     "damage_scale": 0.25,
@@ -49,8 +49,7 @@
     "safe_ticks": 50,
     "push_speed": 620,
     "push_decay": 0.88,
-    "hop_speed": 520,
-    "hitstop_ticks": 6
+    "hop_speed": 520
   },
   "view": {
     "folder": "assets/third_party/character_pack",

@@ -12,6 +12,7 @@ public sealed class DuelHero
 {
     private const float TickSeconds = 1f / 60f;
     private const int LatePressTicks = 12;
+    private const int LandingSlashTicks = 8;
 
     private readonly DuelHeroDef _def;
     private readonly DuelArenaDef _arena;
@@ -24,6 +25,8 @@ public sealed class DuelHero
     private int _swing = -1;
     private int _dashBuffer;
     private int _guardBuffer;
+    private int _jumpBuffer;
+    private int _airSlash;
     private int _stun;
     private int _safe;
     private int _guardHit;
@@ -63,6 +66,9 @@ public sealed class DuelHero
 
     public ParryGuard Guard { get; }
 
+    /// <summary>X defends. Off, X only continues the combo on a broken monster.</summary>
+    public bool GuardAllowed { get; set; } = true;
+
     public AttackDef? Attack => _combo.Current;
 
     public AttackPhase Phase => _combo.Phase;
@@ -95,6 +101,15 @@ public sealed class DuelHero
         || (IsDashing && DashTick >= _def.Dodge.SafeFrom && DashTick <= _def.Dodge.SafeTo)
         || (Attack is { PassThrough: true } && BladeLive);
 
+    /// <summary>Safe because of the dash itself, not because of an earlier hit.</summary>
+    public bool IsCleanDodge => IsDashing && _safe == 0 && DashTick >= _def.Dodge.SafeFrom && DashTick <= _def.Dodge.SafeTo;
+
+    /// <summary>The reward for going through an attack: the next dash is ready at once.</summary>
+    public void CleanDodge() => _motor.RefundDash();
+
+    /// <summary>On the floor and not in the middle of a move: a new fight may begin.</summary>
+    public bool IsAtEase => OnFloor && !IsDashing && Attack is null && !IsStunned;
+
     private bool BladeLive => _combo.Phase == AttackPhase.Active;
 
     /// <summary>Bodies do not stop a dash or a pass slash.</summary>
@@ -112,10 +127,11 @@ public sealed class DuelHero
         }
 
         var dash = canAct && !BladeLive && !IsDashing && _dashBuffer > 0 && _motor.CanDash(OnFloor);
-        var jump = canAct && !BladeLive && input.JumpPressed && OnFloor;
+        var jump = canAct && !BladeLive && !IsDashing && _jumpBuffer > 0 && OnFloor;
         if (dash || jump)
         {
             StopActions();
+            _jumpBuffer = 0;
         }
         else if (canAct)
         {
@@ -123,7 +139,7 @@ public sealed class DuelHero
             StepCombo(input, monsters);
         }
 
-        Move(input, monsters, dash);
+        Move(input, monsters, dash, jump && !dash);
     }
 
     /// <summary>Slash boxes against the monsters. Runs after everybody moved, on the exact tick the picture shows contact.</summary>
@@ -214,6 +230,7 @@ public sealed class DuelHero
     public void Shove(int direction, float speed, int ticks)
     {
         StopActions();
+        _hurtUnguarded = false;
         _stun = Math.Max(_stun, ticks);
         _safe = Math.Max(_safe, ticks);
         _push = direction * speed;
@@ -224,6 +241,8 @@ public sealed class DuelHero
     {
         _dashBuffer = Math.Max(0, _dashBuffer - 1);
         _guardBuffer = Math.Max(0, _guardBuffer - 1);
+        _jumpBuffer = Math.Max(0, _jumpBuffer - 1);
+        _airSlash = Math.Max(0, _airSlash - 1);
         _stun = Math.Max(0, _stun - 1);
         _safe = Math.Max(0, _safe - 1);
         _guardHit = Math.Max(0, _guardHit - 1);
@@ -241,8 +260,20 @@ public sealed class DuelHero
             _dashBuffer = _def.Dodge.BufferTicks;
         }
 
+        if (input.JumpPressed)
+        {
+            _jumpBuffer = _def.Movement.JumpBufferTicks;
+        }
+
         if (input.SlashPressed)
         {
+            _airSlash = LandingSlashTicks;
+        }
+
+        if (OnFloor && _airSlash > 0)
+        {
+            // pressed on the floor, or just before landing; an older press in the air is forgotten
+            _airSlash = 0;
             _combo.PressAttack();
         }
 
@@ -251,7 +282,7 @@ public sealed class DuelHero
             return;
         }
 
-        if (_hurtUnguarded && _stun > _def.Hurt.StunTicks - LatePressTicks)
+        if (GuardAllowed && _hurtUnguarded && _stun > _def.Hurt.StunTicks - LatePressTicks)
         {
             _hurtUnguarded = false;
             Mistake(GuardMistakes.Late);
@@ -266,7 +297,7 @@ public sealed class DuelHero
         {
             _passWanted = true; // the blade has not landed yet: decided when it does
         }
-        else
+        else if (GuardAllowed)
         {
             _guardBuffer = _def.Guard.BufferTicks;
         }
@@ -308,17 +339,25 @@ public sealed class DuelHero
         if (_passWanted && Phase is AttackPhase.Recovery or AttackPhase.None)
         {
             _passWanted = false; // the slash missed after all: the press was a guard
-            _guardBuffer = _def.Guard.BufferTicks;
+            _guardBuffer = GuardAllowed ? _def.Guard.BufferTicks : 0;
         }
 
-        if (_guardBuffer == 0 || BladeLive || IsDashing || !OnFloor)
+        if (Guard.Committed)
+        {
+            _guardBuffer = 0; // a nervous second tap must not spoil the parry that is already up
+            return;
+        }
+
+        // still holding X after a dash or a hit: the guard comes back, but only to block
+        var again = GuardAllowed && _guardBuffer == 0 && input.GuardHeld && !Guard.IsUp && Attack is null;
+        if ((_guardBuffer == 0 && !again) || BladeLive || IsDashing || !OnFloor)
         {
             return;
         }
 
         StopActions();
         Turn(input.MoveX);
-        Guard.Raise();
+        Guard.Raise(!again);
         _events.Add(new DuelEvent(DuelEventKind.GuardUp, X, Y));
     }
 
@@ -371,13 +410,13 @@ public sealed class DuelHero
         }
     }
 
-    private void Move(in DuelInput input, IReadOnlyList<DuelMonster> monsters, bool dash)
+    private void Move(in DuelInput input, IReadOnlyList<DuelMonster> monsters, bool dash, bool jump)
     {
         var wasDashing = IsDashing;
         var wasOnFloor = OnFloor;
         var busy = Attack is not null || Guard.IsUp || IsStunned || Health.IsDead;
         var forced = Lunge() + _push;
-        _motor.Step(new MotorInput(input.MoveX, input.JumpPressed && !busy, input.JumpHeld, dash, OnFloor, busy, 1, forced));
+        _motor.Step(new MotorInput(input.MoveX, jump, input.JumpHeld, dash, OnFloor, busy, 1, forced));
         if (IsDashing && !wasDashing)
         {
             _dashBuffer = 0;

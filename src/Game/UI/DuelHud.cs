@@ -20,6 +20,8 @@ public partial class DuelHud : CanvasLayer
     private Label _title = null!;
     private Label _result = null!;
     private Label _hint = null!;
+    private Label _keys = null!;
+    private Label _signs = null!;
     private Tween? _titleTween;
 
     public void Setup()
@@ -29,9 +31,19 @@ public partial class DuelHud : CanvasLayer
         _title = Centered(46, 130);
         _result = Centered(84, 330);
         _hint = Centered(38, 450);
-        var keys = UiCommon.OutlinedLabel(24, GameServices.Messages.Get(MessageKeys.DuelKeys));
-        keys.Position = new Vector2(48, UiCommon.ScreenHeight - 56);
-        AddChild(keys);
+        _keys = UiCommon.OutlinedLabel(24);
+        _keys.Position = new Vector2(48, UiCommon.ScreenHeight - 56);
+        AddChild(_keys);
+        _signs = UiCommon.OutlinedLabel(30);
+        _signs.Position = new Vector2(48, UiCommon.ScreenHeight - 104);
+        AddChild(_signs);
+    }
+
+    /// <summary>The keys and what the two colors mean, with or without the guard.</summary>
+    public void ShowMode(bool guard)
+    {
+        _signs.Text = GameServices.Messages.Get(guard ? MessageKeys.DuelSignsGuard : MessageKeys.DuelSigns);
+        _keys.Text = GameServices.Messages.Get(guard ? MessageKeys.DuelKeysGuard : MessageKeys.DuelKeys);
     }
 
     public void ShowHealth(Health health)

@@ -28,6 +28,7 @@ public sealed class DuelSim
         _random = new SeededRandom(seed);
         _turns = new AttackTurns(def.Arena.MaxAttackers);
         Hero = null!;
+        GuardAllowed = def.Arena.GuardAtStart;
         StartWave(wave);
     }
 
@@ -39,6 +40,9 @@ public sealed class DuelSim
 
     /// <summary>What happened in the last step.</summary>
     public IReadOnlyList<DuelEvent> Events => _events;
+
+    /// <summary>X defends. Changing it counts from the next fight on.</summary>
+    public bool GuardAllowed { get; set; }
 
     public DuelState State { get; private set; }
 
@@ -57,7 +61,7 @@ public sealed class DuelSim
     {
         Wave = wave;
         State = DuelState.Fighting;
-        Hero = new DuelHero(_def.Hero, _def.Arena, _attacks, _events, heroX, facing);
+        Hero = new DuelHero(_def.Hero, _def.Arena, _attacks, _events, heroX, facing) { GuardAllowed = GuardAllowed };
         _turns = new AttackTurns(_def.Arena.MaxAttackers);
         _monsters.Clear();
         _events.Clear();
@@ -99,6 +103,7 @@ public sealed class DuelSim
             monster.X = Math.Clamp(monster.X, monster.HalfWidth, _def.Arena.Width - monster.HalfWidth);
         }
 
+        FreeHeroFromWall();
         SpreadMonsters();
         Hitstop = Hero.StepBlade(_monsters);
         foreach (var monster in _monsters)
@@ -119,7 +124,8 @@ public sealed class DuelSim
 
     /// <summary>Attacks of two monsters reach the hero well apart, so one can be answered before the next.</summary>
     private bool MayHitIn(DuelMonster monster, int ticks) => State == DuelState.Fighting
-        && _monsters.All(other => other == monster || other.ContactIn(Hero) is not { } contact || Math.Abs(contact - ticks) >= _def.Arena.AttackGapTicks);
+        && _monsters.All(other => other == monster || (other.SinceContact + ticks >= _def.Arena.AttackGapTicks
+            && (other.ContactIn(Hero) is not { } contact || Math.Abs(contact - ticks) >= _def.Arena.AttackGapTicks)));
 
     /// <summary>Behind another monster on the same side there is a place to wait, so the two do not cover each other.</summary>
     private float WaitAt(DuelMonster monster)
@@ -130,6 +136,21 @@ public sealed class DuelSim
             .Select(other => MathF.Abs(other.X - Hero.X) + _def.Arena.WaitSpacing)
             .DefaultIfEmpty(0)
             .Max();
+    }
+
+    /// <summary>A hero squeezed between a monster and the wall: the monster gives way.</summary>
+    private void FreeHeroFromWall()
+    {
+        var half = _def.Hero.Body.Width / 2;
+        if ((Hero.X > half && Hero.X < _def.Arena.Width - half) || Hero.IsDashing)
+        {
+            return;
+        }
+
+        foreach (var monster in _monsters.Where(monster => monster.IsAlive && monster.BlocksBody && Hero.Body.Overlaps(monster.Body)))
+        {
+            monster.X += (Hero.X <= half ? 1 : -1) * MathF.Abs(BodyBlock.PushOut(monster.X, monster.HalfWidth, Hero.X, half));
+        }
     }
 
     private void SpreadMonsters()
@@ -162,7 +183,7 @@ public sealed class DuelSim
         {
             State = DuelState.Lost;
         }
-        else if (_monsters.All(monster => !monster.IsAlive) && _waveDelay-- <= 0)
+        else if (_monsters.All(monster => !monster.IsAlive) && _waveDelay-- <= 0 && Hero.IsAtEase)
         {
             if (Wave + 1 < _def.Arena.Waves.Count)
             {

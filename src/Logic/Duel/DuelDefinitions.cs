@@ -8,6 +8,7 @@ public sealed record DuelDef(DuelArenaDef Arena, DuelHeroDef Hero, IReadOnlyDict
 /// <param name="Width">Flat floor length in pixels.</param>
 /// <param name="AttackGapTicks">The attacks of two monsters reach the hero at least this far apart, so each can be answered.</param>
 /// <param name="WaitSpacing">A monster waiting behind another one keeps this distance to it.</param>
+/// <param name="GuardAtStart">X parries and blocks from the start. Off: the dash is the only defence (play test 3 compares both).</param>
 /// <param name="CameraZoom">1 shows 1920 pixels across.</param>
 /// <param name="FaceReach">After going through a monster the hero turns to it when it is at most this far away.</param>
 public sealed record DuelArenaDef(
@@ -18,6 +19,7 @@ public sealed record DuelArenaDef(
     int MaxAttackers,
     int AttackGapTicks,
     float WaitSpacing,
+    bool GuardAtStart,
     float FaceReach,
     float CameraZoom,
     IReadOnlyList<DuelWaveDef> Waves);
@@ -40,14 +42,15 @@ public sealed record DuelHeroDef(
 
 /// <param name="SafeFrom">First dash tick that cannot be hit.</param>
 /// <param name="SafeTo">Last dash tick that cannot be hit.</param>
-public sealed record DuelDodgeDef(int BufferTicks, int SafeFrom, int SafeTo);
+/// <param name="CleanHitstopTicks">Freeze when a dash goes through a landing attack.</param>
+public sealed record DuelDodgeDef(int BufferTicks, int SafeFrom, int SafeTo, int CleanHitstopTicks);
 
 /// <param name="PerfectTicks">A hit in the first ticks after the guard goes up is a parry.</param>
 /// <param name="MissTicks">After a missed parry the next guard has no parry window for this long.</param>
 /// <param name="BufferTicks">X pressed while the blade is live is remembered this long.</param>
 public sealed record DuelGuardDef(float DamageScale, int PerfectTicks, int MissTicks, int BufferTicks, float PushSpeed, int PerfectHitstopTicks, int HitTicks);
 
-public sealed record DuelHurtDef(int StunTicks, int SafeTicks, float PushSpeed, float PushDecay, float HopSpeed, int HitstopTicks);
+public sealed record DuelHurtDef(int StunTicks, int SafeTicks, float PushSpeed, float PushDecay, float HopSpeed);
 
 /// <summary>Sprite strips of the stand-in fighter. One clip is a list of frames and how long each one stays.</summary>
 /// <param name="PivotX">The x of the feet inside one frame.</param>
@@ -98,6 +101,8 @@ public sealed record DuelMonsterDef(
     DuelMonsterViewDef View);
 
 /// <param name="ParryGain">Posture filled by one parry.</param>
+/// <param name="DodgeGain">Posture filled by one clean dodge.</param>
+/// <param name="FollowUpRecoveryTicks">Recovery after missing a hero who ran away: the monster attacks again at once.</param>
 /// <param name="DecayDelayTicks">Without a hit for this long the bar starts to empty.</param>
 /// <param name="BreakTicks">How long the broken monster stands still.</param>
 /// <param name="BreakDamageScale">Damage taken while broken.</param>
@@ -107,6 +112,8 @@ public sealed record DuelMonsterDef(
 public sealed record DuelPostureDef(
     float Max,
     float ParryGain,
+    float DodgeGain,
+    int FollowUpRecoveryTicks,
     int DecayDelayTicks,
     float DecayPerSecond,
     int BreakTicks,
@@ -120,6 +127,7 @@ public sealed record DuelPostureDef(
 /// <param name="Red">Cannot be guarded or parried.</param>
 /// <param name="CueTicks">The last part of the windup: the monster flashes and dips. The same length for every move of a monster, and long enough for a human to react.</param>
 /// <param name="StopsOnHit">The rush ends when it touches the hero (headbutt) instead of running through (charge).</param>
+/// <param name="FollowsUp">When it misses a hero who ran away, the next attack comes at once (never twice in a row).</param>
 /// <param name="Lean">How far the body leans back during the windup, in radians.</param>
 /// <param name="Swell">How much the body grows during the windup.</param>
 public sealed record DuelMoveDef(
@@ -134,6 +142,7 @@ public sealed record DuelMoveDef(
     int RecoveryTicks,
     float RushSpeed,
     bool StopsOnHit,
+    bool FollowsUp,
     float DamageMultiplier,
     RectDef Hitbox,
     int HitstopTicks,

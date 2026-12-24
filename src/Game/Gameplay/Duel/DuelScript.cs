@@ -41,7 +41,9 @@ public sealed class DuelScript
         }
         else
         {
-            _bot = DuelBot.Create(root.GetProperty("bot").GetString()!, (ulong)Seed, Number(root, "error", 0), Number(root, "rhythm", DefaultRhythm));
+            var kind = root.GetProperty("bot").GetString()!;
+            _bot = DuelBot.Create(kind, (ulong)Seed, Number(root, "rhythm", DefaultRhythm));
+            NeedsGuard = DuelBot.NeedsGuard(kind);
         }
 
         _shotTicks = root.TryGetProperty("screenshots", out var ticks) ? ticks.EnumerateArray().Select(item => item.GetInt32()).ToHashSet() : [];
@@ -56,6 +58,9 @@ public sealed class DuelScript
     public int Wave { get; }
 
     public int EndTick { get; }
+
+    /// <summary>The script plays with X as a parry.</summary>
+    public bool NeedsGuard { get; }
 
     public bool Finished => _tick >= EndTick;
 

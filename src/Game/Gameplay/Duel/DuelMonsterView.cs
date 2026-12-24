@@ -102,8 +102,7 @@ public partial class DuelMonsterView : Node2D
     {
         DuelMonsterState.Windup => _monster.Move!.WindupImage,
         DuelMonsterState.Attack => _monster.Move!.ActiveImage,
-        // the clouds stay a moment longer than they hurt, so the player sees what it was; then out of breath
-        DuelMonsterState.Recover when _monster.Move is { RushSpeed: 0 } move => _monster.StateTicks < DuelPose.BurstTicks ? move.ActiveImage : _monster.Def.View.Broken,
+        DuelMonsterState.Recover when _monster.Move is { RushSpeed: 0 } => _monster.Def.View.Broken, // out of breath after a burst
         DuelMonsterState.Broken or DuelMonsterState.Recoil => _monster.Def.View.Broken,
         _ => _monster.Def.View.Idle,
     };

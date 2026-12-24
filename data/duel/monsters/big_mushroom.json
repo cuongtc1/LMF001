@@ -23,7 +23,9 @@
     "shove_ticks": 18,
     "shove_range": 320,
     "shove_speed": 1100,
-    "recoil_ticks": 36
+    "recoil_ticks": 36,
+    "dodge_gain": 35,
+    "follow_up_recovery_ticks": 10
   },
   "moves": [
     {
@@ -49,7 +51,8 @@
       "lean": 0.24,
       "swell": 0,
       "windup_image": "idle.png",
-      "active_image": "idle.png"
+      "active_image": "idle.png",
+      "follows_up": true
     },
     {
       "id": "slow_headbutt",
@@ -74,7 +77,8 @@
       "lean": 0.42,
       "swell": 0.06,
       "windup_image": "idle.png",
-      "active_image": "idle.png"
+      "active_image": "idle.png",
+      "follows_up": true
     },
     {
       "id": "spore_burst",
@@ -84,7 +88,7 @@
       "weight": 2,
       "windup_ticks": 54,
       "cue_ticks": 18,
-      "active_ticks": 5,
+      "active_ticks": 24,
       "recovery_ticks": 60,
       "rush_speed": 0,
       "stops_on_hit": false,
@@ -99,7 +103,8 @@
       "lean": 0,
       "swell": 0.35,
       "windup_image": "swell.png",
-      "active_image": "burst.png"
+      "active_image": "burst.png",
+      "follows_up": false
     }
   ],
   "view": {

@@ -7,20 +7,30 @@ public abstract class DuelBot
 {
     public abstract DuelInput Decide(DuelSim sim);
 
-    /// <param name="kind">mash_z, mash_x, dodge, parry (perfect eyes) or human_parry, human_dodge, flee (they react late, like a person).</param>
-    /// <param name="error">Timing mistakes of up to this many ticks early or late, like a human hand.</param>
+    /// <param name="kind">Mashers (mash_z, mash_x, mash_dash) and players who read the signs. "human_" reacts like a
+    /// first try (11 to 19 ticks), without it like somebody who knows the monsters (6 to 12 ticks).</param>
     /// <param name="rhythm">Ticks between presses of the mashing bots.</param>
-    public static DuelBot Create(string kind, ulong seed, int error, int rhythm) => kind switch
+    public static DuelBot Create(string kind, ulong seed, int rhythm) => kind switch
     {
         "mash_z" => new MashSlashBot(rhythm),
         "mash_x" => new MashGuardBot(rhythm),
-        "dodge" => new ReadingBot(new SeededRandom(seed), error, false),
-        "parry" => new ReadingBot(new SeededRandom(seed), error, true),
-        "human_parry" => new ReactingBot(new SeededRandom(seed), ReactingStyle.Parry),
-        "human_dodge" => new ReactingBot(new SeededRandom(seed), ReactingStyle.DashThrough),
-        "flee" => new ReactingBot(new SeededRandom(seed), ReactingStyle.DashAway),
+        "mash_dash" => new MashDashBot(rhythm),
+        "through" => Practiced(seed, Answer.Through),
+        "parry" => Practiced(seed, Answer.Parry),
+        "run_away" => Practiced(seed, Answer.RunAway),
+        "run_early" => Practiced(seed, Answer.RunEarly),
+        "human_through" => Human(seed, Answer.Through),
+        "human_parry" => Human(seed, Answer.Parry),
+        "human_run_away" => Human(seed, Answer.RunAway),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
+
+    /// <summary>These bots need X to defend.</summary>
+    public static bool NeedsGuard(string kind) => kind is "mash_x" or "parry" or "human_parry";
+
+    private static ReactingBot Practiced(ulong seed, Answer answer) => new(new SeededRandom(seed), answer, 6, 12);
+
+    private static ReactingBot Human(ulong seed, Answer answer) => new(new SeededRandom(seed), answer, 11, 19);
 
     protected static DuelMonster? Nearest(DuelSim sim) =>
         sim.Monsters.Where(monster => monster.IsAlive).MinBy(monster => MathF.Abs(monster.X - sim.Hero.X));
@@ -71,113 +81,47 @@ public sealed class MashGuardBot(int rhythm) : DuelBot
     }
 }
 
-/// <summary>
-/// Watches the monsters: answers each attack with a dash (or a parry when it can be parried), slashes in the openings.
-/// It reads the same things a player sees, the windup and the cue, and errs by a few ticks.
-/// </summary>
-public sealed class ReadingBot(SeededRandom random, int error, bool parries) : DuelBot
+/// <summary>Dashes at the monster all the time and slashes in between. It must not win by luck.</summary>
+public sealed class MashDashBot(int rhythm) : DuelBot
 {
-    private const float Reach = 90;
-    private const float Threat = 330;
-    private const int DashLead = 4;
-    private const int ParryLead = 5;
-    private const int SafeSlashTicks = 26;
-    private const int SlashRhythm = 6;
-
-    private readonly Dictionary<int, (int Attack, int Lead)> _plans = [];
-    private readonly HashSet<(int, int)> _answered = [];
-    private readonly Dictionary<int, int> _attackOf = [];
+    private const float Reach = 110;
 
     public override DuelInput Decide(DuelSim sim)
     {
-        var target = sim.Monsters.FirstOrDefault(monster => monster.State == DuelMonsterState.Broken) ?? Nearest(sim);
-        if (target is null)
+        if (Nearest(sim) is not { } target)
         {
             return default;
         }
 
-        foreach (var monster in sim.Monsters.Where(monster => monster is { IsAlive: true, State: DuelMonsterState.Windup or DuelMonsterState.Attack }))
-        {
-            if (monster is { State: DuelMonsterState.Windup, StateTicks: 0 } || !_plans.ContainsKey(monster.Id))
-            {
-                _attackOf[monster.Id] = _attackOf.GetValueOrDefault(monster.Id) + 1;
-                _plans[monster.Id] = (_attackOf[monster.Id], error == 0 ? 0 : random.NextInt(-error, error + 1));
-            }
-
-            var parry = parries && !monster.Move!.Red;
-            var lead = (parry ? ParryLead : DashLead) + _plans[monster.Id].Lead;
-            if (TicksToContact(sim, monster) is not { } ticks || ticks > lead || !_answered.Add((monster.Id, _plans[monster.Id].Attack)))
-            {
-                continue;
-            }
-
-            return parry
-                ? new DuelInput(0, GuardPressed: true)
-                : new DuelInput(monster.Move!.RushSpeed > 0 ? Toward(sim, monster) : 0, DashPressed: true);
-        }
-
-        var threatened = sim.Monsters.Any(monster => monster.IsAlive && monster.State is DuelMonsterState.Windup or DuelMonsterState.Attack
-            && (TicksToContact(sim, monster) ?? 999) < SafeSlashTicks);
-        var gap = Gap(sim, target);
-        if (threatened || sim.Hero.Guard.IsUp)
-        {
-            // a parry needs the hero to look at the attacker, and an ended slash
-            return new DuelInput(sim.Hero.Attack is null && !sim.Hero.Guard.IsUp && FacesAway(sim) is { } turn ? turn : 0);
-        }
-
-        if (gap > Reach)
-        {
-            return new DuelInput(Toward(sim, target));
-        }
-
-        return new DuelInput(sim.Hero.Facing == Toward(sim, target) ? 0 : Toward(sim, target), SlashPressed: sim.Tick % SlashRhythm == 0);
-    }
-
-    private static float? FacesAway(DuelSim sim)
-    {
-        var attacker = sim.Monsters.FirstOrDefault(monster => monster.State is DuelMonsterState.Windup or DuelMonsterState.Attack);
-        return attacker is not null && sim.Hero.Facing != Toward(sim, attacker) ? Toward(sim, attacker) : null;
-    }
-
-    /// <summary>How soon the attack reaches the hero if nobody moves; null when it will not.</summary>
-    private static int? TicksToContact(DuelSim sim, DuelMonster monster)
-    {
-        var move = monster.Move!;
-        var windup = monster.State == DuelMonsterState.Windup ? monster.TicksLeft : 0;
-        var front = move.Hitbox.X + move.Hitbox.Width;
-        var space = MathF.Max(0, MathF.Abs(monster.X - sim.Hero.X) - front - (sim.Def.Hero.Body.Width / 2));
-        if (move.RushSpeed <= 0)
-        {
-            return space <= 0 ? windup : null;
-        }
-
-        var travel = (int)MathF.Ceiling(space / (move.RushSpeed / 60));
-        return space < Threat || travel <= move.ActiveTicks ? windup + travel : null;
+        return new DuelInput(Toward(sim, target), DashPressed: sim.Tick % rhythm == 0, SlashPressed: sim.Tick % rhythm == rhythm / 2 && Gap(sim, target) < Reach);
     }
 }
 
-public enum ReactingStyle
+/// <summary>What a player does when a yellow attack is announced. From a red one everybody gets away.</summary>
+public enum Answer
 {
-    /// <summary>X on the cue; dashes only from red attacks.</summary>
     Parry,
 
-    /// <summary>Dashes through the monster on the cue.</summary>
-    DashThrough,
+    /// <summary>Dashes through the monster on the flash.</summary>
+    Through,
 
-    /// <summary>Dashes away as soon as any windup starts (how the producer beat the first version).</summary>
-    DashAway,
+    /// <summary>Dashes away on the flash.</summary>
+    RunAway,
+
+    /// <summary>Dashes away as soon as a windup starts ("a chase game", play test 2).</summary>
+    RunEarly,
 }
 
 /// <summary>
-/// A player with normal reflexes: sees the sign, and the finger moves 11 to 19 ticks later (about 0.18 to 0.32 s).
-/// It shows whether a sign comes early enough to be answered at all, which the perfect bots cannot tell.
+/// A player with human reflexes: sees the sign, and the finger moves some ticks later. It shows whether a sign can be
+/// answered at all and which answer pays, which a bot with perfect eyes cannot tell.
 /// </summary>
-public sealed class ReactingBot(SeededRandom random, ReactingStyle style) : DuelBot
+public sealed class ReactingBot(SeededRandom random, Answer answer, int fastest, int slowest) : DuelBot
 {
-    private const int FastestReaction = 11;
-    private const int SlowestReaction = 19;
     private const float Reach = 90;
     private const float WallRoom = 320;
+    private const float RedRoom = 260;
+    private const int AnswerLead = 9;
     private const int SlashRhythm = 8;
 
     private readonly Dictionary<int, int> _pending = [];
@@ -192,53 +136,79 @@ public sealed class ReactingBot(SeededRandom random, ReactingStyle style) : Duel
 
         foreach (var monster in sim.Monsters)
         {
-            var sign = monster.State == DuelMonsterState.Windup && (style == ReactingStyle.DashAway || monster.InCue);
-            if (!sign && monster.State != DuelMonsterState.Attack)
+            Watch(monster);
+            if (Due(sim, monster))
             {
-                _seen.Remove(monster.Id);
-            }
-            else if (sign && _seen.Add(monster.Id))
-            {
-                _pending[monster.Id] = random.NextInt(FastestReaction, SlowestReaction + 1);
-            }
-
-            if (_pending.TryGetValue(monster.Id, out var left))
-            {
-                _pending[monster.Id] = left - 1;
-                if (left <= 0)
-                {
-                    _pending.Remove(monster.Id);
-                    return monster.IsAlive ? Answer(sim, monster) : default;
-                }
+                return React(sim, monster);
             }
         }
 
         var target = sim.Monsters.FirstOrDefault(monster => monster.State == DuelMonsterState.Broken) ?? Nearest(sim);
-        if (target is null)
+        if (target is null || sim.Monsters.Any(monster => IsRedThreat(sim, monster)))
         {
             return default;
         }
 
+        var turn = sim.Hero.Facing == Toward(sim, target) ? 0 : Toward(sim, target);
         if (_pending.Count > 0 || sim.Hero.Guard.IsUp)
         {
-            return new DuelInput(sim.Hero.Guard.IsUp || sim.Hero.Facing == Toward(sim, target) ? 0 : Toward(sim, target));
+            return new DuelInput(sim.Hero.Guard.IsUp ? 0 : turn);
         }
 
         return Gap(sim, target) > Reach
             ? new DuelInput(Toward(sim, target))
-            : new DuelInput(sim.Hero.Facing == Toward(sim, target) ? 0 : Toward(sim, target), SlashPressed: sim.Tick % SlashRhythm == 0);
+            : new DuelInput(turn, SlashPressed: sim.Tick % SlashRhythm == 0);
     }
 
-    private DuelInput Answer(DuelSim sim, DuelMonster monster)
+    private static bool IsAttacking(DuelMonster monster) => monster.State is DuelMonsterState.Windup or DuelMonsterState.Attack;
+
+    /// <summary>Nobody walks back into a red cloud.</summary>
+    private static bool IsRedThreat(DuelSim sim, DuelMonster monster) => monster.Move is { Red: true } && IsAttacking(monster) && Gap(sim, monster) < RedRoom;
+
+    private void Watch(DuelMonster monster)
     {
-        var red = monster.Move?.Red ?? false;
-        if (style == ReactingStyle.Parry && !red)
+        // red shows from the first tick of the windup, the yellow flash only at its end
+        var sign = monster.State == DuelMonsterState.Windup && (answer == Answer.RunEarly || monster.Move!.Red || monster.InCue);
+        if (!sign && monster.State != DuelMonsterState.Attack)
         {
-            return new DuelInput(sim.Hero.Facing == Toward(sim, monster) ? 0 : Toward(sim, monster), GuardPressed: true);
+            _seen.Remove(monster.Id);
+        }
+        else if (sign && _seen.Add(monster.Id))
+        {
+            _pending[monster.Id] = random.NextInt(fastest, slowest + 1);
+        }
+    }
+
+    /// <summary>The finger is ready, and a charge from far away is close enough to answer.</summary>
+    private bool Due(DuelSim sim, DuelMonster monster)
+    {
+        if (!_pending.TryGetValue(monster.Id, out var left))
+        {
+            return false;
         }
 
-        var away = -Toward(sim, monster);
-        var room = away > 0 ? sim.Def.Arena.Width - sim.Hero.X : sim.Hero.X;
-        return new DuelInput(style == ReactingStyle.DashAway && room > WallRoom ? away : -away, DashPressed: true);
+        _pending[monster.Id] = left - 1;
+        var tooFar = answer is Answer.Parry or Answer.Through && monster.Move is { Red: false } && monster.ContactIn(sim.Hero) > AnswerLead;
+        if (left > 0 || (tooFar && IsAttacking(monster)))
+        {
+            return false;
+        }
+
+        _pending.Remove(monster.Id);
+        return IsAttacking(monster);
+    }
+
+    private DuelInput React(DuelSim sim, DuelMonster monster)
+    {
+        var red = monster.Move!.Red;
+        var toward = Toward(sim, monster);
+        if (answer == Answer.Parry && !red)
+        {
+            return new DuelInput(sim.Hero.Facing == toward ? 0 : toward, GuardPressed: true);
+        }
+
+        var room = toward < 0 ? sim.Def.Arena.Width - sim.Hero.X : sim.Hero.X;
+        var away = (red || answer is Answer.RunAway or Answer.RunEarly) && room > WallRoom;
+        return new DuelInput(away ? -toward : toward, DashPressed: true);
     }
 }

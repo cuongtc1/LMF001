@@ -14,6 +14,9 @@ public enum DuelEventKind
     GuardUp,
     Blocked,
     Parried,
+
+    /// <summary>A dash went through an attack at the moment it landed.</summary>
+    CleanDodge,
     HeroHurt,
 
     /// <summary>Why the guard failed; the name is one of <see cref="GuardMistakes"/>.</summary>

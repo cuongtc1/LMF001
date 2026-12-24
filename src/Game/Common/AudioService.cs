@@ -45,6 +45,19 @@ public static class AudioService
         player.Play();
     }
 
+    /// <summary>The game closes: let go of the sounds, or the engine reports them as leaked.</summary>
+    private static void Release()
+    {
+        foreach (var player in _pool)
+        {
+            player.Stop();
+            player.Stream = null;
+        }
+
+        _pool = [];
+        Streams.Clear();
+    }
+
     private static SoundDef? Find(SoundSetDef set, string id)
     {
         foreach (var sound in set.Sounds)
@@ -84,6 +97,7 @@ public static class AudioService
 
         var holder = new Node { Name = "AudioService", ProcessMode = Node.ProcessModeEnum.Always };
         tree.Root.CallDeferred(Node.MethodName.AddChild, holder);
+        holder.TreeExiting += Release;
         _pool = [];
         for (var i = 0; i < PoolSize; i++)
         {

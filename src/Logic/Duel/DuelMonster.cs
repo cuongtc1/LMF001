@@ -36,6 +36,7 @@ public sealed class DuelMonster
     private const float BackOffScale = 0.6f;
     private const float PaceScale = 0.45f;
     private const int PaceTicks = 28;
+    private const int LongAgo = 10000;
 
     private readonly DuelMonsterDef _def;
     private readonly SeededRandom _random;
@@ -43,6 +44,8 @@ public sealed class DuelMonster
     private int _cooldown;
     private int _repeats;
     private bool _struck;
+    private bool _followingUp;
+    private bool _chase;
     private float _jolt;
 
     public DuelMonster(int id, DuelMonsterDef def, float x, SeededRandom random, List<DuelEvent> events)
@@ -83,6 +86,9 @@ public sealed class DuelMonster
 
     public int ArmorTicks { get; private set; }
 
+    /// <summary>Ticks since its last attack could still land.</summary>
+    public int SinceContact { get; private set; } = LongAgo;
+
     public bool IsAlive => State != DuelMonsterState.Healed;
 
     public float HalfWidth => _def.Body.Width / 2;
@@ -106,8 +112,10 @@ public sealed class DuelMonster
     /// <param name="waitAt">While waiting, stay at least this far from the hero (room for the monster in front).</param>
     public void Step(DuelHero hero, AttackTurns turns, Func<int, bool> mayHitIn, float waitAt = 0)
     {
+        SinceContact++;
         if (!IsAlive)
         {
+            turns.Release(this); // its turn goes to the others
             return;
         }
 
@@ -130,19 +138,22 @@ public sealed class DuelMonster
                 StepApproach(hero, turns, mayHitIn, waitAt);
                 break;
             case DuelMonsterState.Windup:
-                StepWindup();
+                StepWindup(hero);
                 break;
             case DuelMonsterState.Attack:
                 VelocityX = Facing * Move!.RushSpeed;
+                SinceContact = 0;
                 if (TicksLeft == 0)
                 {
-                    Recover();
+                    Recover(hero);
                 }
 
                 break;
             case DuelMonsterState.Recover or DuelMonsterState.Recoil or DuelMonsterState.Shove when TicksLeft == 0:
                 Move = null;
-                _cooldown = _random.NextInt(_def.CooldownMinTicks, _def.CooldownMaxTicks + 1);
+                _cooldown = _chase ? 0 : _random.NextInt(_def.CooldownMinTicks, _def.CooldownMaxTicks + 1);
+                _followingUp = _chase;
+                _chase = false;
                 Enter(DuelMonsterState.Approach);
                 break;
             case DuelMonsterState.Broken when TicksLeft == 0:
@@ -181,7 +192,16 @@ public sealed class DuelMonster
         var result = hero.TakeHit(damage, Move.Red, direction, out var landed);
         if (!landed)
         {
-            return 0; // dodged this tick; the attack goes on
+            if (Move.Red || !hero.IsCleanDodge)
+            {
+                return 0; // dodged this tick; the attack goes on
+            }
+
+            _struck = true;
+            hero.CleanDodge();
+            _events.Add(new DuelEvent(DuelEventKind.CleanDodge, hero.X, hero.Y, 0, Id, Move.Id));
+            FillPosture(_def.Posture.DodgeGain);
+            return heroDef.Dodge.CleanHitstopTicks;
         }
 
         _struck = true;
@@ -195,7 +215,7 @@ public sealed class DuelMonster
         }
         else if (Move.StopsOnHit)
         {
-            Recover();
+            Recover(hero);
         }
 
         return hitstop;
@@ -295,10 +315,14 @@ public sealed class DuelMonster
         return options.LastOrDefault();
     }
 
-    /// <summary>The side is chosen when the windup starts and kept, so getting behind the monster is safe and pays off.</summary>
-    private void StepWindup()
+    /// <summary>The flash is the promise: from then on the monster keeps its side.</summary>
+    private void StepWindup(DuelHero hero)
     {
-        if (TicksLeft == Move!.CueTicks)
+        if (TicksLeft > Move!.CueTicks)
+        {
+            Facing = hero.X < X ? -1 : 1;
+        }
+        else if (TicksLeft == Move.CueTicks)
         {
             _events.Add(new DuelEvent(DuelEventKind.Cue, X, 0, Move.Red ? 1 : 0, Id, Move.Id));
         }
@@ -310,7 +334,12 @@ public sealed class DuelMonster
         }
     }
 
-    private void Recover() => Enter(DuelMonsterState.Recover, Move!.RecoveryTicks);
+    /// <summary>Running away in front of the monster costs the turn; going through it earns the whole recovery.</summary>
+    private void Recover(DuelHero hero)
+    {
+        _chase = Move!.FollowsUp && !_struck && !_followingUp && Math.Sign(hero.X - X) == Facing;
+        Enter(DuelMonsterState.Recover, _chase ? _def.Posture.FollowUpRecoveryTicks : Move.RecoveryTicks);
+    }
 
     private void Enter(DuelMonsterState state, int ticks = 0)
     {

@@ -23,7 +23,9 @@
     "shove_ticks": 18,
     "shove_range": 260,
     "shove_speed": 1100,
-    "recoil_ticks": 40
+    "recoil_ticks": 40,
+    "dodge_gain": 35,
+    "follow_up_recovery_ticks": 10
   },
   "moves": [
     {
@@ -49,7 +51,8 @@
       "lean": 0.28,
       "swell": 0,
       "windup_image": "idle.png",
-      "active_image": "idle.png"
+      "active_image": "idle.png",
+      "follows_up": true
     },
     {
       "id": "slow_headbutt",
@@ -74,7 +77,8 @@
       "lean": 0.5,
       "swell": 0.08,
       "windup_image": "idle.png",
-      "active_image": "idle.png"
+      "active_image": "idle.png",
+      "follows_up": true
     }
   ],
   "view": {

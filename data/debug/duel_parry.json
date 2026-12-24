@@ -1,1 +1,1 @@
-{"bot": "parry", "seed": 2, "wave": 2, "end_tick": 1300, "error": 2, "shot_on": ["Cue", "Parried", "Broken", "SlashHit", "Shove", "HeroHurt"], "shot_count": 3}
+{"bot": "parry", "seed": 2, "wave": 2, "end_tick": 1300, "shot_on": ["Cue", "Parried", "Broken", "SlashHit", "Shove", "HeroHurt"], "shot_count": 3}

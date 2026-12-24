@@ -23,7 +23,8 @@ public sealed class ParryGuard(DuelGuardDef def)
     /// <summary>A tap keeps the guard up for the whole parry window, so letting go early does not cut it.</summary>
     public bool Committed => IsUp && !_parried && _ticks < def.PerfectTicks;
 
-    public void Raise()
+    /// <param name="parry">False: this guard only blocks.</param>
+    public void Raise(bool parry = true)
     {
         if (Committed)
         {
@@ -34,7 +35,7 @@ public sealed class ParryGuard(DuelGuardDef def)
         IsUp = true;
         _ticks = 0;
         _parried = false;
-        _window = _missed == 0;
+        _window = parry && _missed == 0;
     }
 
     /// <summary>Advances one tick; call before <see cref="Raise"/> so the first tick counts fully.</summary>

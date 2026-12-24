@@ -12,8 +12,6 @@ public sealed class DuelPose(MonsterPoseDef def, int phaseTicks)
     private const int LeanInTicks = 12;
     private const float CueSquash = 0.2f;
     private const float BurstSize = 1.15f;
-    /// <summary>How long the clouds of a burst stay on screen after it.</summary>
-    public const int BurstTicks = 18;
     private const float ShoveStretch = 0.14f;
 
     private readonly MonsterPose _body = new(def, 1, phaseTicks);
@@ -36,11 +34,10 @@ public sealed class DuelPose(MonsterPoseDef def, int phaseTicks)
             return Windup(pose, monster, move);
         }
 
-        if (monster is { State: DuelMonsterState.Attack or DuelMonsterState.Recover, Move: { RushSpeed: 0 } })
+        if (monster is { State: DuelMonsterState.Attack, Move: { RushSpeed: 0 } })
         {
-            // a burst: the drawn clouds reach as far as the hit box
-            var size = monster.State == DuelMonsterState.Attack || monster.StateTicks < BurstTicks ? BurstSize : 1;
-            return pose with { ScaleX = size, ScaleY = size };
+            // a burst: the drawn clouds reach as far as the hit box, and stay exactly as long as they hurt
+            return pose with { ScaleX = BurstSize, ScaleY = BurstSize };
         }
 
         if (monster.State == DuelMonsterState.Shove)
