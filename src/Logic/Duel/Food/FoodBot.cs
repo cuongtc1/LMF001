@@ -21,6 +21,7 @@ public sealed record FoodPlan(string Id, bool GiveLunch, bool GiveFirstPot, bool
 public sealed class FoodBot(DuelBot fighter, FoodPlan plan)
 {
     private const float LowHealth = 0.5f;
+    private const float SomeHealthLost = 0.75f;
     private const float StandBy = 140;
     private const int PressRhythm = 12;
     private bool _lunchIsGone;
@@ -60,7 +61,9 @@ public sealed class FoodBot(DuelBot fighter, FoodPlan plan)
     {
         var low = sim.Hero.Health.Current <= sim.Hero.Health.Max * LowHealth;
         var quiet = sim.Monsters.All(monster => !monster.IsAlive || monster.State is DuelMonsterState.Broken or DuelMonsterState.Appear);
-        return quiet && (onlyWhenLow ? low : sim.IsCleared);
+        // eating at full health wastes the healing, waiting for ever wastes the rule
+        var worthIt = sim.Wave > 0 || sim.Hero.Health.Current <= sim.Hero.Health.Max * SomeHealthLost;
+        return quiet && (low || (!onlyWhenLow && sim.IsCleared && worthIt));
     }
 
     private DuelInput AtPot(FoodRun run, bool press)

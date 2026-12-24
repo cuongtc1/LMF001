@@ -24,6 +24,16 @@ public sealed class FoodRunBotTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>Softer than the combat test, and neither eating nor giving is the one right answer.</summary>
+    [Fact]
+    public void Runs_can_be_won_and_no_plan_is_far_ahead()
+    {
+        Assert.True(new Score("human_through", 0, null).WinRate >= 0.8);
+        Assert.True(new Score("human_through", 0.25, null).WinRate >= 0.4);
+        var plans = FoodPlan.All.Where(plan => !plan.KeepLast).Select(plan => new Score("human_through", 0.25, plan).WinRate).ToList();
+        Assert.True(plans.Max() - plans.Min() <= 0.12, string.Join(' ', plans));
+    }
+
     private static FoodRun Play(string kind, double miss, ulong seed, FoodPlan? plan)
     {
         var game = TestData.Game;

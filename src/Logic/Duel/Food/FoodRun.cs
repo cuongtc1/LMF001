@@ -41,7 +41,7 @@ public sealed class FoodRun
     private readonly List<Friend> _friends = [];
     private readonly List<DishDef> _eaten = [];
     private readonly List<ExtraHit> _extraHits = [];
-    private bool _wasCleared;
+    private int _calmTicks;
     private bool _potDone;
     private bool _carry;
     private int _paidSwing = -1;
@@ -138,22 +138,22 @@ public sealed class FoodRun
             }
         }
 
+        _calmTicks = Sim.IsCleared && _sitters.Count == 0 && _friends.All(friend => friend.State != FriendState.Eating) ? _calmTicks + 1 : 0;
         if (!Sim.IsCleared)
         {
             Stats.FightTicks++;
         }
-        else if (!_wasCleared)
+        else if (Stats.HealthAfterFight.Count == Sim.Wave)
         {
             EndFight();
         }
 
-        _wasCleared = Sim.IsCleared;
-        if (Phase == FoodPhase.Fight && PotIsDue())
+        if (Phase == FoodPhase.Fight && PotIsDue() && _calmTicks >= _def.Pot.CalmTicks && Sim.Hero.IsAtEase)
         {
             OpenPot();
         }
 
-        Sim.IsHeld = _sitters.Count > 0 || Phase != FoodPhase.Fight;
+        Sim.IsHeld = _sitters.Count > 0 || PotIsDue() || Phase != FoodPhase.Fight;
     }
 
     /// <summary>At the pot the buttons choose a dish; while eating the feet stand still.</summary>
@@ -405,8 +405,7 @@ public sealed class FoodRun
         Sim.Report(new DuelEvent(DuelEventKind.HeroHealed, Sim.Hero.X, Sim.Hero.Y, _def.Heal));
     }
 
-    private bool PotIsDue() => WithFood && !_potDone && _sitters.Count == 0 && Sim.IsCleared && Sim.Hero.IsAtEase
-        && _def.Pot.BeforeFights.Contains(Sim.Wave + 2);
+    private bool PotIsDue() => WithFood && !_potDone && _def.Pot.BeforeFights.Contains(Sim.Wave + 2) && Sim.IsCleared;
 
     private void OpenPot()
     {

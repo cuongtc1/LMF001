@@ -1,1 +1,1 @@
-{"bot": "human_through", "seed": 4, "food": "give", "end_tick": 7000, "shot_on": ["SatDown", "Served", "Called", "PotReady", "Cooking", "Packed", "Feeding", "Cleared", "Dropped"], "shot_count": 3, "shot_delay": 22}
+{"bot": "human_through", "seed": 12, "food": "give", "end_tick": 3000, "shot_on": ["SatDown", "Served", "Called", "PotReady"], "shot_count": 6, "shot_delay": 14}

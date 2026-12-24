@@ -1,1 +1,1 @@
-{"bot": "human_through", "seed": 7, "food": "eat", "end_tick": 7000, "shot_on": ["Ate", "PotReady", "Cooking", "SlashHit"], "shot_count": 3, "shot_delay": 8}
+{"bot": "through", "seed": 7, "food": "eat", "end_tick": 4600, "shot_on": ["SatDown", "Ate", "CleanDodge", "Feeding"], "shot_count": 4, "shot_delay": 30}

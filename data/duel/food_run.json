@@ -10,7 +10,7 @@
     { "id": "hot_skewer", "ingredients": ["pepper", "pepper"], "trigger": "third_slash", "damage": 20, "posture": 0, "delay_ticks": 8 },
     { "id": "spicy_stew", "ingredients": ["mushroom", "pepper"], "trigger": "break", "damage": 30, "posture": 0, "delay_ticks": 14 }
   ],
-  "pot": { "before_fights": [3, 4], "min_ingredients": 3, "distance": 190, "rest_ticks": 30, "cook_ticks": 70 },
+  "pot": { "before_fights": [3, 4], "min_ingredients": 3, "distance": 190, "calm_ticks": 45, "rest_ticks": 40, "cook_ticks": 70 },
   "feeding": {
     "ticks": { "Sit": 100, "Bowl": 70, "Swell": 80, "Rumble": 100, "Eat": 90, "GiveAway": 110, "GiveBack": 130, "Supper": 170 },
     "lines": ["Rumble", "GiveBack", "Supper"],

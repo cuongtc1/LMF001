@@ -57,8 +57,9 @@ public sealed record DishDef(string Id, IReadOnlyList<string> Ingredients, strin
 /// <param name="BeforeFights">Fights (from 1) that a pot comes before.</param>
 /// <param name="MinIngredients">Fewer than this, and the rest is found growing next to the pot: there is always a choice.</param>
 /// <param name="Distance">The pot stands this far in front of the hero.</param>
+/// <param name="CalmTicks">It appears this long after the last monster hopped off or finished its meal.</param>
 /// <param name="RestTicks">Presses left over from the fight are ignored this long.</param>
-public sealed record PotDef(IReadOnlyList<int> BeforeFights, int MinIngredients, float Distance, int RestTicks, int CookTicks);
+public sealed record PotDef(IReadOnlyList<int> BeforeFights, int MinIngredients, float Distance, int CalmTicks, int RestTicks, int CookTicks);
 
 /// <summary>A pip pays one call of a friend.</summary>
 public sealed record EnergyDef(int PerSwing, int PerDodge, int PerPip, int MaxPips);
