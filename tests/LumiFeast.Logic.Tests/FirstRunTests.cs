@@ -99,7 +99,9 @@ public sealed class FirstRunTests
         var run = New();
         GoTo(run, "camp_1");
         run.Sim.Hero.Health.Damage(60);
-        Until(run, () => run.Phase == RunPhase.Camp, () => new DuelInput(1));
+        Until(run, () => run.Campfire is not null, () => new DuelInput(1));
+        Assert.InRange(run.Sim.Hero.X, run.Room.CampX!.Value - run.Def.Camp.Seat - 30, run.Room.CampX!.Value - run.Def.Camp.Seat + 30);
+        Assert.Equal(1, run.Sim.Hero.Facing);
         Assert.Equal(40 + run.Def.Camp.Heal, run.Sim.Hero.Health.Current);
         var taken = run.Boons.Taken.Count;
         var fire = run.Campfire!;

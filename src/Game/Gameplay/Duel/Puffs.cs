@@ -42,6 +42,15 @@ public partial class Puffs : Node2D
         _puffs.Add(new Puff(mouth + from, -from * (1 - Drag) / TickSeconds, 9 * Vary(SizeSpread), ticks, Air));
     }
 
+    /// <summary>The corner everything is measured from has moved: what is in the air stays where it is on screen.</summary>
+    public void Shift(Vector2 by)
+    {
+        for (var i = 0; i < _puffs.Count; i++)
+        {
+            _puffs[i] = _puffs[i] with { Position = _puffs[i].Position + by };
+        }
+    }
+
     /// <summary>One tick. Call it only while the fight is not frozen.</summary>
     public void Step()
     {

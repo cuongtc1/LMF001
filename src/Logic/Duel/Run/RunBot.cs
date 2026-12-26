@@ -23,7 +23,7 @@ public sealed class RunBot(DuelBot fighter, string way, bool explores)
     public DuelInput Decide(FirstRun run) => run.Phase switch
     {
         RunPhase.Fight => fighter.Decide(run.Sim),
-        RunPhase.Camp => new DuelInput(SlashPressed: run.Campfire!.Ticks == ThinkTicks),
+        RunPhase.Camp => new DuelInput(SlashPressed: run.Campfire?.Ticks == ThinkTicks),
         RunPhase.Walk => Walk(run),
         _ => default,
     };

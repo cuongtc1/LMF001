@@ -1,0 +1,1 @@
+{ "bot": "human_reader", "seed": 5, "way": "den", "explores": false, "runs": 1, "shot_on": ["Entered", "GatesShut", "NewFriend", "SatDown", "Cleared"], "shot_delays": [2, 50], "shot_every": 240 }

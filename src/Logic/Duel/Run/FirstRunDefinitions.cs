@@ -36,24 +36,23 @@ public sealed record FirstRunDef(
     IReadOnlyDictionary<string, RunLookDef> Looks,
     IReadOnlyList<RunRoomDef> Rooms);
 
-/// <param name="Reach">Lumi sits down when she comes this near.</param>
+/// <param name="Reach">So near to the fire Lumi goes to her place by herself.</param>
+/// <param name="Seat">Her place: this far from the fire, on the side she comes from.</param>
 /// <param name="Heal">Health from the rest.</param>
 /// <param name="ReadTicks">A Z that is still being mashed chooses nothing for this long.</param>
 /// <param name="StandTicks">Getting up after the choice.</param>
 /// <param name="Lines">How many sentences Orin knows (run.orin.1 and so on).</param>
-public sealed record RunCampDef(float Reach, int Heal, int ReadTicks, int StandTicks, int Lines);
+public sealed record RunCampDef(float Reach, float Seat, int Heal, int ReadTicks, int StandTicks, int Lines);
 
 /// <summary>The pictures of a room. The rules never read this.</summary>
-/// <param name="Tint">Colour of everything behind the fighters, so rooms differ in light and bodies stand out.</param>
+/// <param name="Wall">Between the sky and the floor; null: open country.</param>
 /// <param name="Floor">The picture Lumi walks on; it repeats over the whole width.</param>
 /// <param name="Ledges">The ledge picture whose width fits best is used.</param>
-public sealed record RunLookDef(string Tint, IReadOnlyList<RunLayerDef> Back, string Floor, IReadOnlyList<RunLedgeArtDef> Ledges, string? FloorTint = null);
+/// <param name="SkyTint">The tints give every room its own hour of the day and keep the background behind the bodies.</param>
+public sealed record RunLookDef(string Sky, string? Wall, string Floor, IReadOnlyList<RunLedgeArtDef> Ledges, string SkyTint, string WallTint, string FloorTint);
 
-/// <param name="Scroll">0 stands still, 1 moves with the floor.</param>
-public sealed record RunLayerDef(string Sprite, float Scroll);
-
-/// <param name="TopInset">Pixels of grass above the line the feet stand on, in the picture at its drawn size.</param>
-public sealed record RunLedgeArtDef(string Sprite, float Width, float TopInset);
+/// <summary>A ledge picture and the line in it that carries feet, in pixels of the picture.</summary>
+public sealed record RunLedgeArtDef(string Sprite, float Left, float Right, float Top);
 
 /// <param name="MapX">Column on the small map.</param>
 /// <param name="Waves">Fights in this room, one after the other; the x of a monster is its distance from Lumi, forward when positive.</param>
@@ -61,7 +60,7 @@ public sealed record RunLedgeArtDef(string Sprite, float Width, float TopInset);
 /// <param name="CampX">Where the fire burns.</param>
 /// <param name="Rival">Whoever has seen that room cannot enter this one any more, and the other way round.</param>
 /// <param name="Friend">The monster that comes along after the fight.</param>
-/// <param name="Props">Decoration and signs.</param>
+/// <param name="Signs">Boards that teach a key or a colour.</param>
 public sealed record RunRoomDef(
     string Id,
     RunRoomKind Kind,
@@ -76,7 +75,7 @@ public sealed record RunRoomDef(
     float? CampX = null,
     string? Rival = null,
     string? Friend = null,
-    IReadOnlyList<RunPropDef>? Props = null)
+    IReadOnlyList<RunSignDef>? Signs = null)
 {
     public RunExitDef? ExitTo(string room) => Exits.FirstOrDefault(exit => exit.To == room);
 }
@@ -91,5 +90,6 @@ public sealed record RunWaveDef(IReadOnlyList<DuelSpawnDef> Spawns, int Left = 0
 
 public sealed record RunPointDef(float X, float Y = 0);
 
-/// <param name="Text">A message key: a sign with a few words.</param>
-public sealed record RunPropDef(string Sprite, float X, float Height, float Y = 0, string? Text = null, bool Flip = false);
+/// <param name="Text">A message key.</param>
+/// <param name="Color">Of the words, when they are about a colour in the fight.</param>
+public sealed record RunSignDef(float X, string Text, string? Color = null);

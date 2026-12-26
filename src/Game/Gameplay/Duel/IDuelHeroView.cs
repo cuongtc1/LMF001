@@ -12,5 +12,8 @@ public interface IDuelHeroView : ICharacterView
     /// <summary>Cannot be hit right now (the middle of a dodge): shown see-through.</summary>
     bool Ghost { get; set; }
 
+    /// <summary>A clip to stay in while nothing happens (camp_sit, victory); null lets go. A stand-in without the clip ignores it.</summary>
+    string? Pose { get; set; }
+
     void Flash(Color color);
 }

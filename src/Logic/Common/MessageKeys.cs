@@ -125,6 +125,15 @@ public static class MessageKeys
     public const string DuelMistakeEarly = "duel.mistake.early";
     public const string DuelMistakeLate = "duel.mistake.late";
 
+    public const string FirstRunWon = "run.won";
+    public const string FirstRunWonLine = "run.won_line";
+    public const string FirstRunLost = "run.lost";
+    public const string FirstRunLostLine = "run.lost_line";
+    public const string FirstRunTime = "run.time";
+    public const string FirstRunNumbers = "run.numbers";
+    public const string FirstRunReport = "run.report";
+    public const string FirstRunAgain = "run.again";
+
     public static readonly string[] All =
     [
         DataFileMissing, DataFileInvalid, DataUnknownId, DataDuplicateId, DataBadValue, DataLoaded, DataReloaded,
@@ -134,5 +143,6 @@ public static class MessageKeys
         ResultDefeatTitle, ResultDefeatLine, ResultClearTitle, ResultClearLine, ResultTime, ResultRooms, ResultHealed, ResultCombo, ResultLoadout, ResultRetry, ResultAgain, RunDefeated,
         TrialOffer, TrialStarted, TrialLair, TrialNoHit, TrialWon, TrialBonusLost,
         DuelKeys, DuelKeysGuard, DuelSigns, DuelSignsGuard, DuelCleanDodge, DuelWave, DuelWon, DuelLost, DuelRetry, DuelAgain, DuelMistakeRed, DuelMistakeBehind, DuelMistakeEarly, DuelMistakeLate,
+        FirstRunWon, FirstRunWonLine, FirstRunLost, FirstRunLostLine, FirstRunTime, FirstRunNumbers, FirstRunReport, FirstRunAgain,
     ];
 }

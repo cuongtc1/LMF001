@@ -49,6 +49,8 @@ public partial class SpriteStripView : Node2D, Duel.IDuelHeroView
     /// <summary>Cannot be hit right now (the middle of a dodge): shown see-through.</summary>
     public bool Ghost { get; set; }
 
+    public string? Pose { get; set; }
+
     public void Setup(DuelHeroViewDef view)
     {
         _view = view;

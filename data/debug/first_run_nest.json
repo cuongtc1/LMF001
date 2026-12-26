@@ -1,0 +1,1 @@
+{ "bot": "reader", "seed": 3, "way": "nest", "explores": true, "runs": 1, "shot_on": ["Entered", "GatesShut", "ChestOpen", "SatDown", "Chosen", "Cleared"], "shot_delays": [2, 50], "shot_every": 240 }

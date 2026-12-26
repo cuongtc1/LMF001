@@ -14,11 +14,9 @@ public partial class DuelHud : CanvasLayer
     private const float ResultTop = 330;
     private const float HintBelow = 120;
 
-    private static readonly Color BarBack = new(0.1f, 0.06f, 0.12f, 0.85f);
     private static readonly Color BarFill = new("66d17a");
-    private static readonly Color BarLow = new("ffb347");
 
-    private readonly ColorRect _fill = new() { Position = new Vector2(48, 48), Size = new Vector2(BarWidth, BarHeight) };
+    private readonly HealthBar _health = new(new Vector2(BarWidth, BarHeight), BarFill) { Position = new Vector2(48, 48) };
 
     private Label _title = null!;
     private Label _result = null!;
@@ -29,8 +27,7 @@ public partial class DuelHud : CanvasLayer
 
     public void Setup()
     {
-        AddChild(new ColorRect { Color = BarBack, Position = new Vector2(44, 44), Size = new Vector2(BarWidth + 8, BarHeight + 8) });
-        AddChild(_fill);
+        AddChild(_health);
         _title = Centered(46, 130);
         _result = Centered(84, ResultTop);
         _hint = Centered(38, ResultTop + HintBelow);
@@ -49,12 +46,7 @@ public partial class DuelHud : CanvasLayer
         _keys.Text = GameServices.Messages.Get(guard ? MessageKeys.DuelKeysGuard : MessageKeys.DuelKeys);
     }
 
-    public void ShowHealth(Health health)
-    {
-        var share = (float)health.Current / health.Max;
-        _fill.Size = new Vector2(BarWidth * share, BarHeight);
-        _fill.Color = share > 0.3f ? BarFill : BarLow;
-    }
+    public void ShowHealth(Health health) => _health.Show(health);
 
     public void ShowWave(int wave, int waves, string title)
     {

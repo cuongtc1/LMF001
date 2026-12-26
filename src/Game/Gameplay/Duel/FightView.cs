@@ -77,6 +77,17 @@ public partial class FightView : Node2D
         _monsters.Clear();
     }
 
+    /// <summary>The hero walks on into another room, measured from another corner: effects stay where they are on screen.</summary>
+    public void EnterRoom(Vector2 shift)
+    {
+        Watch(_sim);
+        Puffs.Shift(shift);
+        foreach (var effect in Feel.GetChildren().OfType<Node2D>())
+        {
+            effect.Position += shift;
+        }
+    }
+
     /// <summary>One tick, after the fight made its own step.</summary>
     public void Step()
     {

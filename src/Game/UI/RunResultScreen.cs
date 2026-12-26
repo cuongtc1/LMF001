@@ -11,6 +11,7 @@ public partial class RunResultScreen : CanvasLayer
     private const double InputDelaySeconds = 0.8;
     private const float PanelWidth = 1000;
     private const float PanelTop = 230;
+    private const float PictureSize = 96;
 
     private static readonly Color Dim = new(0.08f, 0.05f, 0.12f, 0.55f);
     private static readonly Color PanelColor = new(0.14f, 0.1f, 0.22f, 0.92f);
@@ -29,7 +30,8 @@ public partial class RunResultScreen : CanvasLayer
     }
 
     /// <param name="lines">Stat lines under the title.</param>
-    public void Open(bool cleared, string title, string line, IReadOnlyList<string> lines, string prompt, System.Action onClose)
+    /// <param name="pictures">What was found, in a row.</param>
+    public void Open(bool cleared, string title, string line, IReadOnlyList<string> lines, string prompt, System.Action onClose, IReadOnlyList<Texture2D>? pictures = null)
     {
         foreach (var child in GetChildren())
         {
@@ -55,6 +57,11 @@ public partial class RunResultScreen : CanvasLayer
         story.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         column.AddChild(story);
         column.AddChild(new Control { CustomMinimumSize = new Vector2(0, 16) });
+        if (pictures is { Count: > 0 })
+        {
+            column.AddChild(Row(pictures));
+        }
+
         foreach (var text in lines)
         {
             var stat = UiCommon.OutlinedLabel(32, text);
@@ -69,6 +76,18 @@ public partial class RunResultScreen : CanvasLayer
         hint.AddThemeColorOverride("font_color", HintColor);
         column.AddChild(hint);
         Visible = true;
+    }
+
+    private static HBoxContainer Row(IReadOnlyList<Texture2D> pictures)
+    {
+        var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        row.AddThemeConstantOverride("separation", 18);
+        foreach (var picture in pictures)
+        {
+            row.AddChild(new TextureRect { Texture = picture, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, CustomMinimumSize = Vector2.One * PictureSize });
+        }
+
+        return row;
     }
 
     public void Close()

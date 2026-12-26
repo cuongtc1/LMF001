@@ -32,6 +32,12 @@ public partial class SpineDuelHero : Node2D, IDuelHeroView
 
     public bool Ghost { get; set; }
 
+    public string? Pose
+    {
+        get => _lumi.Pose;
+        set => _lumi.Pose = value;
+    }
+
     public bool TrailOn { get; init; } = true;
 
     /// <summary>For poses and one-time clips by name.</summary>

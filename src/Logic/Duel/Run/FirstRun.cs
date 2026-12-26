@@ -50,12 +50,17 @@ public readonly record struct RunEvent(RunEventKind Kind, string Name = "");
 /// </summary>
 public sealed class FirstRun
 {
+    private const float SeatSlack = 12;
+
     private readonly FirstRunDef _def;
     private readonly List<RunEvent> _events = [];
     private readonly List<int> _lines;
     private int _side = -1;
     private int _wave;
     private int _waveDelay;
+
+    /// <summary>The way to her place at the fire; nobody has to find the right spot.</summary>
+    private float _walk;
 
     public FirstRun(FirstRunDef def, DuelDef duel, AttackSetDef attacks, BoonsDef boons, ulong seed)
     {
@@ -81,7 +86,7 @@ public sealed class FirstRun
 
     public RunPhase Phase { get; private set; }
 
-    /// <summary>The stop at the fire; null everywhere else.</summary>
+    /// <summary>The stop at the fire, once she sits; null everywhere else.</summary>
     public RunCampfire? Campfire { get; private set; }
 
     public string? Friend { get; private set; }
@@ -103,7 +108,7 @@ public sealed class FirstRun
     {
         _events.Clear();
         SetDoors();
-        Sim.Step(Phase is RunPhase.Camp or RunPhase.Won ? default : input);
+        Sim.Step(Phase switch { RunPhase.Camp => new DuelInput(_walk), RunPhase.Won => default, _ => input });
         Boons.Step(Sim);
         if (HasEnded)
         {
@@ -130,7 +135,7 @@ public sealed class FirstRun
                 StepDoors();
                 StepChest();
                 StepWake();
-                StepFire(input);
+                StepFire();
                 break;
             case RunPhase.Fight:
                 StepWaves();
@@ -162,7 +167,9 @@ public sealed class FirstRun
         var way = to.ExitTo(from.Id)!;
         _side = -side;
         Map.Enter(to);
-        Sim.EnterRoom(to.Width, to.Ledges ?? [], side > 0 ? hero.X - from.Width : hero.X + to.Width, MathF.Min(0, hero.Y - exit.Y + way.Y));
+        var moved = side > 0 ? -from.Width : to.Width;
+        Sim.EnterRoom(to.Width, to.Ledges ?? [], hero.X + moved, MathF.Min(0, hero.Y - exit.Y + way.Y));
+        Boons.Friend?.Place(Boons.Friend.X + moved, Boons.Friend.Facing);
         _events.Add(new RunEvent(RunEventKind.Entered, to.Id));
     }
 
@@ -254,27 +261,23 @@ public sealed class FirstRun
         Phase = RunPhase.Walk;
     }
 
-    private void StepFire(in DuelInput input)
+    private void StepFire()
     {
-        if (Map.State.Rested || !Sim.Hero.IsAtEase || Room.CampX is not { } fire || MathF.Abs(Sim.Hero.X - fire) > _def.Camp.Reach)
+        if (!Map.State.Rested && Sim.Hero.IsAtEase && Room.CampX is { } fire && MathF.Abs(Sim.Hero.X - fire) <= _def.Camp.Reach)
         {
-            return;
+            Map.State.Rested = true;
+            Phase = RunPhase.Camp;
         }
-
-        Map.State.Rested = true;
-        Phase = RunPhase.Camp;
-        var line = _lines[0];
-        _lines.RemoveAt(0);
-        _lines.Add(line);
-        Campfire = new RunCampfire(_def.Camp, Boons.CampfireChoices(), line, input.MoveX);
-        Sim.Hero.Health.Heal(_def.Camp.Heal);
-        Sim.Report(new DuelEvent(DuelEventKind.HeroHealed, Sim.Hero.X, Sim.Hero.Y, _def.Camp.Heal));
-        _events.Add(new RunEvent(RunEventKind.SatDown));
     }
 
     private void StepCamp(in DuelInput input)
     {
-        var fire = Campfire!;
+        if (Campfire is not { } fire)
+        {
+            WalkToSeat(input.MoveX);
+            return;
+        }
+
         if (fire.Step(input) is { } happened)
         {
             _events.Add(new RunEvent(happened));
@@ -289,5 +292,35 @@ public sealed class FirstRun
             Campfire = null;
             Phase = RunPhase.Walk;
         }
+    }
+
+    private void WalkToSeat(float moveX)
+    {
+        var hero = Sim.Hero;
+        var side = hero.X < Room.CampX ? -1 : 1;
+        var way = Room.CampX!.Value + (side * _def.Camp.Seat) - hero.X;
+        if (MathF.Abs(way) > SeatSlack)
+        {
+            _walk = MathF.Sign(way);
+            return;
+        }
+
+        // the last step turns her to the fire
+        _walk = hero.Facing == side ? -side : 0;
+        if (_walk == 0)
+        {
+            SitDown(moveX);
+        }
+    }
+
+    private void SitDown(float moveX)
+    {
+        var line = _lines[0];
+        _lines.RemoveAt(0);
+        _lines.Add(line);
+        Campfire = new RunCampfire(_def.Camp, Boons.CampfireChoices(), line, moveX);
+        Sim.Hero.Health.Heal(_def.Camp.Heal);
+        Sim.Report(new DuelEvent(DuelEventKind.HeroHealed, Sim.Hero.X, Sim.Hero.Y, _def.Camp.Heal));
+        _events.Add(new RunEvent(RunEventKind.SatDown));
     }
 }
