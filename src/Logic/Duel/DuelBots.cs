@@ -10,7 +10,7 @@ public abstract class DuelBot
     public abstract DuelInput Decide(DuelSim sim);
 
     /// <param name="kind">Mashers (mash_z, mash_x, mash_dash) and players who read the signs. "through" only knows
-    /// "yellow or a wave: Shift, red: away"; "reader" also lets the air out of a breath, jumps over waves and holds the guard up against
+    /// "yellow or a wave: Shift, red: away"; "dasher" also holds the guard up against blue; "reader" also lets the air out of a breath, jumps over waves and holds the guard up against
     /// blue; "no_breath", "no_jump" and "no_guard", "no_cut" miss one of them. "human_" reacts like a first try (11 to 19 ticks), without it like somebody
     /// who knows the monsters (6 to 12 ticks).</param>
     /// <param name="rhythm">Ticks between presses of the mashing bots.</param>
@@ -38,6 +38,7 @@ public abstract class DuelBot
         var (answer, reads) = kind switch
         {
             "through" => (Answer.Through, Reads.Nothing),
+            "dasher" => (Answer.Through, Reads.Blue),
             "reader" => (Answer.Through, Reads.All),
             "no_breath" => (Answer.Through, Reads.All & ~Reads.Breath),
             "no_jump" => (Answer.Through, Reads.All & ~Reads.Waves),
@@ -238,9 +239,14 @@ public sealed class ReactingBot(SeededRandom random, Answer answer, Reads reads,
         }
 
         var target = sim.Monsters.FirstOrDefault(monster => monster.State == DuelMonsterState.Broken) ?? Nearest(sim);
-        if (target is null || sim.Monsters.Any(monster => IsRedThreat(sim, monster)))
+        if (target is null)
         {
             return default;
+        }
+
+        if (sim.Monsters.FirstOrDefault(monster => IsRedThreat(sim, monster)) is { } threat)
+        {
+            return new DuelInput(-Toward(sim, threat)); // a dash that was not ready is no reason to stay
         }
 
         var turn = sim.Hero.Facing == Toward(sim, target) ? 0 : Toward(sim, target);

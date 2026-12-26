@@ -14,6 +14,9 @@ public sealed class FirstRunStats
 
     public int Hits => HitsIn.Values.Sum();
 
+    /// <summary>Drops that hurt because the guard was down.</summary>
+    public int RainHits { get; private set; }
+
     public int Dodges { get; private set; }
 
     /// <summary>The longest row of clean dodges without a hit in between.</summary>
@@ -34,6 +37,9 @@ public sealed class FirstRunStats
                 case DuelEventKind.HeroHurt:
                     HitsIn[room.Id] = HitsIn.GetValueOrDefault(room.Id) + 1;
                     _row = 0;
+                    break;
+                case DuelEventKind.Drenched:
+                    RainHits++;
                     break;
                 case DuelEventKind.CleanDodge:
                     Dodges++;

@@ -24,6 +24,7 @@ public sealed class FirstRunBotTests(ITestOutputHelper output)
     [InlineData("human_reader", Forgets, "nest")]
     [InlineData("human_reader", Forgets, "den")]
     [InlineData("human_through", 0, "nest")]
+    [InlineData("human_dasher", 0, "nest")]
     [InlineData("mash_z", 0, "nest")]
     public void Every_run_comes_to_an_end(string kind, double forgets, string way)
     {
@@ -32,12 +33,21 @@ public sealed class FirstRunBotTests(ITestOutputHelper output)
         output.WriteLine($"{kind} -{forgets:0.00} {way}: won {won.Count}/{Runs}");
         if (won.Count > 0)
         {
-            output.WriteLine($"  time {Average(won, run => run.Stats.Ticks / 3600f):0.0} min, boss {Average(won, run => run.Stats.TicksIn[RunRoomKind.Boss] / 60f):0} s, hits {Average(won, run => run.Stats.Hits):0.0}, health left {Average(won, run => run.Sim.Hero.Health.Current):0}, dodges {Average(won, run => run.Stats.Dodges):0}");
+            output.WriteLine($"  time {Average(won, run => run.Stats.Ticks / 3600f):0.0} min, boss {Average(won, run => run.Stats.TicksIn[RunRoomKind.Boss] / 60f):0} s, hits {Average(won, run => run.Stats.Hits):0.0}, rain {Average(won, run => run.Stats.RainHits):0.0}, health left {Average(won, run => run.Sim.Hero.Health.Current):0}, dodges {Average(won, run => run.Stats.Dodges):0}");
         }
 
         output.WriteLine("  fell in " + string.Join(", ", runs.Where(run => run.Phase == RunPhase.Lost).GroupBy(run => run.Room.Id).Select(group => $"{group.Key} {group.Count()}")));
         output.WriteLine("  hits in " + string.Join(", ", runs[0].Map.Rooms.Select(room => (room.Id, Hits: runs.Sum(run => run.Stats.HitsIn.GetValueOrDefault(room.Id)) / (float)Runs)).Where(item => item.Hits > 0).Select(item => $"{item.Id} {item.Hits:0.0}")));
         Assert.Empty(runs.Where(run => !run.IsOver).Select(run => $"stuck in {run.Room.Id}, {run.Phase}"));
+    }
+
+    /// <summary>Whoever dashes at everything and holds X only under blue learned the lesson of the fork: at the boss the rain is no danger any more.</summary>
+    [Fact]
+    public void Who_holds_X_under_blue_is_not_hurt_by_the_rain()
+    {
+        var runs = Play("human_dasher", 0, "nest");
+        Assert.True(runs.Count(run => run.Map.StateOf(run.Map.Room("hollow")).Visited) > Runs / 2);
+        Assert.All(runs, run => Assert.Equal(0, run.Stats.RainHits));
     }
 
     [Fact]
