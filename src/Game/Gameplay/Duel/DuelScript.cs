@@ -4,8 +4,9 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 using LumiFeast.Game.Common;
+using LumiFeast.Game.Systems.Debug;
+using LumiFeast.Logic.Common;
 using LumiFeast.Logic.Duel;
-using LumiFeast.Logic.Duel.Food;
 
 namespace LumiFeast.Game.Gameplay.Duel;
 
@@ -26,11 +27,23 @@ public sealed class DuelScript
     private readonly int _shotDelay;
     private int _tick;
 
-    public DuelScript(string path)
+    /// <returns>Null when a person plays.</returns>
+    public static DuelScript? FromArguments()
+    {
+        if (AutoplayRunner.RequestedScript() is not { } path)
+        {
+            return null;
+        }
+
+        GameLog.Info(MessageKeys.AutoplayStarted, path);
+        return new DuelScript(path);
+    }
+
+    private DuelScript(string path)
     {
         using var document = JsonDocument.Parse(new GodotDataSource().ReadText(path));
         var root = document.RootElement;
-        Seed = Number(root, "seed", 1);
+        Seed = (ulong)Number(root, "seed", 1);
         Wave = Number(root, "wave", 0);
         EndTick = Number(root, "end_tick", 600);
         if (root.TryGetProperty("keys", out var keys))
@@ -45,13 +58,8 @@ public sealed class DuelScript
         else
         {
             var kind = root.GetProperty("bot").GetString()!;
-            _bot = DuelBot.Create(kind, (ulong)Seed, Number(root, "rhythm", DefaultRhythm));
+            _bot = DuelBot.Create(kind, Seed, Number(root, "rhythm", DefaultRhythm));
             NeedsGuard = DuelBot.NeedsGuard(kind);
-            if (root.TryGetProperty("food", out var food))
-            {
-                FoodRun = true;
-                FoodBot = FoodPlan.All.FirstOrDefault(plan => plan.Id == food.GetString()) is { } plan ? new FoodBot(_bot, plan) : null;
-            }
         }
 
         _shotTicks = root.TryGetProperty("screenshots", out var ticks) ? ticks.EnumerateArray().Select(item => item.GetInt32()).ToHashSet() : [];
@@ -62,14 +70,9 @@ public sealed class DuelScript
             : [];
     }
 
-    public int Seed { get; }
+    public ulong Seed { get; }
 
     public int Wave { get; }
-
-    /// <summary>The food run instead of a single fight; "food" names a <see cref="FoodPlan"/>, or "none" for the run without food.</summary>
-    public bool FoodRun { get; }
-
-    public FoodBot? FoodBot { get; }
 
     public int EndTick { get; }
 

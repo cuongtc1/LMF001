@@ -40,6 +40,9 @@ public static class GameServices
         InputSetup.Apply(Data.Input);
     }
 
+    /// <summary>Every game started by a person is a different one.</summary>
+    public static ulong FreshSeed() => Time.GetTicksUsec() + (ulong)Time.GetUnixTimeFromSystem();
+
     public static Texture2D Texture(string path)
     {
         var fullPath = GameConstants.ResourceRoot + path;
