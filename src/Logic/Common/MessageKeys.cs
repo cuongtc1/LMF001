@@ -42,6 +42,10 @@ public static class MessageKeys
     public const string HudSkillReady = "hud.skill_ready";
     public const string HudSkillCooldown = "hud.skill_cooldown";
     public const string HudSkillEmpty = "hud.skill_empty";
+    public const string BoonNamePrefix = "boon.name.";
+
+    /// <summary>What a dish or a sword technique does, in a few words.</summary>
+    public const string BoonRulePrefix = "boon.rule.";
     public const string SkillPrefix = "skill.";
     public const string AmuletPrefix = "amulet.";
     public const string DescriptionSuffix = ".desc";

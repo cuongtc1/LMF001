@@ -121,9 +121,10 @@ public sealed class DuelHero
 
     public DuelBox Body => DuelBox.Body(X, Y, _def.Body);
 
-    /// <summary>Cannot be hit now: the middle of a dash, the crossing of a pass slash, or just hurt.</summary>
+    /// <summary>Cannot be hit now: the middle of a dash, a dash cut until the blade is through, the crossing of a pass slash, or just hurt.</summary>
     public bool IsSafe => _safe > 0 || Health.IsDead
         || (IsDashing && DashTick >= _def.Dodge.SafeFrom && DashTick <= _def.Dodge.SafeTo)
+        || (Attack is { Id: SwordTechniques.DashCut } && Phase is AttackPhase.Startup or AttackPhase.Active)
         || (Attack is { PassThrough: true } && BladeLive);
 
     /// <summary>The safe part of the dash, also while blinking from an earlier hit.</summary>

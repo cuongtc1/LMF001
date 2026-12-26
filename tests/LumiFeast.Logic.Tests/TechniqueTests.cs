@@ -1,3 +1,4 @@
+using LumiFeast.Logic.Combat;
 using LumiFeast.Logic.Duel;
 using Xunit;
 
@@ -26,6 +27,25 @@ public sealed class TechniqueTests
         Step(sim, new DuelInput(1, DashPressed: true));
         var swings = Enumerable.Range(0, 60).SelectMany(i => Step(sim, new DuelInput(SlashPressed: i % 8 == 0))).Where(item => item.Kind == DuelEventKind.Swing).Select(item => item.Name).Take(2);
         Assert.Equal(["dash_cut", "z3"], swings);
+    }
+
+    [Fact]
+    public void The_dash_cut_is_as_safe_as_the_dash_until_the_blade_is_through()
+    {
+        var sim = Fight(SwordTechniques.DashCut, true, 900);
+        Step(sim, new DuelInput(1, DashPressed: true));
+        while (sim.Hero.Attack is null)
+        {
+            Step(sim, new DuelInput(1, SlashPressed: true));
+        }
+
+        while (sim.Hero.Phase is AttackPhase.Startup or AttackPhase.Active)
+        {
+            Assert.True(sim.Hero.IsSafe);
+            Step(sim);
+        }
+
+        Assert.False(sim.Hero.IsSafe);
     }
 
     [Fact]
@@ -116,7 +136,7 @@ public sealed class TechniqueTests
     }
 
     [Fact]
-    public void A_dash_lets_go_of_a_chargeed_slash_and_the_next_one_starts_empty()
+    public void A_dash_lets_go_of_a_charged_slash_and_the_next_one_starts_empty()
     {
         var sim = Fight(SwordTechniques.HeavyCut, true, 120);
         GoToThirdSlash(sim);
