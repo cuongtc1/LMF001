@@ -21,7 +21,7 @@ public static class GameDataValidator
 
         var sounds = data.Sounds.Sounds.Select(sound => sound.Id).ToList();
         Require(sounds.Count == sounds.Distinct().Count(), "sfx.ids");
-        Require(data.Sounds.Sounds.All(sound => sound.Files.Count > 0 && sound.PitchSpread is >= 0 and < 0.5f), "sfx.files");
+        Require(data.Sounds.Sounds.All(sound => sound.Files.Count > 0 && sound.PitchSpread is >= 0 and < 0.5f && sound.Pitch > 0.1f), "sfx.files");
         foreach (var id in SoundIds.All)
         {
             Require(sounds.Contains(id), $"sfx.{id}");

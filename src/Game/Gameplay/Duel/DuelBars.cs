@@ -13,6 +13,8 @@ public partial class DuelBars : Node2D
     private const float Border = 3;
     private const float NearlyFull = 0.75f;
 
+    private const float MarkWidth = 4;
+
     private static readonly Color Back = new(0.1f, 0.06f, 0.12f, 0.85f);
     private static readonly Color Health = new("e2506a");
     private static readonly Color Posture = new("ffcf4a");
@@ -33,6 +35,10 @@ public partial class DuelBars : Node2D
         var left = -_width / 2;
         DrawRect(new Rect2(left - Border, -Border, _width + (Border * 2), HealthHeight + Gap + PostureHeight + (Border * 2)), Back);
         DrawRect(new Rect2(left, 0, _width * _monster.Health.Current / _monster.Health.Max, HealthHeight), Health);
+        foreach (var phase in _monster.Def.Phases ?? [])
+        {
+            DrawRect(new Rect2(left + (_width * phase.HpShare) - (MarkWidth / 2), 0, MarkWidth, HealthHeight), Back);
+        }
 
         // posture grows from the middle to both ends, so it never reads as a second health bar
         var broken = _monster.State == DuelMonsterState.Broken;

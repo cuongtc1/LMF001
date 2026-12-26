@@ -98,7 +98,13 @@ public sealed record DuelMonsterDef(
     float FlinchPixels,
     DuelPostureDef Posture,
     IReadOnlyList<DuelMoveDef> Moves,
-    DuelMonsterViewDef View);
+    DuelMonsterViewDef View,
+    IReadOnlyList<DuelPhaseDef>? Phases = null);
+
+/// <summary>A new phase asks a new question, it does not raise the numbers. The start of the fight is phase 0 and is not listed.</summary>
+/// <param name="HpShare">The phase starts when health falls to this share.</param>
+/// <param name="Opener">Its first attack, so the new question is seen once for sure.</param>
+public sealed record DuelPhaseDef(float HpShare, string Opener);
 
 /// <param name="ParryGain">Posture filled by one parry.</param>
 /// <param name="DodgeGain">Posture filled by one clean dodge.</param>
@@ -130,6 +136,9 @@ public sealed record DuelPostureDef(
 /// <param name="FollowsUp">When it misses a hero who ran away, the next attack comes at once (never twice in a row).</param>
 /// <param name="Lean">How far the body leans back during the windup, in radians.</param>
 /// <param name="Swell">How much the body grows during the windup.</param>
+/// <param name="FromPhase">Used from this phase of the monster on.</param>
+/// <param name="Then">The move that follows at once, with its own windup.</param>
+/// <param name="ThenFromPhase">... from this phase on.</param>
 public sealed record DuelMoveDef(
     string Id,
     bool Red,
@@ -149,6 +158,23 @@ public sealed record DuelMoveDef(
     float Lean,
     float Swell,
     string WindupImage,
-    string ActiveImage);
+    string ActiveImage,
+    int FromPhase = 0,
+    string? Then = null,
+    int ThenFromPhase = 0,
+    DuelBreathDef? Breath = null,
+    DuelStompDef? Stomp = null);
+
+/// <summary>A windup that slashes can stop: they let the air out.</summary>
+/// <param name="Slashes">So many during the windup, and the attack never comes.</param>
+/// <param name="Posture">What the stopped monster loses on top of the slashes.</param>
+/// <param name="StumbleTicks">How long it stands there without air.</param>
+public sealed record DuelBreathDef(int Slashes, float Posture, int StumbleTicks);
+
+/// <summary>A leap on the spot; the landing sends waves along the floor to both sides. No yellow flash: there is nothing to dash through.</summary>
+/// <param name="FlightTicks">The last part of the windup is spent in the air, half of it coming down.</param>
+/// <param name="GapTicks">Ticks between two waves: longer than a dash is safe, and so short that a tapped jump toward the monster clears both.</param>
+/// <param name="Range">How far a wave runs.</param>
+public sealed record DuelStompDef(int FlightTicks, float LeapHeight, int Waves, int GapTicks, float Speed, float Width, float Height, float Range);
 
 public sealed record DuelMonsterViewDef(string Folder, float Height, string Idle, string Broken, string Healed);

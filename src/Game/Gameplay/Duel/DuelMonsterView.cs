@@ -19,24 +19,38 @@ public partial class DuelMonsterView : Node2D
     private const int HealedTicks = 75;
     private const float HopHeight = 60;
     private const float BarGap = 26;
+    private const float BubbleRise = 45;
+    private const int InhaleTicks = 3;
+    private const int InhaleLife = 22;
+    private const int LeakTicks = 2;
+    private const float LeakSpeed = 700;
+
+    /// <summary>A breath starts pale and gets as red as any other warning just before it bursts.</summary>
+    private const float BreathGlow = 0.2f;
+    private const float ShadowHeight = 0.16f;
+
     /// <summary>Above the picture, also when the body swells.</summary>
     private const float WarningRise = 1.25f;
 
     private static readonly Color Red = new("ff2a3c");
     private static readonly Color CueColor = new("fff2b0");
+    private static readonly Color ShadowColor = new(0.1f, 0.12f, 0.1f, 0.45f);
 
     private readonly Dictionary<string, Texture2D> _pictures = [];
     private readonly Node2D _body = new();
     private readonly FlashSprite _sprite = new() { Centered = false };
     private readonly DuelBars _bars = new();
+    private readonly BreathBubbles _bubbles = new() { Visible = false };
+    private Puffs _puffs = null!;
     private Label _warning = null!;
     private DuelMonster _monster = null!;
     private DuelPose _pose = null!;
     private float _flash;
     private int _healedTicks;
 
-    public void Setup(DuelMonster monster, MonsterPoseDef pose)
+    public void Setup(DuelMonster monster, MonsterPoseDef pose, Puffs puffs)
     {
+        _puffs = puffs;
         _monster = monster;
         _pose = new DuelPose(pose, monster.Id * 17);
         AddChild(_body);
@@ -49,6 +63,7 @@ public partial class DuelMonsterView : Node2D
         _warning.Position = new Vector2(-12, -(monster.Def.View.Height * WarningRise) - 100);
         _warning.Visible = false;
         AddChild(_warning);
+        AddChild(_bubbles);
         ShowPicture(monster.Def.View.Idle);
     }
 
@@ -75,8 +90,55 @@ public partial class DuelMonsterView : Node2D
         _body.Scale = new Vector2(pose.ScaleX, pose.ScaleY);
         ShowPicture(Picture());
         ShowGlow();
+        ShowBreath();
+        QueueRedraw();
         Modulate = _monster.State == DuelMonsterState.Appear ? new Color(1, 1, 1, _monster.StateTicks / (float)_monster.Def.AppearTicks) : Colors.White;
         _bars.QueueRedraw();
+    }
+
+    /// <summary>The shadow stays on the floor while the monster is in the air: that is where it lands.</summary>
+    public override void _Draw()
+    {
+        if (_body.Position.Y < 0 && _monster.Move is { Stomp: not null })
+        {
+            DrawSetTransform(Vector2.Zero, 0, new Vector2(1, ShadowHeight));
+            DrawCircle(Vector2.Zero, _monster.HalfWidth * 1.2f, ShadowColor);
+        }
+    }
+
+    /// <summary>Air streams in and the bubbles show how many slashes let it out again.</summary>
+    private void ShowBreath()
+    {
+        if (_monster is not { State: DuelMonsterState.Windup, Move.Breath: { } breath })
+        {
+            _bubbles.Visible = false;
+            return;
+        }
+
+        // the last moment: no time for another slash, the "!" takes over
+        if (_monster.InCue)
+        {
+            _bubbles.Visible = false;
+            return;
+        }
+
+        var height = _monster.Def.View.Height;
+        _bubbles.Position = new Vector2(0, -(height * _body.Scale.Y) - BubbleRise);
+        _bubbles.Show(breath.Slashes, breath.Slashes - _monster.AirLost);
+        if (_monster.StateTicks % InhaleTicks == 0)
+        {
+            _puffs.Inhale(Position + new Vector2(0, -height * 0.35f), height, InhaleLife);
+        }
+
+        if (_monster.AirLost > 0 && _monster.StateTicks % LeakTicks == 0)
+        {
+            // the cuts keep hissing, one jet up on each side
+            for (var cut = 0; cut < _monster.AirLost; cut++)
+            {
+                var side = cut % 2 == 0 ? 1 : -1;
+                _puffs.Blow(Position + new Vector2(side * _monster.HalfWidth * 0.8f, -height * 0.6f), new Vector2(side, -0.9f) * LeakSpeed, 0.12f, 1, _monster.HalfWidth * 0.13f, InhaleLife, Puffs.Air);
+            }
+        }
     }
 
     private void StepHealed()
@@ -91,6 +153,7 @@ public partial class DuelMonsterView : Node2D
         _sprite.Flash(Colors.White, _flash);
         _bars.Visible = false;
         _warning.Visible = false;
+        _bubbles.Visible = false;
         Modulate = new Color(1, 1, 1, Mathf.Min(1, (1 - share) * 3));
         if (_healedTicks >= HealedTicks)
         {
@@ -102,7 +165,7 @@ public partial class DuelMonsterView : Node2D
     {
         DuelMonsterState.Windup => _monster.Move!.WindupImage,
         DuelMonsterState.Attack => _monster.Move!.ActiveImage,
-        DuelMonsterState.Recover when _monster.Move is { RushSpeed: 0 } => _monster.Def.View.Broken, // out of breath after a burst
+        DuelMonsterState.Recover when _monster.Move is { Red: true } => _monster.Def.View.Broken, // out of breath after a burst
         DuelMonsterState.Broken or DuelMonsterState.Recoil => _monster.Def.View.Broken,
         _ => _monster.Def.View.Idle,
     };
@@ -110,14 +173,17 @@ public partial class DuelMonsterView : Node2D
     private void ShowGlow()
     {
         var red = _monster is { Move.Red: true, State: DuelMonsterState.Windup or DuelMonsterState.Attack };
-        _warning.Visible = red && _monster.State == DuelMonsterState.Windup;
+        var breathing = _monster is { State: DuelMonsterState.Windup, Move.Breath: not null };
+        _warning.Visible = red && _monster.State == DuelMonsterState.Windup && (!breathing || _monster.InCue);
         if (_flash > 0)
         {
             _sprite.Flash(Colors.White, _flash);
         }
         else if (red)
         {
-            _sprite.Flash(Red, RedGlow + (RedPulse * Mathf.Sin(_monster.StateTicks * 0.5f)));
+            var glow = breathing ? Mathf.Lerp(BreathGlow, RedGlow, _monster.StateTicks / (float)_monster.Move!.WindupTicks) : RedGlow;
+            var pulse = breathing && !_monster.InCue ? 0 : RedPulse * Mathf.Sin(_monster.StateTicks * 0.5f);
+            _sprite.Flash(Red, glow + pulse);
         }
         else
         {

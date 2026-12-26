@@ -201,7 +201,7 @@ public sealed class DuelRulesTests
     }
 
     [Theory]
-    [InlineData("big_mushroom", "spore_burst", 20, GuardMistakes.Red)]
+    [InlineData("big_mushroom", "big_breath", 20, GuardMistakes.Red)]
     [InlineData("mushroom", "headbutt", 20, GuardMistakes.Early)]
     [InlineData("mushroom", "headbutt", -4, GuardMistakes.Late)]
     public void A_failed_guard_says_why(string monster, string move, int pressBefore, string why)
@@ -288,7 +288,7 @@ public sealed class DuelRulesTests
     [Fact]
     public void Nobody_can_dash_through_the_red_cloud()
     {
-        var sim = Sim("big_mushroom", 160, "spore_burst");
+        var sim = Sim("big_mushroom", 160, "big_breath");
         RunUntil(sim, item => item.Monsters[0] is { State: DuelMonsterState.Windup, TicksLeft: <= 2 });
         sim.Step(new DuelInput(1, DashPressed: true));
         var events = Run(sim, 40);

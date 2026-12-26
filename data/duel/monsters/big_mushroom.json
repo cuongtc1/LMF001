@@ -1,6 +1,6 @@
 {
   "id": "big_mushroom",
-  "max_hp": 1000,
+  "max_hp": 1200,
   "attack": 24,
   "body": {
     "width": 220,
@@ -81,12 +81,12 @@
       "follows_up": true
     },
     {
-      "id": "spore_burst",
+      "id": "big_breath",
       "red": true,
       "min_range": 0,
-      "max_range": 270,
+      "max_range": 280,
       "weight": 2,
-      "windup_ticks": 54,
+      "windup_ticks": 84,
       "cue_ticks": 18,
       "active_ticks": 24,
       "recovery_ticks": 60,
@@ -104,7 +104,61 @@
       "swell": 0.35,
       "windup_image": "swell.png",
       "active_image": "burst.png",
-      "follows_up": false
+      "follows_up": false,
+      "breath": {
+        "slashes": 3,
+        "posture": 25,
+        "stumble_ticks": 36
+      }
+    },
+    {
+      "id": "stomp",
+      "red": false,
+      "min_range": 0,
+      "max_range": 620,
+      "weight": 3,
+      "windup_ticks": 60,
+      "cue_ticks": 22,
+      "active_ticks": 6,
+      "recovery_ticks": 50,
+      "rush_speed": 0,
+      "stops_on_hit": false,
+      "damage_multiplier": 1.0,
+      "hitbox": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "hitstop_ticks": 5,
+      "lean": 0,
+      "swell": 0,
+      "windup_image": "idle.png",
+      "active_image": "idle.png",
+      "follows_up": false,
+      "from_phase": 1,
+      "then": "big_breath",
+      "then_from_phase": 2,
+      "stomp": {
+        "flight_ticks": 44,
+        "leap_height": 130,
+        "waves": 2,
+        "gap_ticks": 14,
+        "speed": 750,
+        "width": 50,
+        "height": 45,
+        "range": 700
+      }
+    }
+  ],
+  "phases": [
+    {
+      "hp_share": 0.67,
+      "opener": "stomp"
+    },
+    {
+      "hp_share": 0.34,
+      "opener": "stomp"
     }
   ],
   "view": {

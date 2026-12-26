@@ -29,6 +29,13 @@
     { "id": "map_open", "files": ["kenney/bookOpen.ogg"], "volume_db": -5 },
     { "id": "room_healed", "files": ["kenney/jingles_PIZZA03.ogg"], "volume_db": -5 },
     { "id": "run_clear", "files": ["kenney/jingles_PIZZA00.ogg"], "volume_db": -3 },
-    { "id": "run_defeat", "files": ["kenney/jingles_SAX03.ogg"], "volume_db": -4 }
+    { "id": "run_defeat", "files": ["kenney/jingles_SAX03.ogg"], "volume_db": -4 },
+    { "id": "breath_in", "files": ["own/whoosh_heavy.ogg"], "volume_db": -5, "pitch": 0.4 },
+    { "id": "air_out", "files": ["own/whoosh_light.ogg", "own/whoosh_light2.ogg"], "volume_db": 2, "pitch_spread": 0.05, "pitch": 1.4 },
+    { "id": "deflated", "files": ["own/whoosh_heavy.ogg"], "volume_db": 0, "pitch": 0.75 },
+    { "id": "burst", "files": ["own/guard_puff.ogg"], "volume_db": 0, "pitch_spread": 0.05, "pitch": 0.6 },
+    { "id": "leap", "files": ["own/whoosh_heavy.ogg"], "volume_db": -6, "pitch_spread": 0.04, "pitch": 0.7 },
+    { "id": "stomp", "files": ["own/thump_heavy1.ogg", "own/thump_heavy2.ogg"], "volume_db": 1, "pitch_spread": 0.04, "pitch": 0.65 },
+    { "id": "phase", "files": ["kenney/creak1.ogg"], "volume_db": -4, "pitch": 0.6 }
   ]
 }

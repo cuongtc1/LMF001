@@ -41,7 +41,7 @@ public static class AudioService
         _next = (_next + 1) % _pool.Count;
         player.Stream = Stream(data.Sounds.Folder + "/" + sound.Files[Random.RandiRange(0, sound.Files.Count - 1)]);
         player.VolumeDb = sound.VolumeDb;
-        player.PitchScale = 1 + Random.RandfRange(-sound.PitchSpread, sound.PitchSpread);
+        player.PitchScale = sound.Pitch * (1 + Random.RandfRange(-sound.PitchSpread, sound.PitchSpread));
         player.Play();
     }
 

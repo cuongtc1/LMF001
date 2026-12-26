@@ -32,11 +32,19 @@ public static class SoundIds
     public const string RoomHealed = "room_healed";
     public const string RunClear = "run_clear";
     public const string RunDefeat = "run_defeat";
+    public const string BreathIn = "breath_in";
+    public const string AirOut = "air_out";
+    public const string Deflated = "deflated";
+    public const string Burst = "burst";
+    public const string Leap = "leap";
+    public const string Stomp = "stomp";
+    public const string Phase = "phase";
 
     public static readonly IReadOnlyList<string> All =
     [
         SwingLight, SwingHeavy, HitLight, HitHeavy, Jump, Land, Dash, GuardBlock, GuardPerfect, Hurt, Skill,
         MonsterAttack, MonsterHealed, CrateHit, CrateBreak, ChestOpen, TokenPickup, Coin, Lever, GateShut, GateOpen, Shrine,
         UiMove, UiConfirm, UiBack, MapOpen, RoomHealed, RunClear, RunDefeat,
+        BreathIn, AirOut, Deflated, Burst, Leap, Stomp, Phase,
     ];
 }

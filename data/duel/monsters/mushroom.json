@@ -79,6 +79,43 @@
       "windup_image": "idle.png",
       "active_image": "idle.png",
       "follows_up": true
+    },
+    {
+      "id": "big_breath",
+      "red": true,
+      "min_range": 0,
+      "max_range": 190,
+      "weight": 3,
+      "windup_ticks": 84,
+      "cue_ticks": 18,
+      "active_ticks": 24,
+      "recovery_ticks": 50,
+      "rush_speed": 0,
+      "stops_on_hit": false,
+      "damage_multiplier": 1.4,
+      "hitbox": {
+        "x": -162,
+        "y": -190,
+        "width": 324,
+        "height": 190
+      },
+      "hitstop_ticks": 8,
+      "lean": 0,
+      "swell": 0.4,
+      "windup_image": "swell.png",
+      "active_image": "burst.png",
+      "follows_up": false,
+      "breath": {
+        "slashes": 3,
+        "posture": 35,
+        "stumble_ticks": 40
+      }
+    }
+  ],
+  "phases": [
+    {
+      "hp_share": 0.8,
+      "opener": "big_breath"
     }
   ],
   "view": {
