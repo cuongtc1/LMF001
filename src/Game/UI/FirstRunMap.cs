@@ -61,13 +61,14 @@ public partial class FirstRunMap : CanvasLayer
         var at = At(room);
         var here = room == Map.Current;
         var state = Map.StateOf(room);
-        var size = here ? HereSize + (3 * Mathf.Sin(_canvas.Tick * BeatSpeed)) : IconSize;
+        var icon = RoomView.IconOf(room.Kind);
+        var size = icon is null ? DotSize * 2 : here ? HereSize + (3 * Mathf.Sin(_canvas.Tick * BeatSpeed)) : IconSize;
         if (here)
         {
             _canvas.DrawCircle(at, (size / 2) + 5, Here);
         }
 
-        if (RoomView.IconOf(room.Kind) is { } icon)
+        if (icon is not null)
         {
             var color = !Map.IsReachable(room) && !state.Visited ? Closed : state.Visited && !here ? Done : Colors.White;
             _canvas.DrawTextureRect(icon, new Rect2(at - (Vector2.One * size / 2), Vector2.One * size), false, color);

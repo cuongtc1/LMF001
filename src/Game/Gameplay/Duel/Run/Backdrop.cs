@@ -13,12 +13,16 @@ public partial class Backdrop : Node2D
 {
     private const int Behind = -30;
     private const float FadePerTick = 0.03f;
+
+    /// <summary>The light is strongest here, a little above the floor.</summary>
+    private const float GlowBottom = 0.72f;
     private static readonly Vector2 View = new(1720, 1000); // a little more than the camera shows, for shakes
 
-    private static readonly Placing Sky = new(1.2f, 0.05f, 60);
-    private static readonly Placing Wall = new(0.98f, 0.4f, 52);
+    private static readonly Placing Sky = new(1.03f, 0.1f, 215);
+    private static readonly Placing Wall = new(1.12f, 0.5f, 172);
 
     private readonly List<Picture> _pictures = [];
+    private readonly Sprite2D _glow = new() { ZIndex = 1, Centered = false };
     private RunLookDef? _look;
 
     /// <param name="Scroll">0 stands still, 1 moves with the floor.</param>
@@ -27,10 +31,17 @@ public partial class Backdrop : Node2D
 
     private sealed record Picture(Sprite2D Sprite, Placing Placing, Color Tint);
 
-    public Backdrop() => ZIndex = Behind;
+    public Backdrop()
+    {
+        ZIndex = Behind;
+        var light = new GradientTexture2D { Width = 4, Height = 128, FillFrom = Vector2.Zero, FillTo = Vector2.Down, Gradient = new Gradient { Offsets = [0, GlowBottom, 1], Colors = [new Color(1, 1, 1, 0), Colors.White, Colors.White] } };
+        _glow.Texture = light;
+        _glow.Scale = View / light.GetSize();
+        AddChild(_glow);
+    }
 
     /// <param name="atOnce">For the first room.</param>
-    public void Show(RunLookDef look, bool atOnce)
+    public void Show(RunLookDef look, RunArtDef art, bool atOnce)
     {
         if (look == _look)
         {
@@ -38,17 +49,17 @@ public partial class Backdrop : Node2D
         }
 
         _look = look;
-        Add(look.Sky, look.SkyTint, Sky, atOnce);
-        if (look.Wall is not null)
-        {
-            Add(look.Wall, look.WallTint, Wall, atOnce);
-        }
+        Add(art.Sky, look.SkyTint, Sky, atOnce);
+        Add(art.Wall, look.WallTint, Wall, atOnce);
+        _glow.Modulate = atOnce ? new Color(look.Glow) : _glow.Modulate;
     }
 
     /// <param name="camera">Middle of the screen, measured from the floor line of the room.</param>
     /// <param name="way">How far this place is from the start of the run.</param>
     public void Step(Vector2 camera, float groundY, float way)
     {
+        _glow.Position = camera - (View / 2);
+        _glow.Modulate = _glow.Modulate.Lerp(new Color(_look!.Glow), FadePerTick * 2);
         foreach (var (sprite, placing, tint) in _pictures)
         {
             sprite.Modulate = new Color(tint, Mathf.MoveToward(sprite.Modulate.A, 1, FadePerTick));

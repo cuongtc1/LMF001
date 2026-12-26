@@ -14,47 +14,49 @@ namespace LumiFeast.Game.Gameplay.Duel.Run;
 /// </summary>
 public partial class RoomView : Node2D
 {
-    private const float FloorScale = 1.1f;
+    private const float FloorScale = 0.95f;
 
     /// <summary>Pixels of grass above the line the feet stand on.</summary>
-    private const float Grass = 24;
+    private const float Grass = 12;
     private const float Blend = 420;
     private const int FloorLayer = -7;
     private const int ArchLayer = -6;
+    private const int LedgeLayer = -5;
     private const int ThingLayer = -5;
     private const float FadePerTick = 0.06f;
     private const string Arch = "assets/backgrounds/chapter_01/honey_labyrinth/door.png";
     private const float ArchSink = 10;
-    private const string Chest = "assets/props/common/chest.png";
-    private const string ChestOpen = "assets/props/common/chest_open.png";
+    private const string Chest = "assets/props/first_run/chest_closed.png";
+    private const string ChestOpen = "assets/props/first_run/chest_open.png";
     private const float ChestWidth = 150;
     private const string IconFolder = "assets/ui/icons/map";
-    private const float IconSize = 116;
-    private const float IconInset = 300;
-    private const float IconRise = 265;
-    private const float Bob = 7;
+    private const float PostInset = 330;
+
+    /// <summary>What lies under a room that is higher than the last one.</summary>
+    private const float EarthDepth = 900;
 
     private readonly RunMap _map;
     private readonly Texture2D _floor;
     private readonly float _phase;
     private readonly List<GateView> _gates = [];
-    private readonly List<Sprite2D> _icons = [];
+    private readonly Earth _earth;
     private Sprite2D? _chest;
-    private int _tick;
 
     /// <param name="way">How far the room is from the start of the run: the floor pattern goes on from room to room.</param>
-    public RoomView(RunMap map, RunRoomDef room, RunLookDef look, float way)
+    public RoomView(RunMap map, RunRoomDef room, RunLookDef look, RunArtDef art, float way)
     {
         _map = map;
         Room = room;
         _phase = way;
         Modulate = Colors.Transparent;
         TextureRepeat = TextureRepeatEnum.Enabled;
-        _floor = GameServices.Texture(look.Floor);
+        _floor = GameServices.Texture(art.Floor);
         AddChild(new Floor(this) { ZIndex = FloorLayer, Modulate = new Color(look.FloorTint) });
+        _earth = new Earth(this) { ZIndex = LedgeLayer, Modulate = new Color(look.FloorTint) with { A = 0 } };
+        AddChild(_earth);
         foreach (var ledge in room.Ledges ?? [])
         {
-            AddLedge(ledge, look);
+            AddLedge(ledge, art, look);
         }
 
         foreach (var exit in room.Exits)
@@ -74,7 +76,10 @@ public partial class RoomView : Node2D
 
         foreach (var sign in room.Signs ?? [])
         {
-            AddChild(new SignView(sign) { Position = new Vector2(sign.X, 0), ZIndex = ThingLayer });
+            var board = SignView.Words(sign);
+            board.Position = new Vector2(sign.X, 0);
+            board.ZIndex = ThingLayer;
+            AddChild(board);
         }
     }
 
@@ -83,10 +88,11 @@ public partial class RoomView : Node2D
     /// <summary>False: it fades away and is gone.</summary>
     public bool Near { get; set; } = true;
 
-    /// <param name="shut">The gates of the room Lumi fights in.</param>
-    public void Step(bool shut)
+    /// <param name="here">Lumi is in this room.</param>
+    /// <param name="shut">The gates are.</param>
+    public void Step(bool here, bool shut)
     {
-        _tick++;
+        _earth.Modulate = _earth.Modulate with { A = Mathf.MoveToward(_earth.Modulate.A, here ? 1 : 0, FadePerTick) };
         Modulate = new Color(1, 1, 1, Mathf.MoveToward(Modulate.A, Near ? 1 : 0, FadePerTick));
         if (!Near && Modulate.A <= 0)
         {
@@ -97,11 +103,6 @@ public partial class RoomView : Node2D
         foreach (var gate in _gates)
         {
             gate.Step(shut);
-        }
-
-        for (var i = 0; i < _icons.Count; i++)
-        {
-            _icons[i].Offset = new Vector2(0, Bob * Mathf.Sin((_tick * 0.06f) + i) / _icons[i].Scale.Y);
         }
 
         if (_chest is not null && _map.StateOf(Room).ChestOpen)
@@ -125,9 +126,9 @@ public partial class RoomView : Node2D
         return sprite;
     }
 
-    private void AddLedge(DuelLedgeDef ledge, RunLookDef look)
+    private void AddLedge(DuelLedgeDef ledge, RunArtDef pictures, RunLookDef look)
     {
-        var art = look.Ledges.MinBy(item => Mathf.Abs(Mathf.Log(ledge.Width / (item.Right - item.Left))))!;
+        var art = pictures.Ledges.MinBy(item => Mathf.Abs(Mathf.Log(ledge.Width / (item.Right - item.Left))))!;
         var scale = ledge.Width / (art.Right - art.Left);
         AddChild(new Sprite2D
         {
@@ -136,11 +137,11 @@ public partial class RoomView : Node2D
             Scale = Vector2.One * scale,
             Position = new Vector2(ledge.X - (ledge.Width / 2) - (art.Left * scale), ledge.Y - (art.Top * scale)),
             Modulate = new Color(look.FloorTint),
-            ZIndex = FloorLayer,
+            ZIndex = LedgeLayer,
         });
     }
 
-    /// <summary>An arch over the way to the right, gates on both sides, and a picture of what waits there when it is worth a choice.</summary>
+    /// <summary>An arch over the way to the right, gates on both sides, and a post with a picture of what waits there when it is worth a choice.</summary>
     private void AddExit(RunExitDef exit, RunLookDef look)
     {
         var x = exit.Side < 0 ? 0 : Room.Width;
@@ -165,10 +166,10 @@ public partial class RoomView : Node2D
         var to = _map.Room(exit.To);
         if (exit.Side > 0 && to.Kind is RunRoomKind.Treasure or RunRoomKind.Elite or RunRoomKind.Boss)
         {
-            var picture = IconOf(to.Kind)!;
-            var icon = new Sprite2D { Texture = picture, Scale = Vector2.One * IconSize / picture.GetWidth(), Position = new Vector2(x - IconInset, exit.Y - IconRise), ZIndex = ThingLayer };
-            AddChild(icon);
-            _icons.Add(icon);
+            var post = SignView.Picture(IconOf(to.Kind)!);
+            post.Position = new Vector2(x - PostInset, exit.Y);
+            post.ZIndex = ThingLayer;
+            AddChild(post);
         }
     }
 
@@ -182,6 +183,26 @@ public partial class RoomView : Node2D
         RunRoomKind.Boss => GameServices.Texture($"{IconFolder}/boss.png"),
         _ => null,
     };
+
+    /// <summary>Stone under the floor, darker with every step down; only seen in a room that lies higher than the last one.</summary>
+    private sealed partial class Earth(RoomView room) : Node2D
+    {
+        private static readonly Color Deep = new("221c30");
+
+        public override void _Draw()
+        {
+            var size = room._floor.GetSize() * FloorScale;
+            var top = size.Y - Grass - 1;
+            var width = room.Room.Width;
+            var bottom = top + (size.Y * 0.55f);
+            Vector2[] corners = [new(0, top), new(width, top), new(width, bottom), new(0, bottom)];
+            // the stones go on as in a mirror, so they fit to the floor above
+            Vector2[] marks = [.. corners.Select(corner => new Vector2((corner.X + room._phase) / size.X, corner.Y > top ? 0.45f : 1))];
+            Color[] colors = [Colors.White, Colors.White, Deep, Deep];
+            DrawRect(new Rect2(0, bottom, width, EarthDepth), Deep);
+            DrawPolygon(corners, colors, marks, room._floor);
+        }
+    }
 
     private sealed partial class Floor(RoomView room) : Node2D
     {

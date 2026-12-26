@@ -61,7 +61,7 @@ public sealed class BoonsTests
 
     [Theory]
     [InlineData("roast_mushrooms")]
-    [InlineData("berry_jam")]
+    [InlineData("blueberry_jelly")]
     public void A_dash_through_an_attack_cuts(string dish)
     {
         var (boons, sim) = Fight("mushroom", distance: 220, move: "headbutt");
@@ -77,19 +77,19 @@ public sealed class BoonsTests
     public void Berry_jam_cuts_on_every_dash_through_a_body_but_not_beside_it()
     {
         var (boons, sim) = Fight("mushroom", distance: 150);
-        boons.Take("berry_jam", sim);
+        boons.Take("blueberry_jelly", sim);
         Step(boons, sim, ticks: 5);
         var there = Step(boons, sim, new DuelInput(1, DashPressed: true)).Concat(Step(boons, sim, new DuelInput(1), 40));
-        Assert.Single(there, item => item.Name == "berry_jam" && item.Kind == DuelEventKind.SlashHit);
+        Assert.Single(there, item => item.Name == "blueberry_jelly" && item.Kind == DuelEventKind.SlashHit);
         var away = Step(boons, sim, new DuelInput(1, DashPressed: true)).Concat(Step(boons, sim, new DuelInput(1), 40));
-        Assert.DoesNotContain(away, item => item.Name == "berry_jam");
+        Assert.DoesNotContain(away, item => item.Name == "blueberry_jelly");
     }
 
     [Fact]
     public void Mint_tea_makes_monsters_half_as_fast_after_a_clean_dodge()
     {
         var (boons, sim) = Fight("mushroom", distance: 220, move: "headbutt");
-        boons.Take("mint_tea", sim);
+        boons.Take("herb_soup", sim);
         DodgeIt(boons, sim);
         Assert.True(sim.IsSlow);
         while (sim.Monsters[0].State != DuelMonsterState.Recover)
@@ -107,15 +107,15 @@ public sealed class BoonsTests
     [Fact]
     public void Hot_peppers_make_the_third_slash_hit_twice()
     {
-        var events = ThreeSlashes("hot_skewer", 120);
-        Assert.Equal(["z1", "z2", "z3", "hot_skewer"], events.Where(item => item.Kind == DuelEventKind.SlashHit).Select(item => item.Name));
+        var events = ThreeSlashes("hot_peppers", 120);
+        Assert.Equal(["z1", "z2", "z3", "hot_peppers"], events.Where(item => item.Kind == DuelEventKind.SlashHit).Select(item => item.Name));
     }
 
     [Fact]
     public void Cream_puff_sends_the_third_slash_to_a_monster_far_away()
     {
-        var events = ThreeSlashes("cream_puff", 800);
-        Assert.Equal(["cream_puff"], events.Where(item => item.Kind == DuelEventKind.SlashHit).Select(item => item.Name));
+        var events = ThreeSlashes("cheese_bread", 800);
+        Assert.Equal(["cheese_bread"], events.Where(item => item.Kind == DuelEventKind.SlashHit).Select(item => item.Name));
     }
 
     [Fact]
@@ -136,20 +136,20 @@ public sealed class BoonsTests
     public void Honey_rice_heals_when_a_monster_breaks()
     {
         var (boons, sim) = Fight("mushroom");
-        boons.Take("honey_rice", sim);
+        boons.Take("honey_cake", sim);
         sim.Hero.Health.Damage(50);
         Break(boons, sim);
-        Assert.Equal(50 + Def.Dishes.First(dish => dish.Id == "honey_rice").Heal, sim.Hero.Health.Current);
+        Assert.Equal(50 + Def.Dishes.First(dish => dish.Id == "honey_cake").Heal, sim.Hero.Health.Current);
     }
 
     [Fact]
     public void Crusty_pie_hits_back_when_she_is_hurt()
     {
         var (boons, sim) = Fight("mushroom", distance: 200, move: "headbutt");
-        boons.Take("crusty_pie", sim);
+        boons.Take("berry_tart", sim);
         var events = Step(boons, sim, ticks: 90);
         Assert.Contains(events, item => item.Kind == DuelEventKind.HeroHurt);
-        Assert.Contains(events, item => item.Kind == DuelEventKind.SlashHit && item.Name == "crusty_pie");
+        Assert.Contains(events, item => item.Kind == DuelEventKind.SlashHit && item.Name == "berry_tart");
     }
 
     [Fact]

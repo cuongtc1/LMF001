@@ -11,6 +11,7 @@ public static class FirstRunValidator
     {
         Require(run.Rooms.Count > 0 && run.Rooms.Select(room => room.Id).Distinct().Count() == run.Rooms.Count, "first_run.rooms");
         Require(run.Camp.Lines > 0, "first_run.camp");
+        Require(run.Looks.Values.All(look => run.Arts.ContainsKey(look.Art)), "first_run.looks");
         foreach (var room in run.Rooms)
         {
             var where = $"first_run.{room.Id}";

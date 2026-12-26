@@ -19,6 +19,7 @@ public partial class BoonsView : Node2D
     private const float HeadHeight = 250;
     private const float IconSize = 62;
     private const float BodyShare = 0.55f;
+    private const float SlowRing = 190;
 
     /// <summary>The icon of a dish shows this often what it does; after that the effect speaks for itself.</summary>
     private const int Lessons = 3;
@@ -37,13 +38,13 @@ public partial class BoonsView : Node2D
     public static readonly IReadOnlyDictionary<string, BoonEffects.Paint> Paints = new Dictionary<string, BoonEffects.Paint>
     {
         ["roast_mushrooms"] = new(new Color("f0a24a"), new Color("fff3d0")),
-        ["mint_tea"] = new(new Color("7fe3b4"), new Color("effff4")),
-        ["hot_skewer"] = new(new Color("ff4a2e"), new Color("ffe08a")),
-        ["cream_puff"] = new(new Color("ffe2b0"), new Color("fffdf4")),
+        ["herb_soup"] = new(new Color("7fe3b4"), new Color("effff4")),
+        ["hot_peppers"] = new(new Color("ff4a2e"), new Color("ffe08a")),
+        ["cheese_bread"] = new(new Color("ffe2b0"), new Color("fffdf4")),
         ["spicy_stew"] = new(new Color("ff7a2e"), new Color("ffe98a")),
-        ["honey_rice"] = new(new Color("ffb92e"), new Color("fff3b8")),
-        ["berry_jam"] = new(new Color("a04be0"), new Color("f0d0ff")),
-        ["crusty_pie"] = new(new Color("e08a34"), new Color("ffe2a0")),
+        ["honey_cake"] = new(new Color("ffb92e"), new Color("fff3b8")),
+        ["blueberry_jelly"] = new(new Color("a04be0"), new Color("f0d0ff")),
+        ["berry_tart"] = new(new Color("e08a34"), new Color("ffe2a0")),
     };
 
     private readonly RunBoons _boons;
@@ -234,26 +235,26 @@ public partial class BoonsView : Node2D
                 _effects.Cut(body, side > 0 ? -0.75f : Mathf.Pi + 0.75f, paint);
                 AudioService.Play(SoundIds.BoonHit);
                 break;
-            case "berry_jam":
+            case "blueberry_jelly":
                 _effects.Cut(body, side > 0 ? 0.08f : Mathf.Pi - 0.08f, paint, 0.95f);
                 AudioService.Play(SoundIds.BoonHit);
                 break;
-            case "hot_skewer":
+            case "hot_peppers":
                 _effects.Cut(body, side > 0 ? 0.7f : Mathf.Pi - 0.7f, paint, 1.15f);
                 AudioService.Play(SoundIds.BoonHit);
                 break;
             case "spicy_stew":
                 BurstOut(body, item.Name, paint);
                 break;
-            case "crusty_pie":
+            case "berry_tart":
                 BurstOut(body, item.Name, paint);
                 break;
-            case "honey_rice":
+            case "honey_cake":
                 _effects.Drops(body, new Vector2(sim.Hero.X, _groundY + sim.Hero.Y - ChestHeight), 7, paint);
                 break;
-            case "mint_tea":
+            case "herb_soup":
                 AudioService.Play(SoundIds.Slow);
-                _effects.Ring(new Vector2(sim.Hero.X, _groundY + sim.Hero.Y - ChestHeight), 420, paint);
+                _effects.Ring(new Vector2(sim.Hero.X, _groundY + sim.Hero.Y - ChestHeight), SlowRing, paint);
                 break;
         }
 
@@ -264,8 +265,7 @@ public partial class BoonsView : Node2D
     {
         var range = GameServices.Data.Boons.Dishes.First(found => found.Id == dish).Range;
         AudioService.Play(SoundIds.Burst);
-        _behind.Burst(at, range * 0.62f, paint);
-        _behind.Ring(at, range, paint);
+        _behind.Burst(at, range * 0.75f, paint);
         _puffs.Blow(at, new Vector2(0, -900), Mathf.Pi, 9, 15, 30, paint.Fill);
         _feel.Shake(BigShake);
     }

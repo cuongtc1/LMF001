@@ -25,6 +25,7 @@ public enum RunRoomKind
 /// <param name="SpawnGap">No monster rises nearer to Lumi than this.</param>
 /// <param name="ReachDistance">A chest opens when she is this near.</param>
 /// <param name="EndTicks">Time to watch the end before the result shows.</param>
+/// <param name="CheerDistance">She cheers this far beside the last monster.</param>
 public sealed record FirstRunDef(
     float StartX,
     float WakeDistance,
@@ -32,9 +33,16 @@ public sealed record FirstRunDef(
     float SpawnGap,
     float ReachDistance,
     int EndTicks,
+    float CheerDistance,
     RunCampDef Camp,
+    IReadOnlyDictionary<string, RunArtDef> Arts,
     IReadOnlyDictionary<string, RunLookDef> Looks,
-    IReadOnlyList<RunRoomDef> Rooms);
+    IReadOnlyList<RunRoomDef> Rooms)
+{
+    public RunLookDef LookOf(RunRoomDef room) => Looks[room.Look];
+
+    public RunArtDef ArtOf(RunRoomDef room) => Arts[LookOf(room).Art];
+}
 
 /// <param name="Reach">So near to the fire Lumi goes to her place by herself.</param>
 /// <param name="Seat">Her place: this far from the fire, on the side she comes from.</param>
@@ -44,12 +52,15 @@ public sealed record FirstRunDef(
 /// <param name="Lines">How many sentences Orin knows (run.orin.1 and so on).</param>
 public sealed record RunCampDef(float Reach, float Seat, int Heal, int ReadTicks, int StandTicks, int Lines);
 
-/// <summary>The pictures of a room. The rules never read this.</summary>
-/// <param name="Wall">Between the sky and the floor; null: open country.</param>
+/// <summary>The pictures of a place. The rules never read this.</summary>
+/// <param name="Wall">Between the sky and the floor.</param>
 /// <param name="Floor">The picture Lumi walks on; it repeats over the whole width.</param>
 /// <param name="Ledges">The ledge picture whose width fits best is used.</param>
-/// <param name="SkyTint">The tints give every room its own hour of the day and keep the background behind the bodies.</param>
-public sealed record RunLookDef(string Sky, string? Wall, string Floor, IReadOnlyList<RunLedgeArtDef> Ledges, string SkyTint, string WallTint, string FloorTint);
+public sealed record RunArtDef(string Sky, string Wall, string Floor, IReadOnlyList<RunLedgeArtDef> Ledges);
+
+/// <summary>An hour of the day: a place in another light.</summary>
+/// <param name="Glow">Light from the horizon up, with its strength as alpha.</param>
+public sealed record RunLookDef(string Art, string SkyTint, string WallTint, string FloorTint, string Glow);
 
 /// <summary>A ledge picture and the line in it that carries feet, in pixels of the picture.</summary>
 public sealed record RunLedgeArtDef(string Sprite, float Left, float Right, float Top);

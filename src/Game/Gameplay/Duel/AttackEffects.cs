@@ -16,7 +16,7 @@ public partial class AttackEffects : Node2D
     private const int SparkTicks = 4;
     private const int ChargeDustTicks = 3;
     private const int SweatTicks = 13;
-    private const string LightHit = "hit_light";
+    private const string SeedImpact = "seed_impact";
     private const string HeavyHit = "hit_heavy";
     private const string Ring = "slash_ring";
     private static readonly Color Wet = new("7db8ff");
@@ -115,7 +115,7 @@ public partial class AttackEffects : Node2D
             case DuelEventKind.ShotCut:
                 at += new Vector2(0, ChestHeight);
                 AudioService.Play(SoundIds.ShotCut);
-                _feel.PlayEffect(LightHit, at, facing);
+                _feel.PlayEffect(SeedImpact, at, facing);
                 _feel.Shake(LoadedShake / 3);
                 _puffs.Blow(at, new Vector2(facing * 500, -200), 1.2f, 7, 8, 18, Puffs.Air); // the bubble pops
                 return true;

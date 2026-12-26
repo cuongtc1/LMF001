@@ -1,5 +1,6 @@
 using LumiFeast.Logic.Common;
 using LumiFeast.Logic.Duel;
+using LumiFeast.Logic.Duel.Boons;
 using LumiFeast.Logic.Duel.Run;
 using Xunit;
 using Xunit.Abstractions;
@@ -64,7 +65,7 @@ public sealed class FirstRunBotTests(ITestOutputHelper output)
     {
         var run = FirstRunTests.New((ulong)seed);
         var fighter = DuelBot.Create(kind, (ulong)seed, 8);
-        var bot = new RunBot(forgets > 0 ? new ForgetfulBot(fighter, forgets, new SeededRandom((ulong)seed)) : fighter, way, seed % 2 == 0);
+        var bot = new RunBot(new TechniqueBot(forgets > 0 ? new ForgetfulBot(fighter, forgets, new SeededRandom((ulong)seed)) : fighter), way, seed % 2 == 0);
         for (var i = 0; i < Limit && !run.IsOver; i++)
         {
             run.Step(bot.Decide(run));

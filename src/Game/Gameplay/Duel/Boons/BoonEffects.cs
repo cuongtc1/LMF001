@@ -2,11 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using LumiFeast.Game.Common;
 using LumiFeast.Logic.Duel.Boons;
 
 namespace LumiFeast.Game.Gameplay.Duel.Boons;
 
-/// <summary>What a dish or a technique adds to the picture, drawn by code in the thick-lined style of the monsters.</summary>
+/// <summary>What a dish or a technique adds to the picture, in the color of the food.</summary>
 public partial class BoonEffects : Node2D
 {
     private const float Line = 7;
@@ -14,8 +15,9 @@ public partial class BoonEffects : Node2D
     private const int CutGrowTicks = 4;
     private const float CutLength = 330;
     private const float CutWidth = 40;
-    private const int BurstTicks = 16;
-    private const int BurstSpikes = 11;
+    private const int BurstTicks = 20;
+    private const int BurstPictures = 4;
+    private const string BurstFolder = "assets/vfx/common/dish_burst";
     private const int DropTicks = 26;
     private const int RingTicks = 18;
     private const int HeartTicks = 46;
@@ -59,7 +61,7 @@ public partial class BoonEffects : Node2D
     /// <summary>A blade of light through a body.</summary>
     public void Cut(Vector2 at, float angle, Paint paint, float size = 1) => _effects.Add(new Effect(DrawCut, at, at, angle, size, paint, CutTicks));
 
-    /// <summary>A comic star that jumps to its full reach at once and then thins out.</summary>
+    /// <summary>A cloud that jumps to its full reach at once and then thins out.</summary>
     public void Burst(Vector2 at, float radius, Paint paint) => _effects.Add(new Effect(DrawBurst, at, at, 0, radius, paint, BurstTicks));
 
     /// <summary>A ring that runs outward.</summary>
@@ -179,28 +181,17 @@ public partial class BoonEffects : Node2D
         DrawColoredPolygon(points, color);
     }
 
+    /// <summary>A painted cloud in the color of the dish, brightest in the middle.</summary>
     private void DrawBurst(Effect effect)
     {
         var share = effect.Age / (float)BurstTicks;
-        var radius = effect.Size * (0.45f + (0.55f * Out(share * 2.2f)));
-        var hole = Out((share - 0.12f) / 0.6f); // it opens from the middle, so nobody stays hidden behind it
-        var alpha = 1 - Mathf.Pow(share, 4);
-        DrawStar(effect.At, radius + Line, hole, new Color(Ink, alpha));
-        DrawStar(effect.At, radius, hole, new Color(effect.Paint.Fill, alpha));
-        DrawStar(effect.At, radius * 0.72f, hole, new Color(effect.Paint.Core, alpha));
+        var picture = GameServices.Texture($"{BurstFolder}/frame_{effect.Age * BurstPictures / BurstTicks}.png");
+        var radius = effect.Size * (0.75f + (0.5f * Out(share * 2.2f)));
+        DrawCloud(picture, effect.At, radius, effect.Paint.Fill);
+        DrawCloud(picture, effect.At, radius * 0.6f, new Color(effect.Paint.Core, 0.8f * (1 - share)));
     }
 
-    private void DrawStar(Vector2 at, float radius, float hole, Color color)
-    {
-        const float valley = 0.62f;
-        for (var i = 0; i < BurstSpikes; i++)
-        {
-            Vector2 Point(float turn, float reach) => at + (Vector2.Up.Rotated((i + turn) * Mathf.Tau / BurstSpikes) * radius * reach * new Vector2(1, 0.8f));
-            var spike = 1 - (i % 3 * 0.12f);
-            var inner = hole * valley * 0.98f;
-            DrawColoredPolygon([Point(-0.5f, inner), Point(-0.5f, valley), Point(0, spike), Point(0.5f, valley), Point(0.5f, inner), Point(0, inner - 0.01f)], color);
-        }
-    }
+    private void DrawCloud(Texture2D picture, Vector2 at, float radius, Color color) => DrawTextureRect(picture, new Rect2(at - (Vector2.One * radius), Vector2.One * radius * 2), false, color);
 
     private void DrawRing(Effect effect)
     {

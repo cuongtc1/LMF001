@@ -1,1 +1,1 @@
-{"bot": "reader", "seed": 5, "wave": 2, "end_tick": 1500, "boons": ["dash_cut", "answer_cut", "air_cut", "heavy_cut", "berry_jam"], "friend": "beetle", "shot_on": ["Swing", "Charged", "Bounce", "BoonWorked"], "shot_count": 14, "shot_delay": 2}
+{"bot": "reader", "seed": 5, "wave": 2, "end_tick": 1500, "boons": ["dash_cut", "answer_cut", "air_cut", "heavy_cut", "blueberry_jelly"], "friend": "beetle", "shot_on": ["Swing", "Charged", "Bounce", "BoonWorked"], "shot_count": 14, "shot_delay": 2}

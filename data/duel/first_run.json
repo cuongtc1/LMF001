@@ -4,165 +4,120 @@
   "wave_delay_ticks": 24,
   "spawn_gap": 380,
   "reach_distance": 70,
-  "end_ticks": 100,
-  "camp": { "reach": 240, "seat": 105, "heal": 35, "read_ticks": 24, "stand_ticks": 26, "lines": 8 },
-  "looks": {
-    "meadow": {
-      "sky": "assets/backgrounds/chapter_01/castle_garden/sky_day.png", "wall": null, "floor": "assets/backgrounds/chapter_01/castle_garden/ground_day.png",
-      "sky_tint": "ffffff", "wall_tint": "ffffff", "floor_tint": "ffffff",
+  "end_ticks": 130,
+  "cheer_distance": 110,
+  "camp": {"reach": 240, "seat": 105, "heal": 35, "read_ticks": 24, "stand_ticks": 26, "lines": 8},
+  "arts": {
+    "day": {
+      "sky": "assets/backgrounds/chapter_01/castle_garden/sky_day.png",
+      "wall": "assets/backgrounds/chapter_01/castle_garden/wall_day.png",
+      "floor": "assets/backgrounds/chapter_01/castle_garden/ground_day.png",
       "ledges": [
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_small_day.png", "left": 8, "right": 212, "top": 14 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_vine_day.png", "left": 6, "right": 238, "top": 46 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_root_day.png", "left": 85, "right": 488, "top": 47 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_wide_day.png", "left": 12, "right": 582, "top": 46 }
-      ]
-    },
-    "morning": {
-      "sky": "assets/backgrounds/chapter_01/castle_garden/sky_day.png", "wall": "assets/backgrounds/chapter_01/castle_garden/wall_day.png", "floor": "assets/backgrounds/chapter_01/castle_garden/ground_day.png",
-      "sky_tint": "f2f4fa", "wall_tint": "dfe6f2", "floor_tint": "ffffff",
-      "ledges": [
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_small_day.png", "left": 8, "right": 212, "top": 14 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_vine_day.png", "left": 6, "right": 238, "top": 46 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_root_day.png", "left": 85, "right": 488, "top": 47 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_wide_day.png", "left": 12, "right": 582, "top": 46 }
-      ]
-    },
-    "noon": {
-      "sky": "assets/backgrounds/chapter_01/castle_garden/sky_day.png", "wall": "assets/backgrounds/chapter_01/castle_garden/wall_day.png", "floor": "assets/backgrounds/chapter_01/castle_garden/ground_day.png",
-      "sky_tint": "e6e8f2", "wall_tint": "cfd6ea", "floor_tint": "f4f2f6",
-      "ledges": [
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_small_day.png", "left": 8, "right": 212, "top": 14 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_vine_day.png", "left": 6, "right": 238, "top": 46 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_root_day.png", "left": 85, "right": 488, "top": 47 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_wide_day.png", "left": 12, "right": 582, "top": 46 }
-      ]
-    },
-    "sky": {
-      "sky": "assets/backgrounds/chapter_01/castle_garden/sky_day.png", "wall": null, "floor": "assets/backgrounds/chapter_01/castle_garden/ground_day.png",
-      "sky_tint": "ffffff", "wall_tint": "ffffff", "floor_tint": "ffffff",
-      "ledges": [
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_small_day.png", "left": 8, "right": 212, "top": 14 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_vine_day.png", "left": 6, "right": 238, "top": 46 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_root_day.png", "left": 85, "right": 488, "top": 47 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_wide_day.png", "left": 12, "right": 582, "top": 46 }
-      ]
-    },
-    "late": {
-      "sky": "assets/backgrounds/chapter_01/castle_garden/sky_day.png", "wall": "assets/backgrounds/chapter_01/castle_garden/wall_day.png", "floor": "assets/backgrounds/chapter_01/castle_garden/ground_day.png",
-      "sky_tint": "ffd9b0", "wall_tint": "e8c2a8", "floor_tint": "ffe0c4",
-      "ledges": [
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_small_day.png", "left": 8, "right": 212, "top": 14 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_vine_day.png", "left": 6, "right": 238, "top": 46 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_root_day.png", "left": 85, "right": 488, "top": 47 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_wide_day.png", "left": 12, "right": 582, "top": 46 }
-      ]
-    },
-    "dusk": {
-      "sky": "assets/backgrounds/chapter_01/castle_garden/sky_night.png", "wall": "assets/backgrounds/chapter_01/castle_garden/wall_night.png", "floor": "assets/backgrounds/chapter_01/castle_garden/ground_night.png",
-      "sky_tint": "ffc4b4", "wall_tint": "e8b8c8", "floor_tint": "e0c8d0",
-      "ledges": [
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_small_night.png", "left": 8, "right": 212, "top": 14 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_vine_night.png", "left": 6, "right": 238, "top": 46 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_root_night.png", "left": 85, "right": 488, "top": 47 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_wide_night.png", "left": 12, "right": 582, "top": 46 }
+        {"sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_small_day.png", "left": 8, "right": 212, "top": 14},
+        {"sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_vine_day.png", "left": 6, "right": 238, "top": 46},
+        {"sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_root_day.png", "left": 85, "right": 488, "top": 47},
+        {"sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_wide_day.png", "left": 12, "right": 582, "top": 46}
       ]
     },
     "night": {
-      "sky": "assets/backgrounds/chapter_01/castle_garden/sky_night.png", "wall": "assets/backgrounds/chapter_01/castle_garden/wall_night.png", "floor": "assets/backgrounds/chapter_01/castle_garden/ground_night.png",
-      "sky_tint": "ffffff", "wall_tint": "d8dcf0", "floor_tint": "ffffff",
+      "sky": "assets/backgrounds/chapter_01/castle_garden/sky_night.png",
+      "wall": "assets/backgrounds/chapter_01/castle_garden/wall_night.png",
+      "floor": "assets/backgrounds/chapter_01/castle_garden/ground_night.png",
       "ledges": [
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_small_night.png", "left": 8, "right": 212, "top": 14 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_vine_night.png", "left": 6, "right": 238, "top": 46 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_root_night.png", "left": 85, "right": 488, "top": 47 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_wide_night.png", "left": 12, "right": 582, "top": 46 }
-      ]
-    },
-    "deep": {
-      "sky": "assets/backgrounds/chapter_01/castle_garden/sky_night.png", "wall": "assets/backgrounds/chapter_01/castle_garden/wall_night.png", "floor": "assets/backgrounds/chapter_01/castle_garden/ground_night.png",
-      "sky_tint": "c8b8e8", "wall_tint": "b8a8dc", "floor_tint": "d8d0ec",
-      "ledges": [
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_small_night.png", "left": 8, "right": 212, "top": 14 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_vine_night.png", "left": 6, "right": 238, "top": 46 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_root_night.png", "left": 85, "right": 488, "top": 47 },
-        { "sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_wide_night.png", "left": 12, "right": 582, "top": 46 }
+        {"sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_small_night.png", "left": 8, "right": 212, "top": 14},
+        {"sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_vine_night.png", "left": 6, "right": 238, "top": 46},
+        {"sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_root_night.png", "left": 85, "right": 488, "top": 47},
+        {"sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_wide_night.png", "left": 12, "right": 582, "top": 46}
       ]
     }
   },
+  "looks": {
+    "day": {"art": "day", "sky_tint": "ffffff", "wall_tint": "ffffff", "floor_tint": "ffffff", "glow": "ffffff00"},
+    "late": {"art": "day", "sky_tint": "ffe9d8", "wall_tint": "ffe2c8", "floor_tint": "ffeedd", "glow": "ff9a5a8c"},
+    "dusk": {"art": "night", "sky_tint": "ffd2cc", "wall_tint": "f4c8d2", "floor_tint": "f0d8dc", "glow": "ff7a6a5a"},
+    "night": {"art": "night", "sky_tint": "ffffff", "wall_tint": "f0f2ff", "floor_tint": "ffffff", "glow": "5a86d822"},
+    "deep": {"art": "night", "sky_tint": "d4c4f0", "wall_tint": "c8b8ec", "floor_tint": "e4dcf4", "glow": "b05cff3c"}
+  },
   "rooms": [
     {
-      "id": "meadow", "kind": "start", "map_x": 0, "map_y": 0, "width": 2500, "look": "meadow",
-      "signs": [{ "x": 760, "text": "run.sign.move" }, { "x": 1240, "text": "run.sign.slash" }, { "x": 1740, "text": "run.sign.dash", "color": "ffd84a" }],
-      "exits": [{ "to": "path", "side": 1 }]
+      "id": "meadow", "kind": "start", "map_x": 0, "map_y": 0, "width": 2500, "look": "day",
+      "signs": [{"x": 760, "text": "run.sign.move"}, {"x": 1240, "text": "run.sign.slash"}, {"x": 1740, "text": "run.sign.dash", "color": "ffd84a"}],
+      "exits": [{"to": "path", "side": 1}]
     },
     {
-      "id": "path", "kind": "fight", "map_x": 1, "map_y": 0, "width": 2800, "look": "morning",
-      "exits": [{ "to": "meadow", "side": -1 }, { "to": "bend", "side": 1 }],
-      "ledges": [{ "x": 1500, "y": -205, "width": 640 }],
+      "id": "path", "kind": "fight", "map_x": 1, "map_y": 0, "width": 2800, "look": "day",
+      "exits": [{"to": "meadow", "side": -1}, {"to": "bend", "side": 1}],
+      "ledges": [{"x": 1500, "y": -205, "width": 640}],
       "waves": [
-        { "spawns": [{ "monster": "mushroom", "x": 650 }] },
-        { "spawns": [{ "monster": "mushroom", "x": 620 }, { "monster": "mushroom", "x": -620 }] }
+        {"spawns": [{"monster": "mushroom", "x": 650}]},
+        {"spawns": [{"monster": "mushroom", "x": 620}, {"monster": "mushroom", "x": -620}]}
       ]
     },
     {
-      "id": "bend", "kind": "fight", "map_x": 2, "map_y": 0, "width": 3000, "look": "noon",
-      "exits": [{ "to": "path", "side": -1 }, { "to": "fork", "side": 1 }],
-      "ledges": [{ "x": 1250, "y": -205, "width": 440 }, { "x": 2100, "y": -205, "width": 440 }],
+      "id": "bend", "kind": "fight", "map_x": 2, "map_y": 0, "width": 3000, "look": "day",
+      "exits": [{"to": "path", "side": -1}, {"to": "fork", "side": 1}],
+      "ledges": [{"x": 1250, "y": -205, "width": 440}, {"x": 2100, "y": -205, "width": 440}],
       "waves": [
-        { "spawns": [{ "monster": "beetle", "x": 800 }] },
-        { "spawns": [{ "monster": "beetle", "x": 800 }, { "monster": "mushroom", "x": -560 }] }
+        {"spawns": [{"monster": "beetle", "x": 800}]},
+        {"spawns": [{"monster": "seedling", "x": 700}, {"monster": "mushroom", "x": -560}]}
       ]
     },
     {
       "id": "fork", "kind": "fork", "map_x": 3, "map_y": 0, "width": 2100, "look": "late",
-      "exits": [{ "to": "bend", "side": -1 }, { "to": "nest", "side": 1, "y": -410 }, { "to": "den", "side": 1 }],
-      "ledges": [{ "x": 1180, "y": -205, "width": 440 }, { "x": 1840, "y": -410, "width": 640 }]
+      "exits": [{"to": "bend", "side": -1}, {"to": "nest", "side": 1, "y": -410}, {"to": "den", "side": 1}],
+      "ledges": [{"x": 1180, "y": -205, "width": 440}, {"x": 1840, "y": -410, "width": 640}]
     },
     {
-      "id": "nest", "kind": "treasure", "map_x": 4, "map_y": -1, "width": 1920, "look": "sky", "rival": "den",
-      "exits": [{ "to": "fork", "side": -1 }, { "to": "camp_1", "side": 1 }],
-      "ledges": [{ "x": 1000, "y": -205, "width": 600 }],
-      "chest": { "x": 1000, "y": -205 }
+      "id": "nest", "kind": "treasure", "map_x": 4, "map_y": -1, "width": 1920, "look": "late", "rival": "den",
+      "exits": [{"to": "fork", "side": -1}, {"to": "camp_1", "side": 1}],
+      "ledges": [{"x": 1000, "y": -205, "width": 600}],
+      "chest": {"x": 1000, "y": -205}
     },
     {
-      "id": "den", "kind": "elite", "map_x": 4, "map_y": 0, "width": 2700, "look": "late", "rival": "nest", "friend": "beetle",
-      "exits": [{ "to": "fork", "side": -1 }, { "to": "camp_1", "side": 1 }],
-      "waves": [{ "spawns": [{ "monster": "beetle", "x": 800 }] }]
+      "id": "den", "kind": "elite", "map_x": 4, "map_y": 0, "width": 2700, "look": "late", "rival": "nest", "friend": "treant",
+      "exits": [{"to": "fork", "side": -1}, {"to": "camp_1", "side": 1}],
+      "waves": [
+        {"spawns": [{"monster": "treant", "x": 700}]}
+      ]
     },
     {
       "id": "camp_1", "kind": "camp", "map_x": 5, "map_y": 0, "width": 1920, "look": "dusk", "camp_x": 960,
-      "exits": [{ "to": "nest", "side": -1 }, { "to": "den", "side": -1 }, { "to": "crossing", "side": 1 }]
+      "exits": [{"to": "nest", "side": -1}, {"to": "den", "side": -1}, {"to": "crossing", "side": 1}]
     },
     {
       "id": "crossing", "kind": "fight", "map_x": 6, "map_y": 0, "width": 3300, "look": "dusk",
-      "exits": [{ "to": "camp_1", "side": -1 }, { "to": "ruins", "side": 1 }],
-      "ledges": [{ "x": 1650, "y": -205, "width": 640 }],
+      "exits": [{"to": "camp_1", "side": -1}, {"to": "ruins", "side": 1}],
+      "ledges": [{"x": 1650, "y": -205, "width": 640}],
       "waves": [
-        { "spawns": [{ "monster": "beetle", "x": 750 }, { "monster": "beetle", "x": -700 }] }
+        {"spawns": [{"monster": "beetle", "x": 750}, {"monster": "beetle", "x": -700}]},
+        {"spawns": [{"monster": "elite_beetle", "x": 800}]}
       ]
     },
     {
       "id": "ruins", "kind": "fight", "map_x": 7, "map_y": 0, "width": 3200, "look": "night",
-      "exits": [{ "to": "crossing", "side": -1 }, { "to": "camp_2", "side": 1 }, { "to": "loft", "side": 1, "y": -410, "hidden": true }],
-      "ledges": [{ "x": 1300, "y": -205, "width": 640 }, { "x": 2350, "y": -205, "width": 440 }, { "x": 3000, "y": -410, "width": 640 }],
+      "exits": [{"to": "crossing", "side": -1}, {"to": "camp_2", "side": 1}, {"to": "loft", "side": 1, "y": -410, "hidden": true}],
+      "ledges": [{"x": 1300, "y": -205, "width": 640}, {"x": 2350, "y": -205, "width": 440}, {"x": 3000, "y": -410, "width": 640}],
       "waves": [
-        { "spawns": [{ "monster": "mushroom", "x": 600 }, { "monster": "beetle", "x": 900 }] },
-        { "spawns": [{ "monster": "mushroom", "x": 600 }, { "monster": "beetle", "x": -800 }], "left": 1 }
+        {"spawns": [{"monster": "mushroom", "x": 600}, {"monster": "beetle", "x": 900}]},
+        {"spawns": [{"monster": "treant", "x": 620}]}
       ]
     },
     {
       "id": "loft", "kind": "secret", "map_x": 8, "map_y": -1, "width": 1700, "look": "night",
-      "exits": [{ "to": "ruins", "side": -1 }],
-      "chest": { "x": 1200 }
+      "exits": [{"to": "ruins", "side": -1}],
+      "chest": {"x": 1200}
     },
     {
-      "id": "camp_2", "kind": "camp", "map_x": 8, "map_y": 0, "width": 1920, "look": "night", "camp_x": 960,
-      "signs": [{ "x": 1500, "text": "run.sign.guard", "color": "7db8ff" }],
-      "exits": [{ "to": "ruins", "side": -1 }, { "to": "hollow", "side": 1 }]
+      "id": "camp_2", "kind": "camp", "map_x": 8, "map_y": 0, "width": 2300, "look": "night", "camp_x": 960,
+      "signs": [{"x": 1560, "text": "run.sign.guard", "color": "7db8ff"}],
+      "exits": [{"to": "ruins", "side": -1}, {"to": "hollow", "side": 1}]
     },
     {
       "id": "hollow", "kind": "boss", "map_x": 9, "map_y": 0, "width": 2600, "look": "deep",
-      "exits": [{ "to": "camp_2", "side": -1 }],
-      "waves": [{ "spawns": [{ "monster": "big_mushroom", "x": 800 }] }]
+      "exits": [{"to": "camp_2", "side": -1}],
+      "waves": [
+        {"spawns": [{"monster": "big_mushroom", "x": 800}]}
+      ]
     }
   ]
 }

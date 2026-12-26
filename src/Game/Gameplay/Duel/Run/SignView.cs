@@ -5,43 +5,56 @@ using LumiFeast.Logic.Duel.Run;
 
 namespace LumiFeast.Game.Gameplay.Duel.Run;
 
-/// <summary>A wooden board on a post: one key, a few words, read while running past.</summary>
+/// <summary>A wooden board on a post, read while running past: one key with a few words, or a picture of the room behind the next door.</summary>
 public partial class SignView : Node2D
 {
     private const float Rise = 250;
-    private const float BoardHeight = 84;
-    private const float Side = 34;
-    private const float PostWidth = 20;
-    private const float Line = 6;
+    private const float Side = 30;
+    private const float Edge = 12;
+    private const float PostWidth = 22;
+    private const float Line = 5;
     private const int FontSize = 38;
-    private static readonly Color Wood = new("b9793f");
-    private static readonly Color Light = new("d99a58");
-    private static readonly Color Ink = new("4a2338");
-    private static readonly Color Words = new("fff4dc");
+    private const float PictureSize = 104;
+    private static readonly Color Wood = new("7d4b2e");
+    private static readonly Color Light = new("a86a40");
+    private static readonly Color Grain = new("673a24");
+    private static readonly Color Ink = new("3a1c28");
+    private static readonly Color Bright = new("fff4dc");
 
-    private readonly Label _label;
+    private readonly Control _content;
+    private readonly Vector2 _board;
 
-    public SignView(RunSignDef sign)
+    private SignView(Control content, float side)
     {
-        _label = UiCommon.OutlinedLabel(FontSize, GameServices.Messages.Get(sign.Text));
-        _label.AddThemeColorOverride("font_color", sign.Color is null ? Words : new Color(sign.Color));
-        AddChild(_label);
+        _content = content;
+        _board = content.GetCombinedMinimumSize() + new Vector2(side * 2, Edge * 2);
+        AddChild(content);
+        content.Position = new Vector2(side - (_board.X / 2), Edge - Rise);
     }
 
-    public override void _Ready()
+    public static SignView Words(RunSignDef sign)
     {
-        var size = _label.GetMinimumSize();
-        _label.Position = new Vector2(-size.X / 2, -Rise + ((BoardHeight - size.Y) / 2));
+        var label = UiCommon.OutlinedLabel(FontSize, GameServices.Messages.Get(sign.Text));
+        label.AddThemeColorOverride("font_color", sign.Color is null ? Bright : new Color(sign.Color));
+        return new SignView(label, Side);
     }
+
+    public static SignView Picture(Texture2D picture) => new(
+        new TextureRect { Texture = picture, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, CustomMinimumSize = Vector2.One * PictureSize, Size = Vector2.One * PictureSize },
+        Edge);
 
     public override void _Draw()
     {
-        var width = _label.GetMinimumSize().X + (Side * 2);
-        var post = new Rect2(-PostWidth / 2, -Rise + BoardHeight - 4, PostWidth, Rise - BoardHeight + 10);
+        var board = new Rect2(-_board.X / 2, -Rise, _board);
+        var post = new Rect2(-PostWidth / 2, -Rise - 22, PostWidth, Rise + 28);
         DrawRect(post.Grow(Line), Ink);
-        DrawRect(post, Wood);
-        var board = new Rect2(-width / 2, -Rise, width, BoardHeight);
-        DrawStyleBox(new StyleBoxFlat { BgColor = Wood, BorderColor = Ink, AntiAliasing = true, CornerRadiusTopLeft = 14, CornerRadiusTopRight = 10, CornerRadiusBottomLeft = 10, CornerRadiusBottomRight = 16, BorderWidthTop = 6, BorderWidthBottom = 6, BorderWidthLeft = 6, BorderWidthRight = 6 }, board);
-        DrawLine(board.Position + new Vector2(14, 14), board.Position + new Vector2(width - 14, 14), Light, 7);
+        DrawRect(post, Grain);
+        DrawRect(new Rect2(post.Position, new Vector2(6, post.Size.Y)), Wood);
+        DrawStyleBox(new StyleBoxFlat { BgColor = Wood, BorderColor = Ink, AntiAliasing = true, CornerRadiusTopLeft = 14, CornerRadiusTopRight = 10, CornerRadiusBottomLeft = 10, CornerRadiusBottomRight = 16, BorderWidthTop = 5, BorderWidthBottom = 5, BorderWidthLeft = 5, BorderWidthRight = 5 }, board);
+        DrawLine(board.Position + new Vector2(12, 9), board.Position + new Vector2(_board.X - 12, 9), Light, 5);
+        foreach (var share in new[] { 0.4f, 0.72f })
+        {
+            DrawLine(board.Position + new Vector2(14, _board.Y * share), board.Position + new Vector2(_board.X - 14, _board.Y * (share + 0.03f)), Grain, 3);
+        }
     }
 }

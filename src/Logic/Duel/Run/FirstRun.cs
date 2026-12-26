@@ -108,7 +108,7 @@ public sealed class FirstRun
     {
         _events.Clear();
         SetDoors();
-        Sim.Step(Phase switch { RunPhase.Camp => new DuelInput(_walk), RunPhase.Won => default, _ => input });
+        Sim.Step(Phase switch { RunPhase.Camp => new DuelInput(_walk), RunPhase.Won => StepAside(), _ => input });
         Boons.Step(Sim);
         if (HasEnded)
         {
@@ -125,6 +125,21 @@ public sealed class FirstRun
         {
             StepRoom(input);
         }
+    }
+
+    /// <summary>She does not cheer on top of the one she woke up.</summary>
+    private DuelInput StepAside()
+    {
+        var hero = Sim.Hero;
+        var near = Sim.Monsters.Where(monster => MathF.Abs(monster.X - hero.X) < monster.HalfWidth + _def.CheerDistance).MinBy(monster => MathF.Abs(monster.X - hero.X));
+        if (near is null)
+        {
+            return default;
+        }
+
+        var side = hero.X < near.X ? -1 : 1;
+        var room = side < 0 ? near.X : Room.Width - near.X;
+        return new DuelInput(room > near.HalfWidth + (_def.CheerDistance * 2) ? side : -side);
     }
 
     private void StepRoom(in DuelInput input)

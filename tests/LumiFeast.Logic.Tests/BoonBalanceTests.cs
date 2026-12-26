@@ -65,10 +65,10 @@ public sealed class BoonBalanceTests(ITestOutputHelper output)
 
     /// <summary>The fastest pairs of the report: a fight stays a fight.</summary>
     [Theory]
-    [InlineData("cream_puff", "dash_cut")]
-    [InlineData("hot_skewer", "dash_cut")]
-    [InlineData("hot_skewer", "cream_puff")]
-    [InlineData("mint_tea", "honey_rice")]
+    [InlineData("cheese_bread", "dash_cut")]
+    [InlineData("hot_peppers", "dash_cut")]
+    [InlineData("hot_peppers", "cheese_bread")]
+    [InlineData("herb_soup", "honey_cake")]
     public void No_pair_ends_the_game(string first, string second)
     {
         var nothing = Play("human_reader", [], runs: PromiseRuns);

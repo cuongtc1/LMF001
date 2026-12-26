@@ -22,6 +22,7 @@ public partial class FightView : Node2D
     private const float SmallShake = 3;
     private const float MistakeWidth = 90;
     private const float MistakeSlowness = 2.2f;
+    private const float TextRise = 2.4f;
     private const string MistakeKeys = "duel.mistake.";
     private const string LightHit = "hit_light";
     private const string HeavyHit = "hit_heavy";
@@ -198,7 +199,7 @@ public partial class FightView : Node2D
                 AudioService.Play(SoundIds.GuardPerfect);
                 Hero.Flash(ParryColor);
                 Feel.PlayEffect(LightHit, at + new Vector2(facing * SwordReach / 2, 0), facing);
-                Feel.ShowText(at + new Vector2(-MistakeWidth, -ChestHeight * 1.9f), GameServices.Messages.Get(MessageKeys.DuelCleanDodge), ParryColor, MistakeSlowness);
+                Feel.ShowText(at + new Vector2(-MistakeWidth, -ChestHeight * TextRise), GameServices.Messages.Get(MessageKeys.DuelCleanDodge), ParryColor, MistakeSlowness);
                 break;
             case DuelEventKind.HeroHurt:
                 AudioService.Play(SoundIds.Hurt);
@@ -213,7 +214,7 @@ public partial class FightView : Node2D
                 Feel.ShowText(at + new Vector2(0, -ChestHeight), $"+{item.Amount}", HealColor, MistakeSlowness);
                 break;
             case DuelEventKind.GuardFailed:
-                Feel.ShowText(at + new Vector2(-MistakeWidth, -ChestHeight * 1.9f), GameServices.Messages.Get($"{MistakeKeys}{item.Name}"), MistakeColor, MistakeSlowness);
+                Feel.ShowText(at + new Vector2(-MistakeWidth, -ChestHeight * TextRise), GameServices.Messages.Get($"{MistakeKeys}{item.Name}"), MistakeColor, MistakeSlowness);
                 break;
             case DuelEventKind.Cue: // the sound comes with the flash, while there is still time to answer
                 AudioService.Play(SoundIds.MonsterAttack);

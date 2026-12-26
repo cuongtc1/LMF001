@@ -120,12 +120,10 @@ public partial class FirstRunStage : Node2D
         _mapView.Map = _run.Map;
         FindRooms();
         _rooms.ForEach(room => room.ShowAtOnce());
-        _backdrop.Show(Look(_run.Room), atOnce: true);
+        _backdrop.Show(_run.Def.LookOf(_run.Room), _run.Def.ArtOf(_run.Room), atOnce: true);
         var (left, right) = Edges();
         _view.JumpTo(_run.Sim, left, right);
     }
-
-    private RunLookDef Look(RunRoomDef room) => _run.Def.Looks[room.Look];
 
     private void Show(in RunEvent item)
     {
@@ -181,7 +179,7 @@ public partial class FirstRunStage : Node2D
         _view.Shift(shift);
         _fight.EnterRoom(shift);
         FindRooms();
-        _backdrop.Show(Look(_run.Room), atOnce: false);
+        _backdrop.Show(_run.Def.LookOf(_run.Room), _run.Def.ArtOf(_run.Room), atOnce: false);
     }
 
     /// <summary>A hidden room is not drawn before she is in it: only here its place is found from the room she came from.</summary>
@@ -217,7 +215,7 @@ public partial class FirstRunStage : Node2D
 
     private RoomView AddRoom(RunRoomDef room, Vector2 place)
     {
-        var view = new RoomView(_run.Map, room, Look(room), _way + place.X) { Position = place };
+        var view = new RoomView(_run.Map, room, _run.Def.LookOf(room), _run.Def.ArtOf(room), _way + place.X) { Position = place };
         AddChild(view);
         _rooms.Add(view);
         // a floor fades out over the room on its left, so that one has to be drawn first
@@ -234,7 +232,8 @@ public partial class FirstRunStage : Node2D
     {
         foreach (var room in _rooms)
         {
-            room.Step(room.Room == _run.Room && _run.Phase == RunPhase.Fight);
+            var here = room.Near && room.Room == _run.Room;
+            room.Step(here, here && _run.Phase == RunPhase.Fight);
         }
 
         _rooms.RemoveAll(room => room.IsQueuedForDeletion());
@@ -258,7 +257,7 @@ public partial class FirstRunStage : Node2D
 
     private void ShowPose()
     {
-        _fight.Hero.Pose = _run.Campfire is { IsLeaving: false } ? SitPose : _run.Phase == RunPhase.Won ? WinPose : null;
+        _fight.Hero.Pose = _run.Campfire is { IsLeaving: false } ? SitPose : _run.Phase == RunPhase.Won && _run.Sim.Hero is { OnFloor: true, VelocityX: 0 } ? WinPose : null;
         _boons!.FriendSleeps = _run.Phase == RunPhase.Camp;
     }
 
