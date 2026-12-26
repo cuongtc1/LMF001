@@ -15,7 +15,6 @@ public partial class DuelMonsterView : Node2D
     private const float CueGlow = 0.58f;
     private const int HealedTicks = 75;
     private const float HopHeight = 60;
-    private const float SitSquash = 0.24f;
     private const float BarGap = 26;
     private const float BubbleRise = 45;
     private const int InhaleTicks = 3;
@@ -44,7 +43,6 @@ public partial class DuelMonsterView : Node2D
     private DuelPose _pose = null!;
     private float _flash;
     private int _healedTicks;
-    private int _sitTicks;
 
     public void Setup(DuelMonster monster, MonsterPoseDef pose, Puffs puffs)
     {
@@ -76,17 +74,10 @@ public partial class DuelMonsterView : Node2D
     {
         Position = new Vector2(_monster.X, groundY);
         _flash = Mathf.Max(0, _flash - FlashFade);
-        switch (_monster.State)
+        if (_monster.State == DuelMonsterState.Healed)
         {
-            case DuelMonsterState.Healed:
-                StepHealed();
-                return;
-            case DuelMonsterState.Sitting:
-                StepSitting();
-                return;
-            case DuelMonsterState.Fed:
-                QueueFree(); // the food run draws it from now on
-                return;
+            StepHealed();
+            return;
         }
 
         var pose = _pose.Step(_monster);
@@ -144,21 +135,6 @@ public partial class DuelMonsterView : Node2D
                 _puffs.Blow(Position + new Vector2(side * _monster.HalfWidth * 0.8f, -height * 0.6f), new Vector2(side, -0.9f) * LeakSpeed, 0.12f, 1, _monster.HalfWidth * 0.13f, InhaleLife, Puffs.Air);
             }
         }
-    }
-
-    /// <summary>It drops onto its bottom and wobbles, too hungry to be angry.</summary>
-    private void StepSitting()
-    {
-        _sitTicks++;
-        ShowPicture(_monster.Def.View.Broken);
-        var bounce = SitSquash * Mathf.Exp(-_sitTicks * 0.12f) * Mathf.Cos(_sitTicks * 0.45f);
-        var squash = bounce + (0.03f * Mathf.Sin(_sitTicks * 0.1f));
-        _body.Rotation = 0;
-        _body.Position = Vector2.Zero;
-        _body.Scale = new Vector2(1 + squash, 1 - squash);
-        _sprite.Flash(Colors.White, _flash);
-        _bars.Visible = false;
-        _warning.Visible = false;
     }
 
     private void StepHealed()

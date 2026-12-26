@@ -5,7 +5,6 @@ using System.Text.Json;
 using Godot;
 using LumiFeast.Game.Common;
 using LumiFeast.Logic.Duel;
-using LumiFeast.Logic.Duel.Food;
 
 namespace LumiFeast.Game.Gameplay.Duel;
 
@@ -47,11 +46,6 @@ public sealed class DuelScript
             var kind = root.GetProperty("bot").GetString()!;
             _bot = DuelBot.Create(kind, (ulong)Seed, Number(root, "rhythm", DefaultRhythm));
             NeedsGuard = DuelBot.NeedsGuard(kind);
-            if (root.TryGetProperty("food", out var food))
-            {
-                FoodRun = true;
-                FoodBot = FoodPlan.All.FirstOrDefault(plan => plan.Id == food.GetString()) is { } plan ? new FoodBot(_bot, plan) : null;
-            }
         }
 
         _shotTicks = root.TryGetProperty("screenshots", out var ticks) ? ticks.EnumerateArray().Select(item => item.GetInt32()).ToHashSet() : [];
@@ -65,11 +59,6 @@ public sealed class DuelScript
     public int Seed { get; }
 
     public int Wave { get; }
-
-    /// <summary>The food run instead of a single fight; "food" names a <see cref="FoodPlan"/>, or "none" for the run without food.</summary>
-    public bool FoodRun { get; }
-
-    public FoodBot? FoodBot { get; }
 
     public int EndTick { get; }
 

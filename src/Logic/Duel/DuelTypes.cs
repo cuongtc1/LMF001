@@ -1,9 +1,8 @@
 namespace LumiFeast.Logic.Duel;
 
 /// <summary>The buttons of one tick.</summary>
-/// <param name="FriendPressed">C in the food run: give the dish to a sitting monster, or call a friend.</param>
-/// <param name="EatHeld">Down in the food run: eat the dish from the bag.</param>
-public readonly record struct DuelInput(float MoveX = 0, bool JumpPressed = false, bool JumpHeld = false, bool DashPressed = false, bool SlashPressed = false, bool GuardPressed = false, bool GuardHeld = false, bool FriendPressed = false, bool EatHeld = false);
+/// <param name="SlashHeld">Z is down: a technique loads the third slash with it.</param>
+public readonly record struct DuelInput(float MoveX = 0, bool JumpPressed = false, bool JumpHeld = false, bool DashPressed = false, bool SlashPressed = false, bool GuardPressed = false, bool GuardHeld = false, bool SlashHeld = false);
 
 public enum DuelEventKind
 {
@@ -48,33 +47,17 @@ public enum DuelEventKind
     /// <summary>A new phase begins; the amount is its number.</summary>
     Phase,
 
-    /// <summary>A beaten monster sits down and is hungry.</summary>
-    SatDown,
+    /// <summary>A dish was eaten or a technique learned; the name is its id.</summary>
+    BoonTaken,
 
-    /// <summary>It got the dish; the name is the monster.</summary>
-    Served,
+    /// <summary>A dish did something; the name is the dish.</summary>
+    BoonWorked,
 
-    /// <summary>It hopped off and left something behind; the name is the ingredient.</summary>
-    Dropped,
+    /// <summary>The friend joins in; the name is the monster it was.</summary>
+    FriendRush,
 
-    /// <summary>A friend starts its attack.</summary>
-    Called,
-
-    /// <summary>C without enough energy.</summary>
-    CallFailed,
-    Pip,
-
-    /// <summary>The hero ate; the name is the dish.</summary>
-    Ate,
-    PotReady,
-
-    /// <summary>Another dish is chosen at the pot.</summary>
-    Pointed,
-    Cooking,
-    Packed,
-
-    /// <summary>The feeding moment goes on; the name is the <see cref="Food.FeedingStep"/>.</summary>
-    Feeding,
+    /// <summary>The friend has rested.</summary>
+    FriendReady,
 }
 
 /// <summary>Something the view or the sound must show. X and Y are where it happened.</summary>

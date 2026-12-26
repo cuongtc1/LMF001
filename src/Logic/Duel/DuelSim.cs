@@ -52,9 +52,6 @@ public sealed class DuelSim
 
     public int Wave { get; private set; }
 
-    /// <summary>The next fight, or the end after the last one, waits: something else is going on (the food run).</summary>
-    public bool IsHeld { get; set; }
-
     /// <summary>Every monster of this fight is beaten.</summary>
     public bool IsCleared => _monsters.All(monster => !monster.IsAlive);
 
@@ -77,7 +74,6 @@ public sealed class DuelSim
         _floorWaves.Clear();
         _events.Clear();
         _kept = default;
-        IsHeld = false;
         Hitstop = 0;
         Tick = 0;
         _waveDelay = _def.Arena.WaveDelayTicks;
@@ -229,7 +225,7 @@ public sealed class DuelSim
         {
             State = DuelState.Lost;
         }
-        else if (!IsHeld && IsCleared && _waveDelay-- <= 0 && Hero.IsAtEase)
+        else if (IsCleared && _waveDelay-- <= 0 && Hero.IsAtEase)
         {
             if (Wave + 1 < _def.Arena.Waves.Count)
             {
@@ -246,13 +242,7 @@ public sealed class DuelSim
     private void NextWave()
     {
         var events = _events.ToList();
-        var lost = Hero.Health.Max - Hero.Health.Current;
         StartWave(Wave + 1, Hero.X, Hero.Facing);
-        if (_def.Arena.CarryHealth)
-        {
-            Hero.Health.Damage(lost);
-        }
-
         _events.AddRange(events);
     }
 }

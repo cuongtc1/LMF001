@@ -3,14 +3,12 @@ using System.Linq;
 using Godot;
 using LumiFeast.Game.Common;
 using LumiFeast.Game.Gameplay.Combat;
-using LumiFeast.Game.Gameplay.Duel.Food;
 using LumiFeast.Game.Gameplay.Player;
 using LumiFeast.Game.Gameplay.World;
 using LumiFeast.Game.UI;
 using LumiFeast.Logic.Common;
 using LumiFeast.Logic.Data;
 using LumiFeast.Logic.Duel;
-using LumiFeast.Logic.Duel.Food;
 
 namespace LumiFeast.Game.Gameplay.Duel;
 
@@ -60,11 +58,7 @@ public partial class DuelStage : Node2D
     private readonly Puffs _puffs = new() { ZIndex = GameConstants.PlayerZIndex + 1 };
     private readonly FloorWaveView _floorWaves = new() { ZIndex = GameConstants.PlayerZIndex + 2 };
     private readonly DuelHud _hud = new();
-    private DuelSim _plain = null!;
     private DuelSim _sim = null!;
-    private FoodRun? _food;
-    private FoodRunView? _foodView;
-    private FoodBot? _foodBot;
     private DuelScript? _script;
     private int _shownWave = -1;
     private DuelState _shownState;
@@ -89,8 +83,7 @@ public partial class DuelStage : Node2D
             GameLog.Info(MessageKeys.AutoplayStarted, path);
         }
 
-        _plain = new DuelSim(data.Duel, data.AttackSet(data.Duel.Hero.AttackSet), Seed(), _script?.Wave ?? 0);
-        _sim = _plain;
+        _sim = new DuelSim(data.Duel, data.AttackSet(data.Duel.Hero.AttackSet), Seed(), _script?.Wave ?? 0);
         if (_script is { NeedsGuard: true })
         {
             _sim.GuardAllowed = true;
@@ -115,12 +108,6 @@ public partial class DuelStage : Node2D
         AddChild(_hud);
         _hud.Setup();
         _hud.ShowMode(_sim.GuardAllowed);
-        if (_script is { FoodRun: true })
-        {
-            StartFoodRun(_script.FoodBot is not null);
-            _foodBot = _script.FoodBot;
-        }
-
         MoveCamera();
         _camera.ResetSmoothing();
     }
@@ -129,25 +116,12 @@ public partial class DuelStage : Node2D
     {
         var device = _script is not { UsesKeys: false };
         var restarted = device && ReadMenuKeys();
-        var input = restarted ? default : device ? ReadDevice() : _foodBot is null ? _script!.Decide(_sim) : _foodBot.Decide(_food!);
-        if (_food is null)
-        {
-            _sim.Step(input);
-        }
-        else
-        {
-            _food.Step(input);
-        }
-
+        var input = restarted ? default : device ? ReadDevice() : _script!.Decide(_sim);
+        _sim.Step(input);
         _script?.PressKeys();
         foreach (var item in _sim.Events)
         {
             ShowEvent(item);
-            _foodView?.ShowEvent(item);
-            if (item.Kind == DuelEventKind.CallFailed)
-            {
-                _hud.Food.ShowNoEnergy();
-            }
         }
 
         if (_sim.Hitstop == 0 || _sim.Events.Count > 0)
@@ -173,37 +147,26 @@ public partial class DuelStage : Node2D
         Input.IsActionJustPressed(InputActions.AttackLight),
         Input.IsActionJustPressed(InputActions.AttackHeavy),
         Input.IsActionPressed(InputActions.AttackHeavy),
-        Input.IsActionJustPressed(InputActions.Guard),
-        Input.IsActionPressed(InputActions.MoveDown));
+        Input.IsActionPressed(InputActions.AttackLight));
 
     private ulong Seed() => _script is null ? Time.GetTicksUsec() + (ulong)Time.GetUnixTimeFromSystem() : (ulong)_script.Seed;
 
     /// <summary>
-    /// 1, 2, 3 choose a wave at any time, 4 switches the guard of these waves on or off, 5 and 6 start the food run
-    /// with and without food; Z fights again once a fight is over.
+    /// 1, 2, 3 choose a wave at any time, 4 switches the guard on or off, Z fights again once a fight is over.
     /// </summary>
     /// <returns>True when a fight just started.</returns>
     private bool ReadMenuKeys()
     {
-        for (var wave = 0; wave < _plain.Def.Arena.Waves.Count; wave++)
+        for (var wave = 0; wave < Def.Arena.Waves.Count; wave++)
         {
-            if (Input.IsPhysicalKeyPressed(Key.Key1 + wave) && (_food is not null || _sim.Wave != wave || _sim.Tick > KeyRestTicks))
+            if (Input.IsPhysicalKeyPressed(Key.Key1 + wave) && (_sim.Wave != wave || _sim.Tick > KeyRestTicks))
             {
                 StartWave(wave);
                 return true;
             }
         }
 
-        foreach (var withFood in new[] { true, false })
-        {
-            if (Input.IsPhysicalKeyPressed(withFood ? Key.Key5 : Key.Key6) && (_food?.WithFood != withFood || _sim.Wave > 0 || _sim.Tick > KeyRestTicks))
-            {
-                StartFoodRun(withFood);
-                return true;
-            }
-        }
-
-        if (_food is null && Input.IsPhysicalKeyPressed(Key.Key4) && !_guardKeyHeld)
+        if (Input.IsPhysicalKeyPressed(Key.Key4) && !_guardKeyHeld)
         {
             _guardKeyHeld = true;
             _sim.GuardAllowed = !_sim.GuardAllowed;
@@ -220,12 +183,6 @@ public partial class DuelStage : Node2D
             return false;
         }
 
-        if (_food is not null)
-        {
-            StartFoodRun(_food.WithFood);
-            return true;
-        }
-
         StartWave(_sim.State == DuelState.Won ? 0 : _sim.Wave);
         return true;
     }
@@ -233,21 +190,8 @@ public partial class DuelStage : Node2D
     private void StartWave(int wave)
     {
         ClearViews();
-        _sim = _plain;
         _sim.StartWave(wave);
         _hud.ShowMode(_sim.GuardAllowed);
-    }
-
-    private void StartFoodRun(bool withFood)
-    {
-        ClearViews();
-        var data = GameServices.Data;
-        _food = new FoodRun(data.FoodRun, data.Duel, data.AttackSet(data.Duel.Hero.AttackSet), Seed(), withFood);
-        _sim = _food.Sim;
-        _foodView = new FoodRunView(_food, _feel, GroundY);
-        AddChild(_foodView);
-        _hud.Food.Show(_food);
-        _hud.ShowFoodRun(withFood);
     }
 
     private void ClearViews()
@@ -259,10 +203,6 @@ public partial class DuelStage : Node2D
 
         _monsters.Clear();
         _shownWave = -1;
-        _food = null;
-        _foodView?.QueueFree();
-        _foodView = null;
-        _hud.Food.Show(null);
     }
 
     /// <summary>--hero=lumi shows Lumi's Spine rig; without it the stand-in fighter plays.</summary>
@@ -328,8 +268,6 @@ public partial class DuelStage : Node2D
         {
             view.Step(GroundY);
         }
-
-        _foodView?.Step();
     }
 
     private void ShowState()
@@ -346,22 +284,9 @@ public partial class DuelStage : Node2D
             _shownState = _sim.State;
             if (_sim.State != DuelState.Fighting)
             {
-                ShowResult();
+                _hud.ShowResult(_sim.State == DuelState.Won);
                 AudioService.Play(_sim.State == DuelState.Won ? SoundIds.RunClear : SoundIds.RunDefeat);
             }
-        }
-    }
-
-    private void ShowResult()
-    {
-        var won = _sim.State == DuelState.Won;
-        if (_food is null)
-        {
-            _hud.ShowResult(won);
-        }
-        else
-        {
-            _hud.ShowFoodResult(won, _food.WithFood, _food.Stats);
         }
     }
 
@@ -511,7 +436,7 @@ public partial class DuelStage : Node2D
     {
         var hero = _sim.Hero.X;
         var alive = _sim.Monsters.Where(monster => monster.IsAlive).ToList();
-        var other = alive.Count > 0 ? alive.Average(monster => monster.X) : _food?.FocusX ?? hero;
+        var other = alive.Count > 0 ? alive.Average(monster => monster.X) : hero;
         _camera.Position = new Vector2((hero * 0.65f) + (other * 0.35f), GroundY - CameraRise);
     }
 

@@ -11,7 +11,6 @@ public sealed record DuelDef(DuelArenaDef Arena, DuelHeroDef Hero, IReadOnlyDict
 /// <param name="GuardAtStart">X parries and blocks from the start. Off: the dash is the only defence (play test 3 compares both).</param>
 /// <param name="CameraZoom">1 shows 1920 pixels across.</param>
 /// <param name="FaceReach">After going through a monster the hero turns to it when it is at most this far away.</param>
-/// <param name="CarryHealth">The next fight starts with the health left from this one (the food run).</param>
 public sealed record DuelArenaDef(
     float Width,
     float GroundY,
@@ -23,8 +22,7 @@ public sealed record DuelArenaDef(
     bool GuardAtStart,
     float FaceReach,
     float CameraZoom,
-    IReadOnlyList<DuelWaveDef> Waves,
-    bool CarryHealth = false);
+    IReadOnlyList<DuelWaveDef> Waves);
 
 public sealed record DuelWaveDef(string Title, IReadOnlyList<DuelSpawnDef> Spawns);
 
@@ -86,14 +84,6 @@ public sealed record DuelClipDef(string Id, string File, IReadOnlyList<int> Fram
     }
 }
 
-/// <summary>When a beaten monster sits down hungry instead of hopping off (the food run).</summary>
-public enum SitRule
-{
-    Never,
-    FinishedWhileBroken,
-    Always,
-}
-
 /// <param name="KeepAway">Between attacks the monster likes to stand this far from the hero.</param>
 public sealed record DuelMonsterDef(
     string Id,
@@ -109,8 +99,7 @@ public sealed record DuelMonsterDef(
     DuelPostureDef Posture,
     IReadOnlyList<DuelMoveDef> Moves,
     DuelMonsterViewDef View,
-    IReadOnlyList<DuelPhaseDef>? Phases = null,
-    SitRule Sits = SitRule.Never);
+    IReadOnlyList<DuelPhaseDef>? Phases = null);
 
 /// <summary>A new phase asks a new question, it does not raise the numbers. The start of the fight is phase 0 and is not listed.</summary>
 /// <param name="HpShare">The phase starts when health falls to this share.</param>

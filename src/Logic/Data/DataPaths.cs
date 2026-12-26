@@ -20,7 +20,7 @@ public static class DataPaths
     public const string DuelArena = "data/duel/arena.json";
     public const string DuelHero = "data/duel/hero.json";
     public const string DuelMonsters = "data/duel/monsters";
-    public const string FoodRun = "data/duel/food_run.json";
+    public const string Boons = "data/duel/boons.json";
     public const string JsonExtension = ".json";
 
     /// <summary>Files in the characters folder that are not character definitions.</summary>

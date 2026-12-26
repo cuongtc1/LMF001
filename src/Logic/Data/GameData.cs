@@ -34,8 +34,8 @@ public sealed class GameData
     /// <summary>The combat test (round 95), separate from the run.</summary>
     public required Duel.DuelDef Duel { get; init; }
 
-    /// <summary>The experiment "eat it or give it" on top of the combat test.</summary>
-    public required Duel.Food.FoodRunDef FoodRun { get; init; }
+    /// <summary>Dishes, sword techniques and friends of a run.</summary>
+    public required Duel.Boons.BoonsDef Boons { get; init; }
 
     public CharacterDef Character(string id) => Find(Characters, id);
 

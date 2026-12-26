@@ -1,17 +1,17 @@
-namespace LumiFeast.Logic.Duel.Food;
+namespace LumiFeast.Logic.Duel.Boons;
 
 public enum FriendState
 {
-    Eating,
+    /// <summary>Behind Lumi, ready or still resting.</summary>
     Follow,
     Windup,
     Rush,
 
-    /// <summary>On its way back behind the hero.</summary>
+    /// <summary>On its way back behind Lumi.</summary>
     Return,
 }
 
-/// <summary>A fed monster. It stands behind the hero and does one attack when called; nothing can hurt it.</summary>
+/// <summary>A monster won from the elite. It walks behind Lumi and joins in once after a clean dodge; nothing can hurt it.</summary>
 public sealed class Friend
 {
     private const float TickSeconds = 1f / 60f;
@@ -23,9 +23,8 @@ public sealed class Friend
     private readonly HashSet<int> _hit = [];
     private float _rushEnd;
 
-    public Friend(int id, DuelMonsterDef monster, FriendDef help, FriendRulesDef rules, float x, int facing)
+    public Friend(DuelMonsterDef monster, FriendDef help, FriendRulesDef rules, float x, int facing)
     {
-        Id = id;
         Monster = monster;
         Help = help;
         _rules = rules;
@@ -33,9 +32,6 @@ public sealed class Friend
         X = x;
         Facing = facing;
     }
-
-    /// <summary>The id it had as a monster.</summary>
-    public int Id { get; }
 
     public DuelMonsterDef Monster { get; }
 
@@ -51,15 +47,29 @@ public sealed class Friend
 
     public bool IsWalking { get; private set; }
 
-    /// <summary>Standing or walking behind the hero.</summary>
-    public bool IsReady => State == FriendState.Follow;
+    /// <summary>Ticks until it can join in again; it counts once the friend is back.</summary>
+    public int RestLeft { get; private set; }
 
-    public void Call(DuelMonster target)
+    /// <summary>1 right after its attack, 0 when it is fresh.</summary>
+    public float Tiredness => RestLeft / (float)_rules.RestTicks;
+
+    public bool IsReady => State == FriendState.Follow && RestLeft == 0;
+
+    public void Join(DuelMonster target)
     {
         Facing = target.X < X ? -1 : 1;
         _rushEnd = target.X + (Facing * Help.Overrun);
         _hit.Clear();
+        RestLeft = _rules.RestTicks;
         Enter(FriendState.Windup);
+    }
+
+    /// <summary>A new room: it is simply there.</summary>
+    public void Place(float x, int facing)
+    {
+        X = x;
+        Facing = facing;
+        Enter(FriendState.Follow);
     }
 
     /// <param name="place">Where it wants to stand.</param>
@@ -71,10 +81,8 @@ public sealed class Friend
         IsWalking = false;
         switch (State)
         {
-            case FriendState.Eating when StateTicks >= _rules.EatTicks:
-                Enter(FriendState.Follow);
-                break;
             case FriendState.Follow:
+                RestLeft = Math.Max(0, RestLeft - 1);
                 Walk(place, lookAt, _rules.WalkSpeed);
                 break;
             case FriendState.Return:
