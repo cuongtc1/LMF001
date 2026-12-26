@@ -16,6 +16,7 @@ public sealed class DuelHero
 
     private readonly DuelHeroDef _def;
     private readonly DuelArenaDef _arena;
+    private readonly DuelSpace _space;
     private readonly AttackSetDef _attacks;
     private readonly List<DuelEvent> _events;
     private readonly PlayerMotor _motor;
@@ -38,10 +39,11 @@ public sealed class DuelHero
     private int _heldWhenPassed;
     private bool _hurtUnguarded;
 
-    public DuelHero(DuelHeroDef def, DuelArenaDef arena, AttackSetDef attacks, List<DuelEvent> events, float x, int facing)
+    public DuelHero(DuelHeroDef def, DuelArenaDef arena, DuelSpace space, AttackSetDef attacks, List<DuelEvent> events, float x, int facing)
     {
         _def = def;
         _arena = arena;
+        _space = space;
         _attacks = attacks;
         _events = events;
         _motor = new PlayerMotor(def.Movement);
@@ -80,7 +82,8 @@ public sealed class DuelHero
 
     public int SwingId => _combo.SwingId;
 
-    public bool OnFloor => Y >= 0;
+    /// <summary>Feet on the floor or on a ledge.</summary>
+    public bool OnFloor { get; private set; } = true;
 
     public bool IsDashing => _motor.IsDashing;
 
@@ -107,6 +110,14 @@ public sealed class DuelHero
 
     /// <summary>The reward for going through an attack: the next dash is ready at once.</summary>
     public void CleanDodge() => _motor.RefundDash();
+
+    /// <summary>Another place without a break in the movement (the next room measures from its own corner).</summary>
+    public void MoveTo(float x, float y)
+    {
+        X = x;
+        Y = y;
+        _heldWhenPassed = 0;
+    }
 
     /// <summary>On the floor and not in the middle of a move: a new fight may begin.</summary>
     public bool IsAtEase => OnFloor && !IsDashing && Attack is null && !IsStunned;
@@ -438,13 +449,15 @@ public sealed class DuelHero
             _motor.Face(_faceTo);
         }
 
-        X += _motor.VelocityX * TickSeconds;
-        Y = Math.Min(0, Y + _motor.VelocityY * TickSeconds);
+        X = _space.ClampHero(X + _motor.VelocityX * TickSeconds, _def.Body.Width / 2);
+        var floor = _space.FloorBelow(X, input.DownHeld && OnFloor && !busy ? Y + 1 : Y);
+        Y = Math.Min(floor, Y + _motor.VelocityY * TickSeconds);
+        OnFloor = Y >= floor;
         if (!wasOnFloor && OnFloor)
         {
             _events.Add(new DuelEvent(DuelEventKind.Land, X, Y));
         }
-        else if (wasOnFloor && !OnFloor && !IsStunned)
+        else if (wasOnFloor && _motor.VelocityY < 0 && !IsStunned)
         {
             _events.Add(new DuelEvent(DuelEventKind.Jump, X, Y));
         }
@@ -465,7 +478,7 @@ public sealed class DuelHero
             }
         }
 
-        X = Math.Clamp(X, _def.Body.Width / 2, _arena.Width - _def.Body.Width / 2);
+        X = _space.ClampHero(X, _def.Body.Width / 2);
     }
 
     private float Lunge()

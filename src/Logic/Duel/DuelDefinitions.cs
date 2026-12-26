@@ -30,6 +30,15 @@ public sealed record DuelWaveDef(string Title, IReadOnlyList<DuelSpawnDef> Spawn
 
 public sealed record DuelSpawnDef(string Monster, float X);
 
+/// <summary>One fight outside the list of the combat test.</summary>
+/// <param name="Width">Flat floor length in pixels.</param>
+public sealed record FightDef(IReadOnlyList<DuelSpawnDef> Spawns, float Width);
+
+/// <summary>A ledge the hero jumps up onto from below and drops down from; monsters stay on the floor.</summary>
+/// <param name="X">Its middle.</param>
+/// <param name="Y">Its top; the floor is 0 and up is negative.</param>
+public sealed record DuelLedgeDef(float X, float Y, float Width);
+
 public sealed record DuelHeroDef(
     int MaxHp,
     int Attack,

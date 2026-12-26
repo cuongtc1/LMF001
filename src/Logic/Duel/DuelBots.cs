@@ -320,7 +320,7 @@ public sealed class ReactingBot(SeededRandom random, Answer answer, Reads reads,
             return new DuelInput(sim.Hero.Facing == toward ? 0 : toward, GuardPressed: true);
         }
 
-        var room = toward < 0 ? sim.Def.Arena.Width - sim.Hero.X : sim.Hero.X;
+        var room = toward < 0 ? sim.Space.Width - sim.Hero.X : sim.Hero.X;
         var away = (red || answer is Answer.RunAway or Answer.RunEarly) && room > WallRoom;
         return new DuelInput(away ? -toward : toward, DashPressed: true);
     }

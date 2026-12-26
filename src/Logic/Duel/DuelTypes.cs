@@ -3,7 +3,8 @@ namespace LumiFeast.Logic.Duel;
 /// <summary>The buttons of one tick.</summary>
 /// <param name="FriendPressed">C in the food run: give the dish to a sitting monster, or call a friend.</param>
 /// <param name="EatHeld">Down in the food run: eat the dish from the bag.</param>
-public readonly record struct DuelInput(float MoveX = 0, bool JumpPressed = false, bool JumpHeld = false, bool DashPressed = false, bool SlashPressed = false, bool GuardPressed = false, bool GuardHeld = false, bool FriendPressed = false, bool EatHeld = false);
+/// <param name="DownHeld">Drops from a ledge.</param>
+public readonly record struct DuelInput(float MoveX = 0, bool JumpPressed = false, bool JumpHeld = false, bool DashPressed = false, bool SlashPressed = false, bool GuardPressed = false, bool GuardHeld = false, bool FriendPressed = false, bool EatHeld = false, bool DownHeld = false);
 
 public enum DuelEventKind
 {

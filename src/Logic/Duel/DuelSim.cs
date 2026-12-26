@@ -6,8 +6,9 @@ using LumiFeast.Logic.Enemies;
 namespace LumiFeast.Logic.Duel;
 
 /// <summary>
-/// The whole combat test without a screen: one flat floor, one hero, a few monsters. The game draws it and the tests
-/// let bots play it, so a rule is checked over hundreds of fights and not by one lucky run.
+/// One hero and a few monsters without a screen. The game draws it and the tests let bots play it, so a rule is checked
+/// over hundreds of fights and not by one lucky run. The combat test plays its list of waves; the first run starts
+/// fights itself (<see cref="StartFight"/>, <see cref="Spawn"/>) and walks on between them.
 /// </summary>
 public sealed class DuelSim
 {
@@ -21,6 +22,7 @@ public sealed class DuelSim
     private DuelInput _kept;
     private int _waveDelay;
     private int _nextId;
+    private bool _playsWaves;
 
     public DuelSim(DuelDef def, AttackSetDef attacks, ulong seed, int wave = 0)
     {
@@ -36,6 +38,9 @@ public sealed class DuelSim
     public DuelDef Def => _def;
 
     public DuelHero Hero { get; private set; }
+
+    /// <summary>The floor of the present room.</summary>
+    public DuelSpace Space { get; } = new();
 
     public IReadOnlyList<DuelMonster> Monsters => _monsters;
 
@@ -67,32 +72,66 @@ public sealed class DuelSim
     /// <summary>Full health, this wave from its start. Also the quick retry after a defeat.</summary>
     public void StartWave(int wave) => StartWave(wave, _def.Arena.HeroX, 1);
 
+    /// <summary>Any fight, outside the list of waves: it is over when the hero falls, never by itself.</summary>
+    public void StartFight(FightDef fight, float heroX, int facing, int heroHp)
+    {
+        _playsWaves = false;
+        Wave = 0;
+        Space.Enter(fight.Width);
+        Reset(heroX, facing);
+        Hero.Health.Damage(Hero.Health.Max - heroHp);
+        Spawn(fight.Spawns);
+    }
+
+    /// <summary>More monsters join the fight that is going on.</summary>
+    public void Spawn(IEnumerable<DuelSpawnDef> spawns)
+    {
+        foreach (var spawn in spawns)
+        {
+            _monsters.Add(new DuelMonster(_nextId++, _def.Monsters[spawn.Monster], spawn.X, _random, _events));
+        }
+    }
+
+    /// <summary>The hero walks on into another room in the middle of a step, a jump or a dash.</summary>
+    /// <param name="heroX">The same place, measured in the new room.</param>
+    public void EnterRoom(float width, IReadOnlyList<DuelLedgeDef> ledges, float heroX, float heroY)
+    {
+        Space.Enter(width, ledges);
+        _monsters.Clear();
+        _floorWaves.Clear();
+        _turns = new AttackTurns(_def.Arena.MaxAttackers);
+        Hero.MoveTo(heroX, heroY);
+    }
+
     private void StartWave(int wave, float heroX, int facing)
     {
+        _playsWaves = true;
         Wave = wave;
+        Space.Enter(_def.Arena.Width);
+        Reset(heroX, facing);
+        IsHeld = false;
+        _waveDelay = _def.Arena.WaveDelayTicks;
+        // always on the open side, never on top of the hero
+        Spawn(_def.Arena.Waves[wave].Spawns.Select(spawn => heroX <= Space.Width / 2 ? spawn : spawn with { X = Space.Width - spawn.X }));
+    }
+
+    private void Reset(float heroX, int facing)
+    {
         State = DuelState.Fighting;
-        Hero = new DuelHero(_def.Hero, _def.Arena, _attacks, _events, heroX, facing) { GuardAllowed = GuardAllowed };
+        Hero = new DuelHero(_def.Hero, _def.Arena, Space, _attacks, _events, heroX, facing) { GuardAllowed = GuardAllowed };
         _turns = new AttackTurns(_def.Arena.MaxAttackers);
         _monsters.Clear();
         _floorWaves.Clear();
         _events.Clear();
         _kept = default;
-        IsHeld = false;
         Hitstop = 0;
         Tick = 0;
-        _waveDelay = _def.Arena.WaveDelayTicks;
-        foreach (var spawn in _def.Arena.Waves[wave].Spawns)
-        {
-            // always on the open side, never on top of the hero
-            var x = heroX <= _def.Arena.Width / 2 ? spawn.X : _def.Arena.Width - spawn.X;
-            _monsters.Add(new DuelMonster(_nextId++, _def.Monsters[spawn.Monster], x, _random, _events));
-        }
     }
 
     public void Step(in DuelInput input)
     {
         _events.Clear();
-        if (Tick == 0)
+        if (Tick == 0 && _playsWaves)
         {
             _events.Add(new DuelEvent(DuelEventKind.WaveStarted, 0, 0, Wave));
         }
@@ -108,7 +147,7 @@ public sealed class DuelSim
         }
 
         _kept = default;
-        if (_waveDelay <= 0 && IsCleared)
+        if (_playsWaves && _waveDelay <= 0 && IsCleared)
         {
             merged = merged with { SlashPressed = false }; // the next fight waits for a calm hero: Z must not hold it back
         }
@@ -117,7 +156,7 @@ public sealed class DuelSim
         foreach (var monster in _monsters)
         {
             monster.Step(Hero, _turns, ticks => MayHitIn(monster, ticks), WaitAt(monster));
-            monster.X = Math.Clamp(monster.X, monster.HalfWidth, _def.Arena.Width - monster.HalfWidth);
+            monster.X = Math.Clamp(monster.X, monster.HalfWidth, Space.Width - monster.HalfWidth);
         }
 
         FreeHeroFromWall();
@@ -147,7 +186,7 @@ public sealed class DuelSim
         var freeze = 0;
         foreach (var wave in _floorWaves)
         {
-            freeze = Math.Max(freeze, wave.Step(Hero, _def.Arena.Width, _events));
+            freeze = Math.Max(freeze, wave.Step(Hero, Space.Width, _events));
         }
 
         _floorWaves.RemoveAll(wave => wave.IsOver);
@@ -188,7 +227,7 @@ public sealed class DuelSim
     private void FreeHeroFromWall()
     {
         var half = _def.Hero.Body.Width / 2;
-        if ((Hero.X > half && Hero.X < _def.Arena.Width - half) || Hero.IsDashing)
+        if ((Hero.X > half && Hero.X < Space.Width - half) || Hero.IsDashing)
         {
             return;
         }
@@ -229,7 +268,7 @@ public sealed class DuelSim
         {
             State = DuelState.Lost;
         }
-        else if (!IsHeld && IsCleared && _waveDelay-- <= 0 && Hero.IsAtEase)
+        else if (_playsWaves && !IsHeld && IsCleared && _waveDelay-- <= 0 && Hero.IsAtEase)
         {
             if (Wave + 1 < _def.Arena.Waves.Count)
             {
