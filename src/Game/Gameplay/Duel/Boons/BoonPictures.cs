@@ -2,10 +2,10 @@ using System;
 using Godot;
 using LumiFeast.Game.Common;
 
-namespace LumiFeast.Game.Gameplay.Duel.Food;
+namespace LumiFeast.Game.Gameplay.Duel.Boons;
 
-/// <summary>The small pictures of dishes and ingredients, by id.</summary>
-public static class FoodPictures
+/// <summary>The small pictures of dishes and sword techniques, by id.</summary>
+public static class BoonPictures
 {
     public const string EmptyBowl = "bowl";
     private const string Folder = "assets/ui/icons/food";

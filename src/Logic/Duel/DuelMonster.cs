@@ -22,11 +22,6 @@ public enum DuelMonsterState
     /// <summary>Back on its feet, pushing the hero away.</summary>
     Shove,
 
-    /// <summary>Beaten and hungry: out of the fight, waiting for food.</summary>
-    Sitting,
-
-    /// <summary>It got food; from now on it is a friend and not one of the monsters.</summary>
-    Fed,
     Healed,
 }
 
@@ -111,7 +106,7 @@ public sealed class DuelMonster
     public int SinceContact { get; private set; } = LongAgo;
 
     /// <summary>Still in the fight.</summary>
-    public bool IsAlive => State is not (DuelMonsterState.Sitting or DuelMonsterState.Fed or DuelMonsterState.Healed);
+    public bool IsAlive => State != DuelMonsterState.Healed;
 
     public float HalfWidth => _def.Body.Width / 2;
 
@@ -271,9 +266,8 @@ public sealed class DuelMonster
         if (Health.IsDead)
         {
             Move = null;
-            var sits = _def.Sits == SitRule.Always || (_def.Sits == SitRule.FinishedWhileBroken && broken);
-            Enter(sits ? DuelMonsterState.Sitting : DuelMonsterState.Healed);
-            _events.Add(new DuelEvent(sits ? DuelEventKind.SatDown : DuelEventKind.Healed, X, 0, 0, Id));
+            Enter(DuelMonsterState.Healed);
+            _events.Add(new DuelEvent(DuelEventKind.Healed, X, 0, 0, Id));
         }
         else
         {
@@ -316,31 +310,23 @@ public sealed class DuelMonster
         FillPosture(breath.Posture);
     }
 
-    /// <summary>A friend of the hero runs into it: an opening, never the end. Unlike a slash it stops an attack.</summary>
+    /// <summary>A friend of the hero runs into it: an opening, never the end.</summary>
     /// <param name="push">Speed per flinch pixel, so heavy monsters move less.</param>
-    public void TakeFriendHit(int damage, float posture, int direction, float push, string attackId)
+    /// <param name="stops">Unlike a slash it stops an attack; never that of a boss.</param>
+    public void TakeFriendHit(int damage, float posture, int direction, float push, bool stops, string attackId)
     {
         var scale = State == DuelMonsterState.Broken ? _def.Posture.BreakDamageScale : 1;
         TakeSlash(Math.Min(damage, (int)((Health.Current - 1) / scale)), posture, direction, attackId);
-        _push = direction * push * _def.FlinchPixels;
-        if (State is DuelMonsterState.Broken or DuelMonsterState.Shove or DuelMonsterState.Appear)
+        if (!stops || State is DuelMonsterState.Broken or DuelMonsterState.Shove or DuelMonsterState.Appear)
         {
             return;
         }
 
+        _push = direction * push * _def.FlinchPixels;
         Move = null;
         _chase = false;
         Enter(DuelMonsterState.Recoil, _def.Posture.RecoilTicks);
     }
-
-    /// <summary>The sitting monster got nothing and hops off, healed all the same.</summary>
-    public void Leave()
-    {
-        Enter(DuelMonsterState.Healed);
-        _events.Add(new DuelEvent(DuelEventKind.Healed, X, 0, 0, Id));
-    }
-
-    public void Feed() => Enter(DuelMonsterState.Fed);
 
     private void FillPosture(float amount)
     {

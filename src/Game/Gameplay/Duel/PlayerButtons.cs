@@ -15,5 +15,6 @@ public static class PlayerButtons
         Input.IsActionJustPressed(InputActions.AttackLight),
         Input.IsActionJustPressed(InputActions.AttackHeavy),
         Input.IsActionPressed(InputActions.AttackHeavy),
-        DownHeld: Input.IsActionPressed(InputActions.MoveDown));
+        Input.IsActionPressed(InputActions.AttackLight),
+        Input.IsActionPressed(InputActions.MoveDown));
 }
