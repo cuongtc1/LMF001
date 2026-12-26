@@ -17,7 +17,7 @@ internal static class DuelTestSims
         var moves = def.Moves.Where(move => move.Id == onlyMove).Select(move => move with { MinRange = 0, MaxRange = 5000, FromPhase = 0 });
         def = def with { MaxHp = 100000, AppearTicks = 1, CooldownMinTicks = 0, CooldownMaxTicks = 0, WalkSpeed = 0, Moves = [.. moves] };
         var arena = duel.Arena with { HeroX = heroX, GuardAtStart = guard, Waves = [new DuelWaveDef("test", [new DuelSpawnDef(monster, heroX + distance)])] };
-        return new DuelSim(new DuelDef(arena, duel.Hero, new Dictionary<string, DuelMonsterDef> { [monster] = def }), Attacks, 1);
+        return new DuelSim(new DuelDef(arena, duel.Hero, new Dictionary<string, DuelMonsterDef>(duel.Monsters) { [monster] = def }), Attacks, 1);
     }
 
     private static AttackSetDef Attacks => TestData.Game.AttackSet(TestData.Game.Duel.Hero.AttackSet);

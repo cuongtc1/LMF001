@@ -51,6 +51,11 @@ public static class SoundIds
     public const string Pant = "pant";
     public const string Topple = "topple";
     public const string Bark = "bark";
+    public const string Bite = "bite";
+    public const string BoonHit = "boon_hit";
+    public const string Slow = "slow";
+    public const string FriendJoins = "friend_joins";
+    public const string Charged = "charged";
 
     public static readonly IReadOnlyList<string> All =
     [
@@ -59,5 +64,6 @@ public static class SoundIds
         UiMove, UiConfirm, UiBack, MapOpen, RoomHealed, RunClear, RunDefeat,
         BreathIn, AirOut, Deflated, Burst, Leap, Stomp, Phase,
         RainWarning, RainFall, DropCaught, SwordLoaded, LoadedHit, Spit, ShotCut, ShotBack, Hop, Pant, Topple, Bark,
+        Bite, BoonHit, Slow, FriendJoins, Charged,
     ];
 }

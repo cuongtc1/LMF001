@@ -76,7 +76,7 @@ public partial class SpineDuelHero : Node2D, IDuelHeroView
         if (state.Attacking)
         {
             var id = state.AttackId;
-            var attack = System.Linq.Enumerable.First(_attacks.Attacks, item => item.Id == id);
+            var attack = System.Linq.Enumerable.First(_attacks.Attacks, item => (item.ViewClip ?? item.Id) == id); // sword techniques borrow a clip
             var tick = Mathf.RoundToInt(state.AttackProgress * attack.TotalTicks);
             _cutting = tick >= attack.StartupTicks - SweepTicks && tick < attack.StartupTicks + attack.ActiveTicks;
         }

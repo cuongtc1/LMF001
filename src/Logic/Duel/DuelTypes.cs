@@ -48,6 +48,12 @@ public enum DuelEventKind
     /// <summary>A new phase begins; the amount is its number.</summary>
     Phase,
 
+    /// <summary>A slash is charged: let go of Z.</summary>
+    Charged,
+
+    /// <summary>A hit in the air threw her up again.</summary>
+    Bounce,
+
     /// <summary>A dish was eaten or a technique learned; the name is its id.</summary>
     BoonTaken,
 
@@ -107,6 +113,24 @@ public static class GuardMistakes
     public const string Behind = "behind";
     public const string Early = "early";
     public const string Late = "late";
+}
+
+/// <summary>New branches of the slash chain, learned at a campfire.</summary>
+public static class SwordTechniques
+{
+    /// <summary>Z out of a dash.</summary>
+    public const string DashCut = "dash_cut";
+
+    /// <summary>Z right after a clean dodge.</summary>
+    public const string AnswerCut = "answer_cut";
+
+    /// <summary>Z in the air; a hit throws her up again.</summary>
+    public const string AirCut = "air_cut";
+
+    /// <summary>The third Z held down: a charged slash.</summary>
+    public const string HeavyCut = "heavy_cut";
+
+    public static readonly IReadOnlyList<string> All = [DashCut, AnswerCut, AirCut, HeavyCut];
 }
 
 public enum DuelState

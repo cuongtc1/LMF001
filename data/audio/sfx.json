@@ -48,6 +48,11 @@
     { "id": "hop", "files": ["kenney/cloth1.ogg"], "volume_db": -4, "pitch_spread": 0.08, "pitch": 1.4 },
     { "id": "pant", "files": ["own/whoosh_light2.ogg"], "volume_db": -4, "pitch": 0.6 },
     { "id": "topple", "files": ["own/thump_heavy1.ogg"], "volume_db": 3, "pitch_spread": 0.05, "pitch": 0.85 },
-    { "id": "bark", "files": ["kenney/bookPlace1.ogg"], "volume_db": 0, "pitch_spread": 0.08, "pitch": 0.8 }
+    { "id": "bark", "files": ["kenney/bookPlace1.ogg"], "volume_db": 0, "pitch_spread": 0.08, "pitch": 0.8 },
+    { "id": "bite", "files": ["kenney/chop.ogg"], "volume_db": -4, "pitch_spread": 0.1, "pitch": 1.25 },
+    { "id": "boon_hit", "files": ["kenney/knifeSlice2.ogg"], "volume_db": -4, "pitch_spread": 0.06, "pitch": 1.25 },
+    { "id": "slow", "files": ["kenney/glass_003.ogg"], "volume_db": -6, "pitch": 0.6 },
+    { "id": "friend_joins", "files": ["kenney/pluck_001.ogg"], "volume_db": -2, "pitch_spread": 0.05, "pitch": 0.7 },
+    { "id": "charged", "files": ["kenney/maximize_003.ogg"], "volume_db": -5, "pitch": 1.3 }
   ]
 }

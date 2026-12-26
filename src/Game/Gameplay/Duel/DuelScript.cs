@@ -7,13 +7,14 @@ using LumiFeast.Game.Common;
 using LumiFeast.Game.Systems.Debug;
 using LumiFeast.Logic.Common;
 using LumiFeast.Logic.Duel;
+using LumiFeast.Logic.Duel.Boons;
 
 namespace LumiFeast.Game.Gameplay.Duel;
 
 /// <summary>
 /// A bot fight on screen (--autoplay=data/debug/duel_*.json), with screenshots at given ticks or on the frame where
 /// something happens ("shot_on": event names, "shot_count": how many of each, "shot_delay": this many ticks later). With "keys" instead of "bot", real key
-/// events go through the input map, which checks the keyboard path too.
+/// events go through the input map, which checks the keyboard path too. "boons" and "friend" are there from the start.
 /// </summary>
 public sealed class DuelScript
 {
@@ -25,6 +26,8 @@ public sealed class DuelScript
     private readonly Dictionary<DuelEventKind, int> _shotsLeft;
     private readonly List<(int Tick, string Name)> _later = [];
     private readonly int _shotDelay;
+    private readonly IReadOnlyList<string> _boons;
+    private readonly string? _friend;
     private int _tick;
 
     /// <returns>Null when a person plays.</returns>
@@ -59,10 +62,12 @@ public sealed class DuelScript
         else
         {
             var kind = root.GetProperty("bot").GetString()!;
-            _bot = DuelBot.Create(kind, Seed, Number(root, "rhythm", DefaultRhythm));
+            _bot = new TechniqueBot(DuelBot.Create(kind, Seed, Number(root, "rhythm", DefaultRhythm)));
             NeedsGuard = DuelBot.NeedsGuard(kind);
         }
 
+        _boons = root.TryGetProperty("boons", out var boons) ? [.. boons.EnumerateArray().Select(item => item.GetString()!)] : [];
+        _friend = root.TryGetProperty("friend", out var friend) ? friend.GetString() : null;
         _shotTicks = root.TryGetProperty("screenshots", out var ticks) ? ticks.EnumerateArray().Select(item => item.GetInt32()).ToHashSet() : [];
         _shotDelay = Number(root, "shot_delay", 0);
         var count = Number(root, "shot_count", 1);
@@ -88,6 +93,16 @@ public sealed class DuelScript
     public bool UsesKeys => _bot is null;
 
     public DuelInput Decide(DuelSim sim) => _bot!.Decide(sim);
+
+    public void Equip(RunBoons boons, DuelSim sim)
+    {
+        foreach (var id in _boons)
+        {
+            boons.Take(id, sim);
+        }
+
+        boons.SetFriend(_friend);
+    }
 
     /// <summary>Presses and releases the scripted keys of this tick: [tick, key name, ticks held].</summary>
     public void PressKeys()

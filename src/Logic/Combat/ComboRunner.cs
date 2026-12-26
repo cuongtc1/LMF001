@@ -77,6 +77,9 @@ public sealed class ComboRunner(AttackSetDef set, int bufferTicks)
     /// <summary>Forgets a remembered press (a dodge or a guard replaces it).</summary>
     public void ClearBuffer() => _buffer = 0;
 
+    /// <summary>Another air attack before the next landing.</summary>
+    public void RefillAir() => _airStringSpent = false;
+
     /// <summary>A skill replaces whatever attack is playing.</summary>
     public void StartSkill(string attackId)
     {
@@ -90,6 +93,9 @@ public sealed class ComboRunner(AttackSetDef set, int bufferTicks)
         Tick = 0;
     }
 
+    /// <summary>The sword stays where it is: the current attack does not go on (a slash being charged).</summary>
+    public bool IsHeld { get; set; }
+
     /// <summary>One air attack per jump; the next one waits for the ground.</summary>
     public void Advance(ComboEntry entry = ComboEntry.Ground)
     {
@@ -100,7 +106,7 @@ public sealed class ComboRunner(AttackSetDef set, int bufferTicks)
             _airStringSpent = false;
         }
 
-        if (Current is { } attack)
+        if (Current is { } attack && !IsHeld)
         {
             _tickRemainder += AttackSpeed;
             Tick += (int)_tickRemainder;

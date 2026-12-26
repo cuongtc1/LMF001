@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c8qe8gwkve0t1"
-path="res://.godot/imported/mushroom.png-72ab648ae546d780ab032444f45520d4.ctex"
+uid="uid://dny4jdhel85bo"
+path="res://.godot/imported/heavy_cut.png-ca453f1190e5e0bd597a892e8702425a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/icons/food/mushroom.png"
-dest_files=["res://.godot/imported/mushroom.png-72ab648ae546d780ab032444f45520d4.ctex"]
+source_file="res://assets/ui/icons/techniques/heavy_cut.png"
+dest_files=["res://.godot/imported/heavy_cut.png-ca453f1190e5e0bd597a892e8702425a.ctex"]
 
 [params]
 

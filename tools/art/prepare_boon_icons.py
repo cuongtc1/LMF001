@@ -1,13 +1,19 @@
-"""Draws the small food pictures of the food run: the bowl is cut from an amulet icon, the ingredients are simple shapes.
+"""Makes the pictures of the dishes and sword techniques from pictures of the old run: bowl, rice, pie, berry and cream are
+cut out of its icons, mushrooms and peppers are simple shapes. To swap one for a real drawing, put a file with the same
+name into the target folder and drop its line here.
 
-Run from the project root: python tools/art/prepare_food_icons.py
+Run from the project root: python tools/art/prepare_boon_icons.py
 """
+import math
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw
 
 SOURCE = Path("assets/ui/icons/amulets/second_helping.png")
 TARGET = Path("assets/ui/icons/food")
+AMULETS = Path("assets/ui/icons/amulets")
+SKILLS = Path("assets/ui/icons/skills")
+TECHNIQUES = Path("assets/ui/icons/techniques")
 SIZE = 160
 SCALE = 8  # everything is drawn this much larger and then scaled down, for soft edges
 CROP = (30, 40, 162, 175)
@@ -87,8 +93,59 @@ def pepper(big, x, y, size, angle=0, line=14):
     big.alpha_composite(part, (int(x - size), int(y - size)))
 
 
-def save(big, name, box=None):
-    big = big.crop(box or big.getbbox())
+def cut(source, shapes, scale):
+    """Circles (x, y, radius) and polygons of an icon, measured on its 192 pixels."""
+    icon = Image.open(source).convert("RGBA")
+    big = icon.resize((icon.width * scale, icon.height * scale), Image.LANCZOS)
+    mask = Image.new("L", big.size, 0)
+    draw = ImageDraw.Draw(mask)
+    for shape in shapes:
+        if isinstance(shape[0], tuple):
+            draw.polygon([(x * scale, y * scale) for x, y in shape], fill=255)
+        else:
+            x, y, radius = (value * scale for value in shape)
+            draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=255)
+    big.putalpha(ImageChops.multiply(big.getchannel("A"), mask))
+    return big.crop(big.getbbox())
+
+
+def pie():
+    """The paper around it is cream, the outline of the pie is dark: fill from the edge up to the outline."""
+    scale = 5
+    icon = Image.open(AMULETS / "thick_crust.png").convert("RGBA").crop((36, 62, 158, 166))
+    big = icon.resize((icon.width * scale, icon.height * scale), Image.LANCZOS)
+    paper = big.convert("RGB")
+    for start in ((2, 2), (big.width - 3, 2), (2, big.height - 3), (big.width - 3, big.height - 3), (big.width // 2, 2)):
+        ImageDraw.floodfill(paper, start, (255, 0, 255), thresh=150)
+    gone = Image.new("RGB", big.size, (255, 0, 255))
+    keep = ImageChops.difference(paper, gone).convert("L").point(lambda value: 255 if value > 4 else 0)
+    ImageDraw.floodfill(keep, (big.width // 2, big.height // 2), 128)  # only the pie itself, not the sparks around it
+    big.putalpha(keep.point(lambda value: 255 if value == 128 else 0))
+    return big
+
+
+def into_bowl(dish, part, x, bottom):
+    """Puts a part into the soup and draws the front rim over it again."""
+    front = dish.copy()
+    dish.alpha_composite(part, (int(x - part.width / 2), int(bottom - part.height)))
+    lower = Image.new("L", dish.size, 0)
+    ImageDraw.Draw(lower).polygon([(100, 650), (200, 705), (330, 735), (525, 748), (720, 735), (860, 705), (950, 650), (950, 1060), (100, 1060)], fill=255)
+    dish.paste(front, mask=ImageChops.multiply(lower, front.getchannel("A")))
+
+
+def leaf(draw, x, y, length, angle):
+    """A mint leaf: two arcs that meet in a point."""
+    rad = math.radians(angle)
+    side = [(share, math.sin(share * math.pi) * 0.34) for share in (step / 16 for step in range(17))]
+    turn = lambda along, across: (x + length * (along * math.cos(rad) - across * math.sin(rad)), y + length * (along * math.sin(rad) + across * math.cos(rad)))
+    outline = [turn(a, b) for a, b in side] + [turn(a, -b) for a, b in reversed(side)]
+    draw.polygon(outline, fill=(108, 204, 92, 255))
+    draw.line(outline + outline[:1], fill=(30, 92, 58, 255), width=14, joint="curve")
+    draw.line([turn(0.1, 0), turn(0.85, 0)], fill=(190, 240, 150, 255), width=9)
+
+
+def save(big, name):
+    big = big.crop(big.getbbox())
     side = max(big.size)
     square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
     square.alpha_composite(big, ((side - big.width) // 2, side - big.height))
@@ -97,15 +154,6 @@ def save(big, name, box=None):
 
 def main():
     TARGET.mkdir(parents=True, exist_ok=True)
-    one = Image.new("RGBA", (1000, 1000), (0, 0, 0, 0))
-    mushroom(ImageDraw.Draw(one), 500, 500, 760, 30)
-    save(one, "mushroom")
-    one = Image.new("RGBA", (1000, 1000), (0, 0, 0, 0))
-    pepper(one, 500, 500, 500, 15, 24)
-    save(one, "pepper")
-
-    save(plain_bowl((255, 232, 170, 255), (226, 160, 74, 255)), "bowl")
-
     dish = plain_bowl((255, 232, 170, 255), (226, 160, 74, 255))
     draw = ImageDraw.Draw(dish)
     for x, y, size in ((345, 500, 270), (700, 505, 260), (525, 470, 350)):
@@ -121,6 +169,32 @@ def main():
     mushroom(ImageDraw.Draw(dish), 385, 500, 320, 16)
     pepper(dish, 660, 460, 300, 160, 15)
     save(dish, "spicy_stew")
+
+    save(bowl(), "honey_rice")
+    save(pie(), "crusty_pie")
+
+    dish = plain_bowl((255, 236, 200, 255), (232, 178, 110, 255))
+    into_bowl(dish, cut(SKILLS / "dough_roll.png", [(107.5, 110, 58)], 5), 525, 800)
+    save(dish, "cream_puff")
+
+    dish = plain_bowl((122, 66, 178, 255), (84, 40, 132, 255))
+    berry = cut(SKILLS / "berry_bomb.png", [(134.5, 78.5, 32.5), [(77, 61), (95, 44), (113, 45), (116, 30), (136, 43), (136, 55), (108, 72), (90, 68)]], 5)
+    for x, bottom in ((330, 700), (720, 700), (525, 760)):
+        into_bowl(dish, berry, x, bottom)
+    save(dish, "berry_jam")
+
+    dish = plain_bowl((150, 226, 176, 255), (88, 176, 128, 255))
+    draw = ImageDraw.Draw(dish)
+    for angle in (-150, -90, -30):
+        leaf(draw, 525, 660, 330 if angle == -90 else 290, angle)
+    save(dish, "mint_tea")
+
+    TECHNIQUES.mkdir(parents=True, exist_ok=True)
+    skewer = Image.open(SKILLS / "skewer.png").convert("RGBA")
+    skewer.save(TECHNIQUES / "dash_cut.png")
+    skewer.rotate(-90).save(TECHNIQUES / "air_cut.png")
+    Image.open(SKILLS / "jam_spread.png").convert("RGBA").save(TECHNIQUES / "answer_cut.png")
+    Image.open(SKILLS / "tenderizer.png").convert("RGBA").save(TECHNIQUES / "heavy_cut.png")
 
 
 if __name__ == "__main__":

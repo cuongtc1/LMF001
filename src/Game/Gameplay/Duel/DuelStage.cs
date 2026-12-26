@@ -1,11 +1,13 @@
 using System.Linq;
 using Godot;
 using LumiFeast.Game.Common;
+using LumiFeast.Game.Gameplay.Duel.Boons;
 using LumiFeast.Game.Gameplay.World;
 using LumiFeast.Game.UI;
 using LumiFeast.Logic.Common;
 using LumiFeast.Logic.Data;
 using LumiFeast.Logic.Duel;
+using LumiFeast.Logic.Duel.Boons;
 
 namespace LumiFeast.Game.Gameplay.Duel;
 
@@ -33,6 +35,8 @@ public partial class DuelStage : Node2D
     private readonly DuelHud _hud = new();
     private DuelSim _sim = null!;
     private DuelScript? _script;
+    private RunBoons _boons = null!;
+    private BoonsView _boonsView = null!;
     private int _shownWave = -1;
     private DuelState _shownState;
     private int _resultTicks;
@@ -50,7 +54,8 @@ public partial class DuelStage : Node2D
         var data = GameServices.Data!;
         _script = DuelScript.FromArguments();
         var duel = _script is { Spawns.Count: > 0 } ? data.Duel with { Arena = data.Duel.Arena with { Waves = [new DuelWaveDef("test", _script.Spawns)] } } : data.Duel;
-        _sim = new DuelSim(duel, data.AttackSet(data.Duel.Hero.AttackSet), _script?.Seed ?? GameServices.FreshSeed(), _script?.Wave ?? 0);
+        var seed = _script?.Seed ?? GameServices.FreshSeed();
+        _sim = new DuelSim(duel, data.AttackSet(data.Duel.Hero.AttackSet), seed, _script?.Wave ?? 0);
         if (_script is { NeedsGuard: true })
         {
             _sim.GuardAllowed = true;
@@ -69,6 +74,10 @@ public partial class DuelStage : Node2D
         AddChild(_hud);
         _hud.Setup();
         _hud.ShowMode(_sim.GuardAllowed);
+        _boons = new RunBoons(data.Boons, seed);
+        _boonsView = new BoonsView(_boons, _fight.Feel, _fight.Puffs, Arena.GroundY);
+        AddChild(_boonsView);
+        _script?.Equip(_boons, _sim);
         MoveCamera();
         _camera.ResetSmoothing();
     }
@@ -78,8 +87,10 @@ public partial class DuelStage : Node2D
         var device = _script is not { UsesKeys: false };
         var restarted = device && ReadMenuKeys();
         _sim.Step(restarted ? default : device ? PlayerButtons.Read() : _script!.Decide(_sim));
+        _boons.Step(_sim);
         _script?.PressKeys();
         _fight.Step();
+        _boonsView.Step(_sim);
         ShowState();
         MoveCamera();
         RunScript();

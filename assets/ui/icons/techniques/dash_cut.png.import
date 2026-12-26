@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cm4fey73lrjan"
-path="res://.godot/imported/bowl.png-609a9e982967a6172e7e1a8fce9bfab4.ctex"
+uid="uid://cbx5usxnnmvxn"
+path="res://.godot/imported/dash_cut.png-cae5117e1927670c68d788f0ab212aee.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/icons/food/bowl.png"
-dest_files=["res://.godot/imported/bowl.png-609a9e982967a6172e7e1a8fce9bfab4.ctex"]
+source_file="res://assets/ui/icons/techniques/dash_cut.png"
+dest_files=["res://.godot/imported/dash_cut.png-cae5117e1927670c68d788f0ab212aee.ctex"]
 
 [params]
 

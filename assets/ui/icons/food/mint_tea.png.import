@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bwug8gbdrh1nd"
-path="res://.godot/imported/pepper.png-f99db8e1b5fe49e6fb4f2cf14f5e2407.ctex"
+uid="uid://bx7nuelxuis6r"
+path="res://.godot/imported/mint_tea.png-8439adb424221dda9cb9ad22b5840088.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/icons/food/pepper.png"
-dest_files=["res://.godot/imported/pepper.png-f99db8e1b5fe49e6fb4f2cf14f5e2407.ctex"]
+source_file="res://assets/ui/icons/food/mint_tea.png"
+dest_files=["res://.godot/imported/mint_tea.png-8439adb424221dda9cb9ad22b5840088.ctex"]
 
 [params]
 

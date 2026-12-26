@@ -22,6 +22,7 @@ public sealed class DuelSim
     private AttackTurns _turns;
     private DuelInput _kept;
     private int _waveDelay;
+    private int _slow;
     private int _nextId;
     private bool _playsWaves;
 
@@ -66,6 +67,9 @@ public sealed class DuelSim
 
     /// <summary>Freeze ticks left: everybody holds still after a hit, but button presses are remembered.</summary>
     public int Hitstop { get; private set; }
+
+    /// <summary>Monsters and their waves move at half speed; Lumi does not.</summary>
+    public bool IsSlow => _slow > 0;
 
     /// <summary>Ticks of the current wave, freezes included.</summary>
     public int Tick { get; private set; }
@@ -127,6 +131,7 @@ public sealed class DuelSim
         _events.Clear();
         _kept = default;
         Hitstop = 0;
+        _slow = 0;
         Tick = 0;
     }
 
@@ -155,17 +160,22 @@ public sealed class DuelSim
         }
 
         Hero.Step(merged, _monsters);
-        foreach (var monster in _monsters)
+        _slow = Math.Max(0, _slow - 1);
+        var monstersMove = _slow % 2 == 0;
+        if (monstersMove)
         {
-            monster.Step(Hero, _turns, (move, ticks) => MayHitIn(monster, move, ticks), WaitAt(monster), Space.Width);
-            if (KeepInside(monster))
+            foreach (var monster in _monsters)
             {
-                monster.MeetWall();
+                monster.Step(Hero, _turns, (move, ticks) => MayHitIn(monster, move, ticks), WaitAt(monster), Space.Width);
+                if (KeepInside(monster))
+                {
+                    monster.MeetWall();
+                }
             }
-        }
 
-        StartDuets();
-        Crash();
+            StartDuets();
+            Crash();
+        }
 
         FreeHeroFromWall();
         SpreadMonsters();
@@ -176,8 +186,11 @@ public sealed class DuelSim
             Hitstop = Math.Max(Hitstop, monster.StepBlade(Hero, _def.Hero));
         }
 
-        Hitstop = Math.Max(Hitstop, StepFloorWaves());
-        Hitstop = Math.Max(Hitstop, StepShots());
+        if (monstersMove)
+        {
+            Hitstop = Math.Max(Hitstop, Math.Max(StepFloorWaves(), StepShots()));
+        }
+
         StepResult();
     }
 
@@ -269,6 +282,9 @@ public sealed class DuelSim
 
     /// <summary>A hit that did not come from the hero's sword holds the picture too.</summary>
     public void Freeze(int ticks) => Hitstop = Math.Max(Hitstop, ticks);
+
+    /// <summary>For so many ticks every monster lives only every second one of them.</summary>
+    public void SlowMonsters(int ticks) => _slow = Math.Max(_slow, ticks);
 
     private DuelInput Keep(in DuelInput input) => input with
     {
