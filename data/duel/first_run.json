@@ -2,11 +2,12 @@
   "start_x": 420,
   "wake_distance": 480,
   "wave_delay_ticks": 24,
+  "clear_heal": 15,
   "spawn_gap": 380,
   "reach_distance": 70,
   "end_ticks": 130,
   "cheer_distance": 110,
-  "camp": {"reach": 240, "seat": 105, "heal": 35, "read_ticks": 24, "stand_ticks": 26, "lines": 8},
+  "camp": {"reach": 240, "seat": 105, "heal": 50, "read_ticks": 24, "stand_ticks": 26, "lines": 8},
   "arts": {
     "day": {
       "sky": "assets/backgrounds/chapter_01/castle_garden/sky_day.png",
@@ -59,13 +60,18 @@
       "ledges": [{"x": 1250, "y": -205, "width": 440}, {"x": 2100, "y": -205, "width": 440}],
       "waves": [
         {"spawns": [{"monster": "beetle", "x": 800}]},
-        {"spawns": [{"monster": "seedling", "x": 700}, {"monster": "mushroom", "x": -560}]}
+        {"spawns": [{"monster": "seedling", "x": 700}]},
+        {"spawns": [{"monster": "mushroom", "x": 600}]}
       ]
     },
     {
       "id": "fork", "kind": "fork", "map_x": 3, "map_y": 0, "width": 2100, "look": "late",
+      "signs": [{"x": 420, "text": "run.sign.guard", "color": "7db8ff"}],
       "exits": [{"to": "bend", "side": -1}, {"to": "nest", "side": 1, "y": -410}, {"to": "den", "side": 1}],
-      "ledges": [{"x": 1180, "y": -205, "width": 440}, {"x": 1840, "y": -410, "width": 640}]
+      "ledges": [{"x": 1180, "y": -205, "width": 440}, {"x": 1840, "y": -410, "width": 640}],
+      "waves": [
+        {"spawns": [{"monster": "spore_puff", "x": 520}]}
+      ]
     },
     {
       "id": "nest", "kind": "treasure", "map_x": 4, "map_y": -1, "width": 1920, "look": "late", "rival": "den",
@@ -74,10 +80,10 @@
       "chest": {"x": 1000, "y": -205}
     },
     {
-      "id": "den", "kind": "elite", "map_x": 4, "map_y": 0, "width": 2700, "look": "late", "rival": "nest", "friend": "treant",
+      "id": "den", "kind": "elite", "map_x": 4, "map_y": 0, "width": 2700, "look": "late", "rival": "nest", "friend": "beetle",
       "exits": [{"to": "fork", "side": -1}, {"to": "camp_1", "side": 1}],
       "waves": [
-        {"spawns": [{"monster": "treant", "x": 700}]}
+        {"spawns": [{"monster": "elite_beetle", "x": 750}]}
       ]
     },
     {
@@ -89,8 +95,7 @@
       "exits": [{"to": "camp_1", "side": -1}, {"to": "ruins", "side": 1}],
       "ledges": [{"x": 1650, "y": -205, "width": 640}],
       "waves": [
-        {"spawns": [{"monster": "beetle", "x": 750}, {"monster": "beetle", "x": -700}]},
-        {"spawns": [{"monster": "elite_beetle", "x": 800}]}
+        {"spawns": [{"monster": "beetle", "x": 750}, {"monster": "beetle", "x": -700}]}
       ]
     },
     {
@@ -98,8 +103,8 @@
       "exits": [{"to": "crossing", "side": -1}, {"to": "camp_2", "side": 1}, {"to": "loft", "side": 1, "y": -410, "hidden": true}],
       "ledges": [{"x": 1300, "y": -205, "width": 640}, {"x": 2350, "y": -205, "width": 440}, {"x": 3000, "y": -410, "width": 640}],
       "waves": [
-        {"spawns": [{"monster": "mushroom", "x": 600}, {"monster": "beetle", "x": 900}]},
-        {"spawns": [{"monster": "treant", "x": 620}]}
+        {"spawns": [{"monster": "treant", "x": 620}]},
+        {"spawns": [{"monster": "beetle", "x": 600}, {"monster": "seedling", "x": -700}]}
       ]
     },
     {
@@ -108,8 +113,7 @@
       "chest": {"x": 1200}
     },
     {
-      "id": "camp_2", "kind": "camp", "map_x": 8, "map_y": 0, "width": 2300, "look": "night", "camp_x": 960,
-      "signs": [{"x": 1560, "text": "run.sign.guard", "color": "7db8ff"}],
+      "id": "camp_2", "kind": "camp", "map_x": 8, "map_y": 0, "width": 1920, "look": "night", "camp_x": 960,
       "exits": [{"to": "ruins", "side": -1}, {"to": "hollow", "side": 1}]
     },
     {

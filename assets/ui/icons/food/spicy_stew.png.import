@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bot5r2mc2j313"
-path="res://.godot/imported/attack.png-ded67d665634cffe8ba728597fa01401.ctex"
+uid="uid://ctgc4dkts4khb"
+path="res://.godot/imported/spicy_stew.png-0789f0f87606a3511336958f6aff9d27.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/monsters/combat_test/treant/attack.png"
-dest_files=["res://.godot/imported/attack.png-ded67d665634cffe8ba728597fa01401.ctex"]
+source_file="res://assets/ui/icons/food/spicy_stew.png"
+dest_files=["res://.godot/imported/spicy_stew.png-0789f0f87606a3511336958f6aff9d27.ctex"]
 
 [params]
 

@@ -42,14 +42,13 @@ public sealed class FirstRunMonsterTests(ITestOutputHelper output)
         }
     }
 
-    /// <summary>Not never: a mashed slash cuts seeds too. But little health is left then, and in the run it is carried over.</summary>
     [Fact]
     public void Only_Z_is_no_plan_against_a_group_with_a_strong_monster()
     {
         foreach (var group in Groups.Where(group => group.Length > 1 && (group.Contains("beetle") || group.Contains("treant"))))
         {
             var score = Play("mash_z", group);
-            Assert.True(score.Won <= 0.7f && score.Health <= 25, $"{string.Join('+', group)}: {score}");
+            Assert.True(score.Won <= 0.5f, $"{string.Join('+', group)}: {score}");
         }
     }
 
@@ -186,8 +185,6 @@ public sealed class FirstRunMonsterTests(ITestOutputHelper output)
             _health += sim.Hero.Health.Current;
             _idle += idle / (float)sim.Tick;
         }
-
-        public int Health => _health / Fights;
 
         private string Each(DuelEventKind kind) => $"{_events.GetValueOrDefault(kind) / (float)Fights:0.0}";
 

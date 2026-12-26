@@ -266,6 +266,8 @@ public sealed class FirstRun
             return;
         }
 
+        Heal(_def.ClearHeal);
+
         if (Room.Friend is { } friend)
         {
             Friend = friend;
@@ -334,8 +336,18 @@ public sealed class FirstRun
         _lines.RemoveAt(0);
         _lines.Add(line);
         Campfire = new RunCampfire(_def.Camp, Boons.CampfireChoices(), line, moveX);
-        Sim.Hero.Health.Heal(_def.Camp.Heal);
-        Sim.Report(new DuelEvent(DuelEventKind.HeroHealed, Sim.Hero.X, Sim.Hero.Y, _def.Camp.Heal));
+        Heal(_def.Camp.Heal);
         _events.Add(new RunEvent(RunEventKind.SatDown));
+    }
+
+    private void Heal(int amount)
+    {
+        var health = Sim.Hero.Health;
+        var gained = Math.Min(amount, health.Max - health.Current);
+        if (gained > 0)
+        {
+            health.Heal(gained);
+            Sim.Report(new DuelEvent(DuelEventKind.HeroHealed, Sim.Hero.X, Sim.Hero.Y, gained));
+        }
     }
 }

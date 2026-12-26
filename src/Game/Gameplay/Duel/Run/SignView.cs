@@ -22,14 +22,20 @@ public partial class SignView : Node2D
     private static readonly Color Bright = new("fff4dc");
 
     private readonly Control _content;
-    private readonly Vector2 _board;
+    private readonly float _side;
+    private Vector2 _board;
 
     private SignView(Control content, float side)
     {
-        _content = content;
-        _board = content.GetCombinedMinimumSize() + new Vector2(side * 2, Edge * 2);
+        (_content, _side) = (content, side);
         AddChild(content);
-        content.Position = new Vector2(side - (_board.X / 2), Edge - Rise);
+    }
+
+    /// <summary>Only now the words know their font and with it their size.</summary>
+    public override void _Ready()
+    {
+        _board = _content.GetCombinedMinimumSize() + new Vector2(_side * 2, Edge * 2);
+        _content.Position = new Vector2(_side - (_board.X / 2), Edge - Rise);
     }
 
     public static SignView Words(RunSignDef sign)

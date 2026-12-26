@@ -89,6 +89,9 @@ public enum DuelEventKind
     /// <summary>A charge ended in a wall or in another monster; it lies on its back.</summary>
     Toppled,
 
+    /// <summary>Two fists came down on the floor.</summary>
+    Slammed,
+
     /// <summary>A slash from the front hit bark.</summary>
     FrontHit,
 

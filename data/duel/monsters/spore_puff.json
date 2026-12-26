@@ -1,0 +1,71 @@
+{
+  "id": "spore_puff",
+  "max_hp": 150,
+  "attack": 8,
+  "body": {
+    "width": 104,
+    "height": 104
+  },
+  "walk_speed": 120,
+  "keep_away": 300,
+  "appear_ticks": 30,
+  "cooldown_min_ticks": 0,
+  "cooldown_max_ticks": 8,
+  "flinch_pixels": 5,
+  "posture": {
+    "max": 100,
+    "parry_gain": 50,
+    "decay_delay_ticks": 180,
+    "decay_per_second": 14,
+    "break_ticks": 180,
+    "break_damage_scale": 1.5,
+    "armor_ticks": 90,
+    "shove_ticks": 18,
+    "shove_range": 260,
+    "shove_speed": 1100,
+    "recoil_ticks": 40,
+    "dodge_gain": 35,
+    "follow_up_recovery_ticks": 10
+  },
+  "moves": [
+    {
+      "id": "spore_rain",
+      "red": false,
+      "min_range": 0,
+      "max_range": 2400,
+      "weight": 2,
+      "windup_ticks": 110,
+      "cue_ticks": 18,
+      "active_ticks": 170,
+      "recovery_ticks": 90,
+      "rush_speed": 0,
+      "stops_on_hit": false,
+      "damage_multiplier": 1.0,
+      "hitbox": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "hitstop_ticks": 0,
+      "lean": 0,
+      "swell": 0.12,
+      "windup_image": "swell.png",
+      "active_image": "burst.png",
+      "follows_up": false,
+      "rest_ticks": 420,
+      "rain": {
+        "every_ticks": 34,
+        "damage": 2,
+        "closed_scale": 0.2
+      }
+    }
+  ],
+  "view": {
+    "folder": "assets/monsters/combat_test/mushroom",
+    "height": 195,
+    "idle": "idle.png",
+    "broken": "broken.png",
+    "healed": "healed.png"
+  }
+}

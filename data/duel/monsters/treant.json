@@ -51,8 +51,9 @@
       "lean": 0.2,
       "swell": 0,
       "windup_image": "windup.png",
-      "active_image": "attack.png",
-      "follows_up": false
+      "active_image": "windup.png",
+      "follows_up": false,
+      "slam": true
     },
     {
       "id": "slow_slam",
@@ -77,8 +78,9 @@
       "lean": 0.3,
       "swell": 0.08,
       "windup_image": "windup.png",
-      "active_image": "attack.png",
-      "follows_up": false
+      "active_image": "windup.png",
+      "follows_up": false,
+      "slam": true
     }
   ],
   "view": {
@@ -87,7 +89,7 @@
     "idle": "guard.png",
     "broken": "broken.png",
     "healed": "healed.png",
-    "spent": "attack.png"
+    "spent": "idle.png"
   },
   "bark": {
     "front_scale": 0.1,

@@ -22,6 +22,7 @@ public enum RunRoomKind
 /// <param name="StartX">Where Lumi stands in the first room, which is the first of the list.</param>
 /// <param name="WakeDistance">So far inside a room the gates close and the monsters rise.</param>
 /// <param name="WaveDelayTicks">The next monsters come this soon after the last ones.</param>
+/// <param name="ClearHeal">Health for a room full of healed monsters: a bad room does not decide the next one.</param>
 /// <param name="SpawnGap">No monster rises nearer to Lumi than this.</param>
 /// <param name="ReachDistance">A chest opens when she is this near.</param>
 /// <param name="EndTicks">Time to watch the end before the result shows.</param>
@@ -30,6 +31,7 @@ public sealed record FirstRunDef(
     float StartX,
     float WakeDistance,
     int WaveDelayTicks,
+    int ClearHeal,
     float SpawnGap,
     float ReachDistance,
     int EndTicks,

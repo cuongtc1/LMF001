@@ -11,10 +11,9 @@
     { "id": "berry_tart", "trigger": "hurt", "damage": 45, "posture": 50, "delay_ticks": 10, "range": 340 }
   ],
   "techniques": ["dash_cut", "answer_cut", "air_cut", "heavy_cut"],
-  "friend_rules": { "windup_ticks": 8, "walk_speed": 440, "return_speed": 700, "spacing": 150, "hitstop_ticks": 4, "rest_ticks": 300, "never_stops": ["big_mushroom", "elite_beetle", "treant"] },
+  "friend_rules": { "windup_ticks": 8, "walk_speed": 440, "return_speed": 700, "spacing": 150, "hitstop_ticks": 4, "rest_ticks": 300, "never_stops": ["big_mushroom", "elite_beetle"] },
   "friends": {
     "mushroom": { "move": "headbutt", "damage": 10, "posture": 20, "boss_posture": 12, "push": 160, "overrun": 0 },
-    "beetle": { "move": "charge", "damage": 10, "posture": 20, "boss_posture": 12, "push": 130, "overrun": 320 },
-    "treant": { "move": "slam", "damage": 12, "posture": 26, "boss_posture": 14, "push": 200, "overrun": 0 }
+    "beetle": { "move": "charge", "damage": 10, "posture": 20, "boss_posture": 12, "push": 130, "overrun": 320 }
   }
 }

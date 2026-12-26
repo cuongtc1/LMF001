@@ -14,7 +14,7 @@ namespace LumiFeast.Game.Gameplay.Duel.Run;
 /// </summary>
 public partial class RoomView : Node2D
 {
-    private const float FloorScale = 0.95f;
+    private const float FloorScale = 1.04f;
 
     /// <summary>Pixels of grass above the line the feet stand on.</summary>
     private const float Grass = 12;

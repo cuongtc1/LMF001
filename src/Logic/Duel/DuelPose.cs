@@ -13,6 +13,7 @@ public sealed class DuelPose(MonsterPoseDef def, int phaseTicks)
     private const float CueSquash = 0.2f;
     private const float BurstSize = 1.15f;
     private const float LandSquash = 0.24f;
+    private const float SlamSquash = 0.32f;
     private const int LandTicks = 16;
     private const float EmptySquash = 0.18f;
     private const float EmptyFlutter = 7;
@@ -56,6 +57,11 @@ public sealed class DuelPose(MonsterPoseDef def, int phaseTicks)
         {
             _sinceLanding = monster is { State: DuelMonsterState.Attack, StateTicks: 0 } ? 0 : _sinceLanding + 1;
             return Squash(pose, LandSquash * Math.Max(0, 1 - (_sinceLanding / (float)LandTicks)));
+        }
+
+        if (monster is { State: DuelMonsterState.Recover, Move.Slam: true })
+        {
+            return Squash(pose, SlamSquash * Math.Max(0, 1 - (monster.StateTicks / (float)LandTicks)));
         }
 
         if (monster.State == DuelMonsterState.Hop)

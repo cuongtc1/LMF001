@@ -13,11 +13,13 @@ public partial class ShotView : Node2D
     private const float BubbleRoom = 1.45f;
     private const float BubbleLine = 5;
     private const float Wobble = 0.07f;
-    private const float Spin = 0.12f;
-    private const float BackSpin = 0.7f;
+    private const float SeedHeight = 0.7f;
     private const int StreakSteps = 7;
     private const float StreakGap = 26;
     private const int TrailTicks = 4;
+
+    /// <summary>The middle of the seed in its picture, which flies to the left and has a trail behind.</summary>
+    private static readonly Vector2 SeedMiddle = new(50, 36);
 
     private static readonly Color Fill = new(0.98f, 0.89f, 1f, 0.42f);
     private static readonly Color Line = new("a3123a");
@@ -76,8 +78,10 @@ public partial class ShotView : Node2D
                 DrawCircle(new Vector2(-0.6f, -0.75f) * half, half * 0.2f, Colors.White);
             }
 
-            DrawSetTransform(at, _tick * (shot.IsBack ? BackSpin : Spin) * shot.Direction, Vector2.One);
-            DrawTextureRect(GameServices.Texture($"{shot.Monster.View.Folder}/{shot.Def.Image}"), new Rect2(-half, -half, shot.Def.Size, shot.Def.Size), false);
+            var picture = GameServices.Texture($"{shot.Monster.View.Folder}/{shot.Def.Image}");
+            var scale = shot.Def.Size * SeedHeight / picture.GetHeight();
+            DrawSetTransform(at, 0, new Vector2(-shot.Direction * scale, scale));
+            DrawTexture(picture, -SeedMiddle);
             DrawSetTransform(Vector2.Zero, 0, Vector2.One);
         }
     }

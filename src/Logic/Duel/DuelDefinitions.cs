@@ -217,7 +217,8 @@ public sealed record DuelMoveDef(
     DuelShotDef? Shot = null,
     int RestTicks = 0,
     bool Duet = false,
-    int ToppleTicks = 0)
+    int ToppleTicks = 0,
+    bool Slam = false)
 {
     /// <summary>The yellow flash means "dash through me", so only a body that comes flying flashes.</summary>
     public bool Flashes => Stomp is null && Rain is null && Shot is null;
