@@ -111,7 +111,7 @@ public partial class DuelMonsterView : Node2D
     /// <summary>The shadow stays on the floor while the monster is in the air: that is where it lands.</summary>
     public override void _Draw()
     {
-        if (_body.Position.Y < 0 && _monster.Move is { Stomp: not null })
+        if (_monster.HopHeight > 0 || (_body.Position.Y < 0 && _monster.Move is { Stomp: not null }))
         {
             DrawSetTransform(Vector2.Zero, 0, new Vector2(1, ShadowHeight));
             DrawCircle(Vector2.Zero, _monster.HalfWidth * 1.2f, ShadowColor);
@@ -204,7 +204,7 @@ public partial class DuelMonsterView : Node2D
         DuelMonsterState.Windup => _monster.Move!.WindupImage,
         DuelMonsterState.Attack => _monster.Move!.ActiveImage,
         DuelMonsterState.Recover when _monster.Move is { Red: true } or { Rain: not null } => _monster.Def.View.Broken, // out of breath
-        DuelMonsterState.Broken or DuelMonsterState.Recoil => _monster.Def.View.Broken,
+        DuelMonsterState.Broken or DuelMonsterState.Recoil or DuelMonsterState.Tired or DuelMonsterState.Toppled => _monster.Def.View.Broken,
         _ => _monster.Def.View.Idle,
     };
 

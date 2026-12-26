@@ -202,6 +202,9 @@ public sealed class DuelHero
         return hitstop;
     }
 
+    /// <summary>The sword touches this place now.</summary>
+    public bool IsCutting(in DuelBox box) => BladeLive && DuelBox.Attack(X, Y, Facing, Attack!.Hitbox).Overlaps(box);
+
     /// <summary>A monster's hit arrives.</summary>
     public GuardResult TakeHit(int damage, bool red, int direction, out bool landed)
     {

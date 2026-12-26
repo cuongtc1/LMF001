@@ -17,6 +17,7 @@ public sealed class DuelSim
     private readonly List<DuelMonster> _monsters = [];
     private readonly List<DuelEvent> _events = [];
     private readonly List<DuelFloorWave> _floorWaves = [];
+    private readonly List<DuelShot> _shots = [];
     private AttackTurns _turns;
     private DuelInput _kept;
     private int _waveDelay;
@@ -41,6 +42,9 @@ public sealed class DuelSim
 
     /// <summary>The waves on the floor, also those that start a moment later.</summary>
     public IReadOnlyList<DuelFloorWave> FloorWaves => _floorWaves;
+
+    /// <summary>Seeds in the air.</summary>
+    public IReadOnlyList<DuelShot> Shots => _shots;
 
     /// <summary>What happened in the last step.</summary>
     public IReadOnlyList<DuelEvent> Events => _events;
@@ -75,6 +79,7 @@ public sealed class DuelSim
         _turns = new AttackTurns(_def.Arena.MaxAttackers);
         _monsters.Clear();
         _floorWaves.Clear();
+        _shots.Clear();
         _events.Clear();
         _kept = default;
         IsHeld = false;
@@ -116,12 +121,19 @@ public sealed class DuelSim
         Hero.Step(merged, _monsters);
         foreach (var monster in _monsters)
         {
-            monster.Step(Hero, _turns, (move, ticks) => MayHitIn(monster, move, ticks), WaitAt(monster));
-            monster.X = Math.Clamp(monster.X, monster.HalfWidth, _def.Arena.Width - monster.HalfWidth);
+            monster.Step(Hero, _turns, (move, ticks) => MayHitIn(monster, move, ticks), WaitAt(monster), _def.Arena.Width);
+            if (KeepInside(monster))
+            {
+                monster.MeetWall();
+            }
         }
+
+        StartDuets();
+        Crash();
 
         FreeHeroFromWall();
         SpreadMonsters();
+        _monsters.ForEach(monster => KeepInside(monster));
         Hitstop = Hero.StepBlade(_monsters);
         foreach (var monster in _monsters)
         {
@@ -129,6 +141,7 @@ public sealed class DuelSim
         }
 
         Hitstop = Math.Max(Hitstop, StepFloorWaves());
+        Hitstop = Math.Max(Hitstop, StepShots());
         StepResult();
     }
 
@@ -154,6 +167,67 @@ public sealed class DuelSim
         return freeze;
     }
 
+    /// <returns>Freeze ticks when a seed hit something or was cut.</returns>
+    private int StepShots()
+    {
+        foreach (var monster in _monsters.Where(monster => monster is { State: DuelMonsterState.Attack, Move.Shot: not null }))
+        {
+            var shot = monster.Move!.Shot!;
+            if (monster.StateTicks % shot.GapTicks == 0 && monster.StateTicks / shot.GapTicks < shot.Count)
+            {
+                _shots.Add(new DuelShot(monster));
+                _events.Add(new DuelEvent(DuelEventKind.Spat, monster.X + (monster.Facing * monster.HalfWidth), -shot.Height, 0, monster.Id));
+            }
+        }
+
+        var freeze = 0;
+        foreach (var shot in _shots)
+        {
+            freeze = Math.Max(freeze, shot.Step(Hero, _monsters, _def.Arena.Width, _events));
+        }
+
+        _shots.RemoveAll(shot => shot.IsOver);
+        return freeze;
+    }
+
+    /// <returns>True when it was at the wall.</returns>
+    private bool KeepInside(DuelMonster monster)
+    {
+        var inside = Math.Clamp(monster.X, monster.HalfWidth, _def.Arena.Width - monster.HalfWidth);
+        var outside = inside != monster.X;
+        monster.X = inside;
+        return outside;
+    }
+
+    /// <summary>One starts, and a free one of its kind follows a beat later: two flashes in a steady rhythm, then a rest for both.</summary>
+    private void StartDuets()
+    {
+        foreach (var first in _monsters.Where(monster => monster is { State: DuelMonsterState.Windup, StateTicks: 0, Move.Duet: true }))
+        {
+            foreach (var second in _monsters.Where(monster => monster != first && monster.Def == first.Def && monster.State == DuelMonsterState.Approach))
+            {
+                second.Join(first.Move!);
+            }
+        }
+    }
+
+    /// <summary>A charge that is past the hero and runs into another monster puts both on their backs, if they are of one kind.</summary>
+    private void Crash()
+    {
+        foreach (var runner in _monsters.Where(monster => monster.IsRunningOut(Hero)))
+        {
+            var other = _monsters.FirstOrDefault(monster => monster != runner && monster is { IsAlive: true, State: not (DuelMonsterState.Appear or DuelMonsterState.Broken or DuelMonsterState.Shove) } && monster.Def == runner.Def && monster.Body.Overlaps(runner.Body));
+            if (other is null)
+            {
+                continue;
+            }
+
+            var ticks = runner.Move!.ToppleTicks;
+            runner.Topple(ticks);
+            other.Topple(ticks);
+        }
+    }
+
     /// <summary>Tells the view about something that happened next to the fight.</summary>
     public void Report(in DuelEvent item) => _events.Add(item);
 
@@ -173,9 +247,13 @@ public sealed class DuelSim
     /// (a breath, rain) waits until nobody else attacks, and then nobody else starts.
     /// </summary>
     private bool MayHitIn(DuelMonster monster, DuelMoveDef move, int ticks) => State == DuelState.Fighting
-        && _monsters.All(other => other == monster || (other.SinceContact + ticks >= _def.Arena.AttackGapTicks
+        && _shots.All(shot => shot.ContactIn(Hero) is not { } seed || (!move.WantsSilence && Math.Abs(seed - ticks) >= _def.Arena.ShotGapTicks))
+        && _monsters.All(other => other == monster || (other.SinceContact + ticks >= Gap(move, null)
             && (other.ContactIn(Hero) is not { } contact
-                || (!move.WantsSilence && !other.Move!.WantsSilence && Math.Abs(contact - ticks) >= _def.Arena.AttackGapTicks))));
+                || (!move.WantsSilence && !other.Move!.WantsSilence && Math.Abs(contact - ticks) >= Gap(move, other.Move)))));
+
+    /// <summary>A seed needs more room: the dash through the other attack may run right into it.</summary>
+    private int Gap(DuelMoveDef move, DuelMoveDef? other) => move.Shot is null && other?.Shot is null ? _def.Arena.AttackGapTicks : _def.Arena.ShotGapTicks;
 
     /// <summary>Behind another monster on the same side there is a place to wait, so the two do not cover each other.</summary>
     private float WaitAt(DuelMonster monster)

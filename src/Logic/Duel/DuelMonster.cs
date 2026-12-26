@@ -19,6 +19,15 @@ public enum DuelMonsterState
     /// <summary>Posture broken: helpless.</summary>
     Broken,
 
+    /// <summary>A shy monster gets away: a short squat, then a hop.</summary>
+    Hop,
+
+    /// <summary>Out of breath after its hops, or dizzy from its own seed.</summary>
+    Tired,
+
+    /// <summary>On its back after running into something.</summary>
+    Toppled,
+
     /// <summary>Back on its feet, pushing the hero away.</summary>
     Shove,
 
@@ -44,6 +53,10 @@ public sealed class DuelMonster
     private const int PaceTicks = 28;
     private const int LongAgo = 10000;
     private const float PushDecay = 0.88f;
+    private const float ShotPush = 120;
+
+    /// <summary>The attack id of a seed that was sent back.</summary>
+    public const string ShotBackId = "shot_back";
 
     /// <summary>At the flash a rush may still need this many ticks on its way; from farther away it flashes later.</summary>
     private const int CueTravel = 4;
@@ -64,6 +77,8 @@ public sealed class DuelMonster
     private readonly Dictionary<string, int> _readyAt = [];
     private int _age;
     private float _push;
+    private readonly DuelFlight? _flight;
+    private int _turning;
 
     public DuelMonster(int id, DuelMonsterDef def, float x, SeededRandom random, List<DuelEvent> events)
     {
@@ -74,6 +89,7 @@ public sealed class DuelMonster
         _events = events;
         Health = new Health(def.MaxHp);
         Posture = new Posture(def.Posture);
+        _flight = def.Shy is null ? null : new DuelFlight(def.Shy);
         Enter(DuelMonsterState.Appear, def.AppearTicks);
         _cooldown = def.CooldownMinTicks / 2;
     }
@@ -119,7 +135,10 @@ public sealed class DuelMonster
 
     public DuelBox Body => DuelBox.Body(X, 0, _def.Body);
 
-    public bool BlocksBody => State is not (DuelMonsterState.Attack or DuelMonsterState.Appear) || Move is { RushSpeed: 0 };
+    /// <summary>How high the picture is during a hop; the body stays where the sword can reach it.</summary>
+    public float HopHeight => State == DuelMonsterState.Hop ? _flight!.Height(StateTicks) * _def.Shy!.Height : 0;
+
+    public bool BlocksBody => State is not (DuelMonsterState.Attack or DuelMonsterState.Appear or DuelMonsterState.Hop) || Move is { RushSpeed: 0 };
 
     /// <summary>The flash, always equally long: the sign to answer.</summary>
     public bool InCue => _cueLeft > 0 && IsAttacking;
@@ -127,6 +146,9 @@ public sealed class DuelMonster
     public bool IsRaining => State == DuelMonsterState.Attack && Move is { Rain: not null };
 
     public bool IsAttacking => State is DuelMonsterState.Windup or DuelMonsterState.Attack;
+
+    /// <summary>A charge that is past the hero: from now on it can only run into something else.</summary>
+    public bool IsRunningOut(DuelHero hero) => State == DuelMonsterState.Attack && Move is { ToppleTicks: > 0 } && (_struck || Math.Sign(hero.X - X) != Facing);
 
     /// <summary>About how many ticks until the current attack reaches the hero; null when it is not attacking.</summary>
     public int? ContactIn(DuelHero hero) => State switch
@@ -138,7 +160,8 @@ public sealed class DuelMonster
 
     /// <param name="mayHitIn">May this attack, which lands in this many ticks, start now?</param>
     /// <param name="waitAt">While waiting, stay at least this far from the hero (room for the monster in front).</param>
-    public void Step(DuelHero hero, AttackTurns turns, Func<DuelMoveDef, int, bool> mayHitIn, float waitAt = 0)
+    /// <param name="width">Length of the floor.</param>
+    public void Step(DuelHero hero, AttackTurns turns, Func<DuelMoveDef, int, bool> mayHitIn, float waitAt, float width)
     {
         SinceContact++;
         if (!IsAlive)
@@ -165,9 +188,15 @@ public sealed class DuelMonster
                 Enter(DuelMonsterState.Approach);
                 break;
             case DuelMonsterState.Approach:
-                StepApproach(hero, turns, mayHitIn, waitAt);
+                StepApproach(hero, turns, mayHitIn, waitAt, width);
                 break;
             case DuelMonsterState.Windup:
+                if (_flight is not null && MathF.Abs(hero.X - X) < _def.Shy!.PanicRange)
+                {
+                    HopAway(hero, width);
+                    break;
+                }
+
                 StepWindup(hero);
                 break;
             case DuelMonsterState.Attack:
@@ -185,7 +214,15 @@ public sealed class DuelMonster
                 }
 
                 break;
-            case DuelMonsterState.Recover or DuelMonsterState.Recoil or DuelMonsterState.Shove when TicksLeft == 0:
+            case DuelMonsterState.Hop:
+                VelocityX = _flight!.VelocityX(StateTicks);
+                if (TicksLeft == 0)
+                {
+                    EndHop();
+                }
+
+                break;
+            case DuelMonsterState.Recover or DuelMonsterState.Recoil or DuelMonsterState.Shove or DuelMonsterState.Tired or DuelMonsterState.Toppled when TicksLeft == 0:
                 Move = null;
                 _cooldown = _chase ? 0 : _random.NextInt(_def.CooldownMinTicks, _def.CooldownMaxTicks + 1);
                 _followingUp = _chase;
@@ -275,6 +312,14 @@ public sealed class DuelMonster
     {
         var broken = State == DuelMonsterState.Broken;
         var scale = broken ? _def.Posture.BreakDamageScale : IsRaining ? Move!.Rain!.ClosedScale : 1;
+        var bark = _def.Bark is { } hard && direction == -Facing && State is not (DuelMonsterState.Broken or DuelMonsterState.Recoil);
+        if (bark)
+        {
+            scale *= _def.Bark!.FrontScale;
+            posture = 0;
+            _events.Add(new DuelEvent(DuelEventKind.FrontHit, X, 0, 0, Id));
+        }
+
         var amount = (int)MathF.Round(damage * scale);
         Health.Damage(amount);
         _jolt = direction * _def.FlinchPixels;
@@ -344,6 +389,43 @@ public sealed class DuelMonster
         Move = null;
     }
 
+    /// <summary>A seed the sword sent back. It hurts whoever it meets; the one who spat it is dizzy too.</summary>
+    public void TakeShotBack(DuelShotDef shot, int direction)
+    {
+        TakeSlash(shot.BackDamage, shot.BackPosture, direction, ShotBackId);
+        _push = direction * ShotPush * _def.FlinchPixels;
+        if (IsAlive && _flight is not null && State is not (DuelMonsterState.Broken or DuelMonsterState.Shove))
+        {
+            Enter(DuelMonsterState.Tired, shot.TiredTicks);
+            Move = null;
+        }
+    }
+
+    /// <summary>Another one of its kind starts a move that is danced together.</summary>
+    public void Join(DuelMoveDef move)
+    {
+        _cooldown = 0;
+        _opener ??= move;
+    }
+
+    /// <summary>The edge of the room stopped it.</summary>
+    public void MeetWall()
+    {
+        if (State == DuelMonsterState.Attack && Move is { ToppleTicks: > 0 })
+        {
+            Topple(Move.ToppleTicks);
+        }
+    }
+
+    public void Topple(int ticks)
+    {
+        _chase = false;
+        Enter(DuelMonsterState.Toppled, ticks);
+        Move = null;
+        _events.Add(new DuelEvent(DuelEventKind.Toppled, X, 0, 0, Id));
+        FillPosture(_def.Posture.DodgeGain);
+    }
+
     /// <summary>The sitting monster got nothing and hops off, healed all the same.</summary>
     public void Leave()
     {
@@ -370,13 +452,29 @@ public sealed class DuelMonster
     {
         var body = hero.Body;
         var space = MathF.Max(0, MathF.Abs(hero.X - X) - ((body.Right - body.Left) / 2) - move.Hitbox.X - move.Hitbox.Width);
+        if (move.Shot is { } shot)
+        {
+            return (int)(MathF.Max(0, space - HalfWidth - shot.Radius) / (shot.Speed * TickSeconds));
+        }
+
         return move.RushSpeed > 0 ? Math.Min(move.ActiveTicks, (int)(space / (move.RushSpeed * TickSeconds))) : 0;
     }
 
-    private void StepApproach(DuelHero hero, AttackTurns turns, Func<DuelMoveDef, int, bool> mayHitIn, float waitAt)
+    private void StepApproach(DuelHero hero, AttackTurns turns, Func<DuelMoveDef, int, bool> mayHitIn, float waitAt, float width)
     {
         var gap = MathF.Abs(hero.X - X);
-        Facing = hero.X < X ? -1 : 1;
+        var side = hero.X < X ? -1 : 1;
+        if (_flight is not null && gap < _def.Shy!.Range)
+        {
+            HopAway(hero, width);
+            return;
+        }
+
+        if (!Turn(side))
+        {
+            return;
+        }
+
         var move = _cooldown == 0 ? Pick(gap) : null;
         if (move is not null && turns.MayAttack(this) && mayHitIn(move, move.WindupTicks + Travel(hero, move)))
         {
@@ -406,8 +504,47 @@ public sealed class DuelMonster
         }
     }
 
+    /// <summary>Most monsters look at the hero at once; one with bark takes its time, and that is when its back is open.</summary>
+    /// <returns>True when it faces the hero.</returns>
+    private bool Turn(int side)
+    {
+        _turning = Facing == side ? 0 : _turning + 1;
+        if (_turning <= (_def.Bark?.TurnTicks ?? 0))
+        {
+            return Facing == side;
+        }
+
+        Facing = side;
+        _turning = 0;
+        return true;
+    }
+
+    private void HopAway(DuelHero hero, float width)
+    {
+        var side = hero.X < X ? -1 : 1;
+        Facing = side;
+        _flight!.Begin(-side, MathF.Abs(hero.X - X), side > 0 ? X - HalfWidth : width - X - HalfWidth);
+        Enter(DuelMonsterState.Hop, _flight.TotalTicks);
+        Move = null;
+        _events.Add(new DuelEvent(DuelEventKind.Hopped, X, 0, 0, Id));
+    }
+
+    private void EndHop()
+    {
+        if (!_flight!.IsSpent)
+        {
+            Enter(DuelMonsterState.Approach);
+            return;
+        }
+
+        _flight.CatchBreath();
+        Enter(DuelMonsterState.Tired, _def.Shy!.TiredTicks);
+        _events.Add(new DuelEvent(DuelEventKind.Tired, X, 0, 0, Id));
+    }
+
     private void Begin(DuelMoveDef move)
     {
+        _flight?.CatchBreath();
         Move = move;
         _struck = false;
         _cued = false;
@@ -462,7 +599,7 @@ public sealed class DuelMonster
     /// <summary>The flash is the promise: from then on the monster keeps its side.</summary>
     private void StepWindup(DuelHero hero)
     {
-        if (TicksLeft > Move!.CueTicks)
+        if (TicksLeft > Move!.CueTicks && _def.Bark is null)
         {
             Facing = hero.X < X ? -1 : 1;
         }

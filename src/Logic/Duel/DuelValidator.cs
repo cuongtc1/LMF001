@@ -48,6 +48,7 @@ public static class DuelValidator
             {
                 Require(move.Then is null || monster.Moves.Any(item => item.Id == move.Then && item.Then is null), $"duel.{monster.Id}.{move.Id}.then");
                 Require(move.Stomp is null || (move.Stomp.FlightTicks < move.WindupTicks && move.Stomp.FlightTicks / 2 >= MinCue), $"duel.{monster.Id}.{move.Id}.stomp");
+                Require(move.Shot is null || (move.Shot.Count > 0 && move.Shot.GapTicks > 0 && move.ActiveTicks > (move.Shot.Count - 1) * move.Shot.GapTicks), $"duel.{monster.Id}.{move.Id}.shot");
                 Require(move.Rain is null || move.WindupTicks >= MinRainTell, $"duel.{monster.Id}.{move.Id}.rain");
                 Require(move.WindupTicks >= (move.Red ? MinRedTell : MinTell) && move.CueTicks >= MinCue && move.CueTicks < move.WindupTicks, $"duel.{monster.Id}.{move.Id}.tell");
             }

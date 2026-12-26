@@ -7,6 +7,7 @@ public sealed record DuelDef(DuelArenaDef Arena, DuelHeroDef Hero, IReadOnlyDict
 
 /// <param name="Width">Flat floor length in pixels.</param>
 /// <param name="AttackGapTicks">The attacks of two monsters reach the hero at least this far apart, so each can be answered.</param>
+/// <param name="ShotGapTicks">The same when one of them is a flying seed.</param>
 /// <param name="WaitSpacing">A monster waiting behind another one keeps this distance to it.</param>
 /// <param name="GuardAtStart">X parries and blocks from the start. Off: the dash is the only defence (play test 3 compares both).</param>
 /// <param name="CameraZoom">1 shows 1920 pixels across.</param>
@@ -19,6 +20,7 @@ public sealed record DuelArenaDef(
     int WaveDelayTicks,
     int MaxAttackers,
     int AttackGapTicks,
+    int ShotGapTicks,
     float WaitSpacing,
     bool GuardAtStart,
     float FaceReach,
@@ -120,7 +122,21 @@ public sealed record DuelMonsterDef(
     IReadOnlyList<DuelMoveDef> Moves,
     DuelMonsterViewDef View,
     IReadOnlyList<DuelPhaseDef>? Phases = null,
-    SitRule Sits = SitRule.Never);
+    SitRule Sits = SitRule.Never,
+    DuelShyDef? Shy = null,
+    DuelBarkDef? Bark = null);
+
+/// <summary>It hops away when the hero comes near, but only so often: then it is tired and gets caught.</summary>
+/// <param name="Range">Closer than this scares it.</param>
+/// <param name="PanicRange">Closer than this it even forgets the seed in its mouth: nobody gets one from point-blank.</param>
+/// <param name="SquatTicks">It ducks before each hop, so a hop can be seen coming.</param>
+/// <param name="Hops">So many in a row.</param>
+public sealed record DuelShyDef(float Range, float PanicRange, int SquatTicks, int HopTicks, float Distance, float Height, int Hops, int TiredTicks);
+
+/// <summary>Closed from the front: go through it and hit the back.</summary>
+/// <param name="FrontScale">What is left of a slash from the front.</param>
+/// <param name="TurnTicks">So long the back stays open after the hero went behind it.</param>
+public sealed record DuelBarkDef(float FrontScale, int TurnTicks);
 
 /// <summary>A new phase asks a new question, it does not raise the numbers. The start of the fight is phase 0 and is not listed.</summary>
 /// <param name="HpShare">The phase starts when health falls to this share.</param>
@@ -160,6 +176,8 @@ public sealed record DuelPostureDef(
 /// <param name="FromPhase">Used from this phase of the monster on.</param>
 /// <param name="Then">The move that follows at once, with its own windup.</param>
 /// <param name="ThenFromPhase">... from this phase on.</param>
+/// <param name="Duet">When one monster starts this move, another one of its kind that is free joins in one beat later.</param>
+/// <param name="ToppleTicks">Running into a wall or into another monster puts it on its back for this long; 0: it does not care.</param>
 /// <param name="RestTicks">Not again before this long after its last use.</param>
 public sealed record DuelMoveDef(
     string Id,
@@ -187,13 +205,16 @@ public sealed record DuelMoveDef(
     DuelBreathDef? Breath = null,
     DuelStompDef? Stomp = null,
     DuelRainDef? Rain = null,
-    int RestTicks = 0)
+    DuelShotDef? Shot = null,
+    int RestTicks = 0,
+    bool Duet = false,
+    int ToppleTicks = 0)
 {
     /// <summary>The yellow flash means "dash through me", so only a body that comes flying flashes.</summary>
-    public bool Flashes => Stomp is null && Rain is null;
+    public bool Flashes => Stomp is null && Rain is null && Shot is null;
 
     /// <summary>It asks its own question for a long time: no other attack may come in between.</summary>
-    public bool WantsSilence => Breath is not null || Rain is not null;
+    public bool WantsSilence => Red || Rain is not null;
 }
 
 /// <summary>A windup that slashes can stop: they let the air out.</summary>
@@ -207,6 +228,30 @@ public sealed record DuelBreathDef(int Slashes, float Posture, int StumbleTicks)
 /// <param name="GapTicks">Ticks between two waves: longer than a dash is safe, and so short that a tapped jump toward the monster clears both.</param>
 /// <param name="Range">How far a wave runs.</param>
 public sealed record DuelStompDef(int FlightTicks, float LeapHeight, int Waves, int GapTicks, float Speed, float Width, float Height, float Range);
+
+/// <summary>
+/// A seed in a bubble that flies in a straight line. Bubbles mean "slash" here too: the sword sends it back, faster. A dash
+/// gets through, but earns nothing.
+/// </summary>
+/// <param name="Size">Of the picture; the radius is the part that touches.</param>
+/// <param name="CutReach">The sword catches it this much more easily than the body does.</param>
+/// <param name="GapTicks">Between two seeds of one attack: as long as from one slash of the combo to the next.</param>
+/// <param name="TiredTicks">The one who spat it and gets it back is dizzy for this long.</param>
+public sealed record DuelShotDef(
+    string Image,
+    float Size,
+    float Radius,
+    float CutReach,
+    float Height,
+    int Count,
+    int GapTicks,
+    float Speed,
+    float Range,
+    float BackSpeed,
+    int BackDamage,
+    float BackPosture,
+    int TiredTicks,
+    int HitstopTicks);
 
 /// <summary>Drops fall on the whole room while the attack is live. Longer than any dash; only the raised guard keeps dry.</summary>
 /// <param name="EveryTicks">An open hero is hurt once per this many ticks, never out of a combo and never to death.</param>

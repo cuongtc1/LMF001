@@ -1,0 +1,150 @@
+{
+  "id": "seedling",
+  "max_hp": 200,
+  "attack": 24,
+  "body": {
+    "width": 96,
+    "height": 110
+  },
+  "walk_speed": 170,
+  "keep_away": 560,
+  "appear_ticks": 30,
+  "cooldown_min_ticks": 20,
+  "cooldown_max_ticks": 50,
+  "flinch_pixels": 7,
+  "posture": {
+    "max": 80,
+    "parry_gain": 50,
+    "decay_delay_ticks": 180,
+    "decay_per_second": 14,
+    "break_ticks": 180,
+    "break_damage_scale": 1.5,
+    "armor_ticks": 90,
+    "shove_ticks": 18,
+    "shove_range": 260,
+    "shove_speed": 1100,
+    "recoil_ticks": 40,
+    "dodge_gain": 35,
+    "follow_up_recovery_ticks": 10
+  },
+  "moves": [
+    {
+      "id": "spit",
+      "red": false,
+      "min_range": 0,
+      "max_range": 950,
+      "weight": 3,
+      "windup_ticks": 42,
+      "cue_ticks": 18,
+      "active_ticks": 10,
+      "recovery_ticks": 24,
+      "rush_speed": 0,
+      "stops_on_hit": false,
+      "damage_multiplier": 0.75,
+      "hitbox": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "hitstop_ticks": 5,
+      "lean": 0.32,
+      "swell": 0.16,
+      "windup_image": "windup.png",
+      "active_image": "idle.png",
+      "follows_up": false,
+      "breath": {
+        "slashes": 1,
+        "posture": 20,
+        "stumble_ticks": 45
+      },
+      "shot": {
+        "image": "seed.png",
+        "size": 74,
+        "radius": 24,
+        "cut_reach": 34,
+        "height": 88,
+        "count": 1,
+        "gap_ticks": 24,
+        "speed": 600,
+        "range": 1300,
+        "back_speed": 1900,
+        "back_damage": 45,
+        "back_posture": 45,
+        "tired_ticks": 75,
+        "hitstop_ticks": 6
+      }
+    },
+    {
+      "id": "spit_twice",
+      "red": false,
+      "min_range": 0,
+      "max_range": 950,
+      "weight": 3,
+      "windup_ticks": 52,
+      "cue_ticks": 18,
+      "active_ticks": 34,
+      "recovery_ticks": 24,
+      "rush_speed": 0,
+      "stops_on_hit": false,
+      "damage_multiplier": 0.75,
+      "hitbox": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "hitstop_ticks": 5,
+      "lean": 0.32,
+      "swell": 0.16,
+      "windup_image": "windup.png",
+      "active_image": "idle.png",
+      "follows_up": false,
+      "breath": {
+        "slashes": 1,
+        "posture": 20,
+        "stumble_ticks": 45
+      },
+      "shot": {
+        "image": "seed.png",
+        "size": 74,
+        "radius": 24,
+        "cut_reach": 34,
+        "height": 88,
+        "count": 2,
+        "gap_ticks": 24,
+        "speed": 600,
+        "range": 1300,
+        "back_speed": 1900,
+        "back_damage": 45,
+        "back_posture": 45,
+        "tired_ticks": 75,
+        "hitstop_ticks": 6
+      },
+      "from_phase": 1
+    }
+  ],
+  "view": {
+    "folder": "assets/monsters/combat_test/seedling",
+    "height": 200,
+    "idle": "idle.png",
+    "broken": "tired.png",
+    "healed": "healed.png"
+  },
+  "phases": [
+    {
+      "hp_share": 0.7,
+      "opener": "spit_twice"
+    }
+  ],
+  "shy": {
+    "range": 290,
+    "panic_range": 190,
+    "squat_ticks": 11,
+    "hop_ticks": 22,
+    "distance": 230,
+    "height": 120,
+    "hops": 2,
+    "tired_ticks": 70
+  }
+}

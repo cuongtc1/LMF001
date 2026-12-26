@@ -33,6 +33,7 @@ public sealed class DuelScript
         Seed = Number(root, "seed", 1);
         Wave = Number(root, "wave", 0);
         EndTick = Number(root, "end_tick", 600);
+        Spawns = root.TryGetProperty("spawns", out var spawns) ? [.. spawns.EnumerateArray().Select(item => new DuelSpawnDef(item[0].GetString()!, item[1].GetSingle()))] : [];
         if (root.TryGetProperty("keys", out var keys))
         {
             foreach (var step in keys.EnumerateArray())
@@ -65,6 +66,9 @@ public sealed class DuelScript
     public int Seed { get; }
 
     public int Wave { get; }
+
+    /// <summary>A fight of its own instead of one from the arena file: "spawns": [["beetle", 1300], ...].</summary>
+    public IReadOnlyList<DuelSpawnDef> Spawns { get; }
 
     /// <summary>The food run instead of a single fight; "food" names a <see cref="FoodPlan"/>, or "none" for the run without food.</summary>
     public bool FoodRun { get; }

@@ -52,7 +52,9 @@
       "swell": 0,
       "windup_image": "windup.png",
       "active_image": "charge.png",
-      "follows_up": true
+      "follows_up": true,
+      "duet": true,
+      "topple_ticks": 75
     },
     {
       "id": "horn_toss",

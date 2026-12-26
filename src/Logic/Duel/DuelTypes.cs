@@ -62,6 +62,27 @@ public enum DuelEventKind
     /// <summary>The big slash landed.</summary>
     LoadedHit,
 
+    /// <summary>A seed left the mouth.</summary>
+    Spat,
+
+    /// <summary>The sword sent a seed back.</summary>
+    ShotCut,
+
+    /// <summary>A seed that was sent back hit a monster.</summary>
+    ShotBack,
+
+    /// <summary>A shy monster jumps away from the hero.</summary>
+    Hopped,
+
+    /// <summary>It is out of breath: now it can be caught.</summary>
+    Tired,
+
+    /// <summary>A charge ended in a wall or in another monster; it lies on its back.</summary>
+    Toppled,
+
+    /// <summary>A slash from the front hit bark.</summary>
+    FrontHit,
+
     /// <summary>A beaten monster sits down and is hungry.</summary>
     SatDown,
 

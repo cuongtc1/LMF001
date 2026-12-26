@@ -5,6 +5,7 @@
   "wave_delay_ticks": 90,
   "max_attackers": 2,
   "attack_gap_ticks": 45,
+  "shot_gap_ticks": 62,
   "wait_spacing": 240,
   "guard_at_start": false,
   "face_reach": 420,

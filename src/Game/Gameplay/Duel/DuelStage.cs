@@ -90,7 +90,8 @@ public partial class DuelStage : Node2D
             GameLog.Info(MessageKeys.AutoplayStarted, path);
         }
 
-        _plain = new DuelSim(data.Duel, data.AttackSet(data.Duel.Hero.AttackSet), Seed(), _script?.Wave ?? 0);
+        var duel = _script is { Spawns.Count: > 0 } ? data.Duel with { Arena = data.Duel.Arena with { Waves = [new DuelWaveDef("test", _script.Spawns)] } } : data.Duel;
+        _plain = new DuelSim(duel, data.AttackSet(data.Duel.Hero.AttackSet), Seed(), _script?.Wave ?? 0);
         _sim = _plain;
         if (_script is { NeedsGuard: true })
         {

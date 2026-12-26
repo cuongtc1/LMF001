@@ -44,6 +44,13 @@ public static class SoundIds
     public const string DropCaught = "drop_caught";
     public const string SwordLoaded = "sword_loaded";
     public const string LoadedHit = "loaded_hit";
+    public const string Spit = "spit";
+    public const string ShotCut = "shot_cut";
+    public const string ShotBack = "shot_back";
+    public const string Hop = "hop";
+    public const string Pant = "pant";
+    public const string Topple = "topple";
+    public const string Bark = "bark";
 
     public static readonly IReadOnlyList<string> All =
     [
@@ -51,6 +58,6 @@ public static class SoundIds
         MonsterAttack, MonsterHealed, CrateHit, CrateBreak, ChestOpen, TokenPickup, Coin, Lever, GateShut, GateOpen, Shrine,
         UiMove, UiConfirm, UiBack, MapOpen, RoomHealed, RunClear, RunDefeat,
         BreathIn, AirOut, Deflated, Burst, Leap, Stomp, Phase,
-        RainWarning, RainFall, DropCaught, SwordLoaded, LoadedHit,
+        RainWarning, RainFall, DropCaught, SwordLoaded, LoadedHit, Spit, ShotCut, ShotBack, Hop, Pant, Topple, Bark,
     ];
 }

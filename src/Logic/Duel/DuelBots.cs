@@ -11,7 +11,7 @@ public abstract class DuelBot
 
     /// <param name="kind">Mashers (mash_z, mash_x, mash_dash) and players who read the signs. "through" only knows
     /// "yellow or a wave: Shift, red: away"; "reader" also lets the air out of a breath, jumps over waves and holds the guard up against
-    /// blue; "no_breath", "no_jump" and "no_guard" miss one of them. "human_" reacts like a first try (11 to 19 ticks), without it like somebody
+    /// blue; "no_breath", "no_jump" and "no_guard", "no_cut" miss one of them. "human_" reacts like a first try (11 to 19 ticks), without it like somebody
     /// who knows the monsters (6 to 12 ticks).</param>
     /// <param name="rhythm">Ticks between presses of the mashing bots.</param>
     public static DuelBot Create(string kind, ulong seed, int rhythm)
@@ -42,6 +42,7 @@ public abstract class DuelBot
             "no_breath" => (Answer.Through, Reads.All & ~Reads.Breath),
             "no_jump" => (Answer.Through, Reads.All & ~Reads.Waves),
             "no_guard" => (Answer.Through, Reads.All & ~Reads.Blue),
+            "no_cut" => (Answer.Through, Reads.All & ~Reads.Shots),
             "parry" => (Answer.Parry, Reads.All),
             "run_away" => (Answer.RunAway, Reads.Nothing),
             "run_early" => (Answer.RunEarly, Reads.Nothing),
@@ -155,7 +156,10 @@ public enum Reads
 
     /// <summary>Holds the guard from the blue sign until the rain is over, then goes for the big slash.</summary>
     Blue = 4,
-    All = Breath | Waves | Blue,
+
+    /// <summary>Slashes a flying seed back. Without it the player dashes through, as with everything else.</summary>
+    Shots = 8,
+    All = Breath | Waves | Blue | Shots,
 }
 
 /// <summary>
@@ -179,12 +183,20 @@ public sealed class ReactingBot(SeededRandom random, Answer answer, Reads reads,
     private const int LongestTap = 16;
     private const int LongestLead = 8;
 
+    /// <summary>The blade needs so many ticks to come down and the seed to cross half of its reach; people miss that by a little.</summary>
+    private const int SlashLead = 17;
+    private const int SlashError = 6;
+    private const int LookAhead = 28;
+
     private readonly Dictionary<int, int> _pending = [];
     private readonly HashSet<int> _seen = [];
     private readonly HashSet<DuelFloorWave> _answered = [];
     private int? _waveReaction;
     private int _waveLead;
     private int _blueReaction;
+    private DuelShot? _shot;
+    private int _shotReaction;
+    private int _shotLead;
     private int _jumping;
     private int _letGoAt;
     private float _jumpTo;
@@ -215,7 +227,7 @@ public sealed class ReactingBot(SeededRandom random, Answer answer, Reads reads,
             return new DuelInput(GuardPressed: !sim.Hero.Guard.IsUp, GuardHeld: true);
         }
 
-        if (AnswerWaves(sim) is { } input)
+        if ((AnswerWaves(sim) ?? AnswerShots(sim)) is { } input)
         {
             return input;
         }
@@ -333,6 +345,39 @@ public sealed class ReactingBot(SeededRandom random, Answer answer, Reads reads,
         }
 
         return Defend(sim, from, false);
+    }
+
+    /// <summary>The seed is seen from far away, so it is only a question of timing; nobody hits the same tick twice.</summary>
+    private DuelInput? AnswerShots(DuelSim sim)
+    {
+        var next = sim.Shots.Where(shot => shot.ContactIn(sim.Hero) is not null).MinBy(shot => shot.ContactIn(sim.Hero));
+        if (next is null)
+        {
+            return null;
+        }
+
+        if (next != _shot)
+        {
+            _shot = next;
+            _shotReaction = random.NextInt(fastest, slowest + 1);
+            _shotLead = reads.HasFlag(Reads.Shots) ? SlashLead + random.NextInt(-SlashError, SlashError + 1) : random.NextInt(1, LongestLead + 1);
+        }
+
+        var contact = next.ContactIn(sim.Hero)!.Value;
+        if (_shotReaction-- > 0 || contact > _shotLead + LookAhead)
+        {
+            return null;
+        }
+
+        if (contact > _shotLead)
+        {
+            return new DuelInput(sim.Hero.Facing == -next.Direction ? 0 : -next.Direction); // stands and waits for it
+        }
+
+        _shotReaction = int.MaxValue; // answered
+        return reads.HasFlag(Reads.Shots)
+            ? new DuelInput(sim.Hero.Facing == -next.Direction ? 0 : -next.Direction, SlashPressed: true)
+            : Defend(sim, -next.Direction, false);
     }
 
     private DuelInput Defend(DuelSim sim, float toward, bool red)
