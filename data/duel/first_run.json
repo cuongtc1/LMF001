@@ -34,10 +34,10 @@
   },
   "looks": {
     "day": {"art": "day", "sky_tint": "ffffff", "wall_tint": "ffffff", "floor_tint": "ffffff", "glow": "ffffff00"},
-    "late": {"art": "day", "sky_tint": "ffe9d8", "wall_tint": "ffe2c8", "floor_tint": "ffeedd", "glow": "ff9a5a8c"},
-    "dusk": {"art": "night", "sky_tint": "ffd2cc", "wall_tint": "f4c8d2", "floor_tint": "f0d8dc", "glow": "ff7a6a5a"},
+    "late": {"art": "day", "sky_tint": "ffe9d8", "wall_tint": "ffe2c8", "floor_tint": "ffeedd", "glow": "ff9a5a52"},
+    "dusk": {"art": "night", "sky_tint": "ffd2cc", "wall_tint": "f4c8d2", "floor_tint": "f0d8dc", "glow": "ff7a6a3a"},
     "night": {"art": "night", "sky_tint": "ffffff", "wall_tint": "f0f2ff", "floor_tint": "ffffff", "glow": "5a86d822"},
-    "deep": {"art": "night", "sky_tint": "d4c4f0", "wall_tint": "c8b8ec", "floor_tint": "e4dcf4", "glow": "b05cff3c"}
+    "deep": {"art": "night", "sky_tint": "d4c4f0", "wall_tint": "c8b8ec", "floor_tint": "e4dcf4", "glow": "b05cff26"}
   },
   "rooms": [
     {
@@ -66,7 +66,7 @@
     },
     {
       "id": "fork", "kind": "fork", "map_x": 3, "map_y": 0, "width": 2100, "look": "late",
-      "signs": [{"x": 420, "text": "run.sign.guard", "color": "7db8ff"}],
+      "signs": [{"x": 540, "text": "run.sign.guard", "color": "7db8ff"}],
       "exits": [{"to": "bend", "side": -1}, {"to": "nest", "side": 1, "y": -410}, {"to": "den", "side": 1}],
       "ledges": [{"x": 1180, "y": -205, "width": 440}, {"x": 1840, "y": -410, "width": 640}],
       "waves": [

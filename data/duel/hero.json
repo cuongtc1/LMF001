@@ -65,9 +65,9 @@
     "bounces": 2,
     "charge_attack": "z3",
     "charge_from_tick": 10,
-    "charge_ticks": 36,
-    "charge_damage_scale": 3,
-    "charge_posture": 35
+    "charge_ticks": 28,
+    "charge_damage_scale": 3.4,
+    "charge_posture": 45
   },
   "view": {
     "folder": "assets/third_party/character_pack",

@@ -32,6 +32,7 @@ public partial class FirstRunHud : CanvasLayer
 
     private readonly HealthBar _health = new(new Vector2(BarWidth, BarHeight), HeroFill) { Position = new Vector2(Left, Top) };
     private readonly HealthBar _boss = new(new Vector2(BossWidth, BarHeight * 0.7f), BossFill) { Position = new Vector2((UiCommon.ScreenWidth - BossWidth) / 2, BossTop), Visible = false };
+    private readonly PanelContainer _speech = new() { Modulate = Colors.Transparent };
     private readonly Label _line = UiCommon.OutlinedLabel(LineSize);
     private readonly List<string> _taken = [];
     private readonly List<Node> _icons = [];
@@ -42,12 +43,10 @@ public partial class FirstRunHud : CanvasLayer
     {
         AddChild(_health);
         AddChild(_boss);
-        _line.HorizontalAlignment = HorizontalAlignment.Center;
-        _line.Position = new Vector2(0, LineTop);
-        _line.Size = new Vector2(UiCommon.ScreenWidth, LineSize * 1.5f);
-        _line.Modulate = Colors.Transparent;
         _line.AddThemeColorOverride("font_color", Orin);
-        AddChild(_line);
+        _speech.AddThemeStyleboxOverride("panel", UiCommon.RoundPanel(Plate, 18));
+        _speech.AddChild(_line);
+        AddChild(_speech);
     }
 
     public void Show(Health health, IReadOnlyList<string> taken, string? friend, DuelMonster? boss)
@@ -83,8 +82,14 @@ public partial class FirstRunHud : CanvasLayer
     /// <summary>Orin's voice out of the necklace; null: silence.</summary>
     public void Say(string? words)
     {
-        _line.Text = words ?? _line.Text;
-        _line.CreateTween().TweenProperty(_line, "modulate:a", words is null ? 0f : 1f, FadeTime);
+        if (words is not null)
+        {
+            _line.Text = words;
+            _speech.Size = Vector2.Zero; // as wide as the words, no wider
+            _speech.Position = new Vector2((UiCommon.ScreenWidth - _speech.GetCombinedMinimumSize().X) / 2, LineTop);
+        }
+
+        _speech.CreateTween().TweenProperty(_speech, "modulate:a", words is null ? 0f : 1f, FadeTime);
     }
 
     private void AddIcon(string id)

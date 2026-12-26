@@ -86,7 +86,7 @@ public sealed class BoonsTests
     }
 
     [Fact]
-    public void Mint_tea_makes_monsters_half_as_fast_after_a_clean_dodge()
+    public void Herb_soup_makes_monsters_half_as_fast_after_a_clean_dodge()
     {
         var (boons, sim) = Fight("mushroom", distance: 220, move: "headbutt");
         boons.Take("herb_soup", sim);
@@ -102,6 +102,40 @@ public sealed class BoonsTests
         Assert.Equal(5, sim.Monsters[0].StateTicks);
         Step(boons, sim, ticks: 100);
         Assert.False(sim.IsSlow);
+    }
+
+    /// <summary>What a monster has sent out is slow too: a seed at full speed next to a slow monster would be a trap.</summary>
+    [Theory]
+    [InlineData("seedling", "spit")]
+    [InlineData("big_mushroom", "stomp")]
+    [InlineData("big_mushroom", "spore_rain")]
+    public void Herb_soup_slows_seeds_waves_and_rain(string monster, string move)
+    {
+        Assert.InRange(TicksInTheAir(monster, move, slow: true), TicksInTheAir(monster, move, slow: false) * 1.8f, TicksInTheAir(monster, move, slow: false) * 2.1f);
+    }
+
+    private static int TicksInTheAir(string monster, string move, bool slow)
+    {
+        var (_, sim) = Fight(monster, distance: 500, move: move);
+        var ticks = 0;
+        for (var i = 0; i < 3000; i++)
+        {
+            var there = sim.Shots.Count > 0 || sim.FloorWaves.Count > 0 || sim.Monsters[0].IsRaining;
+            if (there && slow && !sim.IsSlow)
+            {
+                sim.SlowMonsters(1000);
+            }
+
+            if (!there && ticks > 0)
+            {
+                break;
+            }
+
+            sim.Step(default);
+            ticks += there && sim.Hitstop == 0 ? 1 : 0;
+        }
+
+        return ticks;
     }
 
     [Fact]

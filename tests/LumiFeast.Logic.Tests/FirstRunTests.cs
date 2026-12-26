@@ -1,4 +1,5 @@
 using LumiFeast.Logic.Duel;
+using LumiFeast.Logic.Duel.Boons;
 using LumiFeast.Logic.Duel.Run;
 using Xunit;
 
@@ -91,6 +92,22 @@ public sealed class FirstRunTests
         GoTo(run, "camp_1", "den");
         Assert.Equal(run.Map.Room("den").Friend, run.Friend);
         Assert.Empty(run.Boons.Taken);
+
+        // the big one goes home, a small one of its kind walks beside her and helps in the next fight
+        var friend = run.Boons.Friend!;
+        Assert.Equal("beetle", friend.Monster.Id);
+        GoTo(run, "crossing");
+        Assert.InRange(friend.X, run.Sim.Hero.X - 600, run.Sim.Hero.X + 600);
+        Until(run, () => run.Phase == RunPhase.Fight, () => new DuelInput(1));
+        var helped = false;
+        var bot = DuelBot.Create("reader", 1, 8);
+        for (var i = 0; i < 1200 && !helped; i++)
+        {
+            run.Step(bot.Decide(run.Sim));
+            helped = run.Sim.Events.Any(item => item is { Kind: DuelEventKind.SlashHit, Name: RunBoons.FriendHit });
+        }
+
+        Assert.True(helped);
     }
 
     [Fact]
