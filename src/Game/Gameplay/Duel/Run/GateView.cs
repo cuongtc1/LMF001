@@ -8,16 +8,18 @@ public partial class GateView : Sprite2D
 {
     private const string Shut = "assets/props/first_run/gate_closed.png";
     private const string Open = "assets/props/first_run/gate_open.png";
-    private const float Height = 560;
+
+    /// <summary>Of a pillar with nothing over it.</summary>
+    public const float FullHeight = 560;
     private const float Sink = 8;
     private const float RisePerTick = 0.09f;
     private const float FallPerTick = 0.03f;
     private float _up;
 
-    public GateView(Color tint)
+    public GateView(Color tint, float height)
     {
         Texture = GameServices.Texture(Shut);
-        Scale = Vector2.One * Height / Texture.GetHeight();
+        Scale = Vector2.One * height / Texture.GetHeight();
         Modulate = tint;
         RegionEnabled = true;
         Centered = false;

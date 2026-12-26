@@ -201,7 +201,9 @@ public partial class FirstRunStage : Node2D
     private void FindRooms()
     {
         var here = _rooms.FirstOrDefault(room => room.Near && room.Room == _run.Room) ?? AddRoom(_run.Room, new Vector2(0, _groundY));
-        var ways = _run.Map.OpenExits(_run.Room).Where(exit => !exit.Hidden || _run.Map.StateOf(_run.Map.Room(exit.To)).Visited).ToList();
+        var open = _run.Map.OpenExits(_run.Room).Where(exit => !exit.Hidden || _run.Map.StateOf(_run.Map.Room(exit.To)).Visited).ToList();
+        // behind a gate that stays shut the garden goes on, unless the other room of the fork stands in the same place
+        var ways = open.Concat(_run.Room.Exits.Where(exit => !_run.Map.IsReachable(_run.Map.Room(exit.To)) && !open.Exists(other => (other.Side, other.Y) == (exit.Side, exit.Y)))).ToList();
         foreach (var room in _rooms)
         {
             room.Near = room == here || ways.Any(exit => exit.To == room.Room.Id);
@@ -209,7 +211,7 @@ public partial class FirstRunStage : Node2D
 
         foreach (var exit in ways.Where(exit => _rooms.All(room => !room.Near || room.Room.Id != exit.To)))
         {
-            AddRoom(_run.Map.Room(exit.To), PlaceOf(here, exit));
+            AddRoom(_run.Map.Room(exit.To), PlaceOf(here, exit)).ShowAtOnce();
         }
     }
 
@@ -230,10 +232,11 @@ public partial class FirstRunStage : Node2D
 
     private void ShowRooms()
     {
+        var mayFade = _rooms.All(room => !room.Near || room.Modulate.A >= 1);
         foreach (var room in _rooms)
         {
             var here = room.Near && room.Room == _run.Room;
-            room.Step(here, here && _run.Phase == RunPhase.Fight);
+            room.Step(here, here && _run.Phase == RunPhase.Fight, mayFade);
         }
 
         _rooms.RemoveAll(room => room.IsQueuedForDeletion());
@@ -278,8 +281,9 @@ public partial class FirstRunStage : Node2D
         var won = _run.Phase == RunPhase.Won;
         var report = Report();
         AudioService.Play(won ? SoundIds.RunClear : SoundIds.RunDefeat);
-        using (var file = FileAccess.FileExists(ReportFile) ? FileAccess.Open(ReportFile, FileAccess.ModeFlags.ReadWrite) : FileAccess.Open(ReportFile, FileAccess.ModeFlags.Write))
+        if (_script is null) // the list is for a person's runs
         {
+            using var file = FileAccess.FileExists(ReportFile) ? FileAccess.Open(ReportFile, FileAccess.ModeFlags.ReadWrite) : FileAccess.Open(ReportFile, FileAccess.ModeFlags.Write);
             file.SeekEnd();
             file.StoreLine($"{Time.GetDatetimeStringFromSystem()}  {report}");
         }
