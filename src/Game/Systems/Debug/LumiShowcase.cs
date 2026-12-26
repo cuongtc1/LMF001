@@ -83,6 +83,13 @@ public partial class LumiShowcase : Node2D
             new("pickup: running up", 40, Speed: 430),
             new("pickup: while running", 50, Speed: 430, Eat: true),
             new("pickup: stops", 50),
+            new("long way: run", 150, Speed: 430),
+            new("long way: dash", 12, Speed: 430, Dash: true),
+            new("long way: run on", 60, Speed: 430),
+            new("long way: stop", 40),
+            new("long way: slow", 60, Speed: 300),
+            new("long way: sprint", 90, Speed: 720),
+            new("long way: stop from the sprint", 40),
             new("victory", 160, Pose: "victory"),
             new("victory: ends", 40),
         ];
