@@ -636,6 +636,53 @@ class Moves:
         self.recover(p, 26)
         self.play('getup', p, 26, lambda t: 0, slots=self.face((0, 'head_hurt'), (9, 'head')))
 
+    # Campfire: she plants the sword behind her, sits down, warms her hands; camp_sit_out pulls it out again.
+    SWORD_SPOT = dict(wx=-335, wy=655, sword=-94)
+
+    @staticmethod
+    def held_or_planted(*changes):
+        """changes: (tick, True = the sword stands in the ground)"""
+        return {'weapon': {'attachment': [{'time': round(t * TICK, 4), 'name': 'weapon_stuck' if stuck else 'weapon_sword'} for t, stuck in changes]}}
+
+    def camp(self):
+        spot = self.SWORD_SPOT
+        seat = {**self.idle, **self.FLOOR_SEAT, **spot, 'hx': 34, 'hr': 6, 'free': 1, 'torso': -4, 'head': -5, 'sq': 0,
+                'arm': -26, 'fore': 8, 'al': -62, 'fl': -8, 'rx': 425, 'lx': 325}
+
+        def warm(tick):
+            w = 2 * math.pi * tick / 192
+            rub, kick = math.sin(4 * w), math.sin(6 * w)
+            breath = math.sin(2 * w)
+            return dict(seat, hy=seat['hy'] + 3 * breath, sq=0.018 * breath, torso=seat['torso'] + 1.5 * math.sin(w), head=seat['head'] + 5 * math.sin(w - 0.5),
+                        arm=seat['arm'] + 5 * rub, fore=seat['fore'] + 7 * rub, al=seat['al'] - 4 * rub, fl=seat['fl'] - 8 * rub,
+                        ra=seat['ra'] + 5 * kick, la=seat['la'] - 5 * kick)
+
+        faces = self.face((0, 'head'), (30, 'head_calm'), (34, 'head'), (92, 'head_calm'), (150, 'head'))
+        self.loop('camp_sit', warm, 192, sway=4, slots={**faces, **self.held_or_planted((0, True))})
+
+        p = Poses(dict(self.idle, wx=-60, wy=900))
+        p.at(7, 'io', hx=-70, hy=6, torso=9, tw=-0.7, head=5, arm=108, fore=132, sword=-90, sq=0.03, free=0.55, wx=-300, wy=1010, al=-70, fl=-30, rx=110, lx=-190)
+        p.at(2, 'lin', sl=0.8).at(5, 'lin', sl=0.6).at(8, 'lin', sl=1)
+        p.at(12, 'in', **spot, hx=-84, hy=-70, torso=12, head=2, arm=196, fore=214, sq=-0.04, free=1)
+        p.at(14, 'out', sword=-91).at(17, 'io', sword=-94)
+        p.at(18, 'io', hx=-50, hy=-40, torso=4, tw=-0.3, arm=208, fore=230, sq=0, al=-90, fl=-70, ry=0, ra=0, ly=0, la=0)
+        p.at(30, 'in', hx=34, hy=-398, hr=6, torso=6, tw=0, head=8, sq=-0.06, arm=300, fore=330, rx=425, lx=325, ra=74, la=68, al=-90, fl=-60)
+        p.at(34, 'out', hy=-376, sq=0.02, ra=84, la=80)
+        p.at(38, 'in', hy=-394, sq=-0.02, ra=74, la=68, torso=-2)
+        first = warm(0)
+        p.at(46, 'io', **{**first, 'arm': first['arm'] + 360, 'fore': first['fore'] + 360})
+        self.play('camp_sit_in', p, 46, lambda t: 0, slots=self.held_or_planted((0, False), (12, True)))
+
+        p = Poses({**first, 'arm': first['arm'] + 360, 'fore': first['fore'] + 360})
+        p.at(7, 'io', hx=10, hy=-330, hr=0, torso=-20, head=-10, sq=-0.03, rx=230, ra=20, lx=0, la=-10, arm=300, fore=300, al=-140, fl=-160)
+        p.at(16, 'io', hx=-60, hy=-50, torso=6, tw=-0.6, head=3, sq=0.02, rx=130, ra=0, lx=-190, la=0, arm=206, fore=222, al=-80, fl=-50)
+        p.at(20, 'io', hx=-80, hy=-84, torso=9, sq=-0.04, arm=200, fore=216, free=1, wx=spot['wx'], wy=spot['wy'], sword=-94)
+        p.at(24, 'out', hx=-50, hy=-6, torso=4, sq=0.03, arm=100, fore=120, wx=-250, wy=1010, sword=-86, free=0.6)
+        p.at(21, 'lin', sl=1).at(27, 'lin', sl=0.6).at(31, 'lin', sl=1)
+        p.at(29, 'io', free=0, tw=0, arm=6, fore=30, sword=-40)
+        self.recover(p, 36)
+        self.play('camp_sit_out', p, 36, lambda t: 0, slots=self.held_or_planted((0, True), (22, False)))
+
 
 def stance(rig):
     """The ready stance as local rotations: bone -> degrees."""
@@ -648,6 +695,6 @@ def build(rig):
     moves = Moves(rig)
     for step in (moves.stand, moves.z1, moves.z2, moves.z3, moves.x_pass, moves.dash, moves.hurt, moves.runs, moves.guard, moves.guard_hit,
                  moves.starts_and_stops, moves.jump, moves.fall, moves.land, moves.sit,
-                 moves.guard_high, moves.guard_release):
+                 moves.guard_high, moves.guard_release, moves.camp):
         step()
     return moves.clips

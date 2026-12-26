@@ -76,6 +76,8 @@ public partial class LumiShowcase : Node2D
             new("ready stance", 40),
             new("guard_high: up", 40, Pose: "guard_high"),
             new("guard_high: let go", 40),
+            new("camp_sit: plants the sword, sits, warms her hands", 250, Pose: "camp_sit", Campfire: true),
+            new("camp_sit_out: gets up", 70, Campfire: true),
         ];
         if (OS.GetCmdlineUserArgs().FirstOrDefault(arg => arg.StartsWith(OnlyArgument, StringComparison.Ordinal)) is { } only)
         {
