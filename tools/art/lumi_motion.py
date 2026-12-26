@@ -280,6 +280,7 @@ def write(samples, extra, breaks=()):
 # ---------------------------------------------------------------- the clips
 FACE = ['eyewhite_L', 'eyewhite_R', 'iris_L', 'iris_R', 'eyelash_L', 'eyelash_R', 'eyebrow_L', 'eyebrow_R']
 FRONT = ['forearm_R', 'upperarm_R', 'weapon', 'hand_R']
+EATING = ['forearm_L', 'hand_L']
 
 
 def add_parts(rig):
@@ -294,16 +295,15 @@ def add_parts(rig):
 
 
 def draw_order(slots, changes):
-    """changes: [(tick, True = sword arm in front of the body)]"""
+    """changes: [(tick, True = sword arm in front of the body, 'eat' = left hand in front of the face)]"""
     names = [s['name'] for s in slots]
-    top = names.index('head')
     keys = []
     for tick, front in changes:
         key = {'time': round(tick * TICK, 4)}
         if front:
-            moved = sorted(FRONT, key=names.index)
+            moved = sorted(EATING if front == 'eat' else FRONT, key=names.index)
             order = [n for n in names if n not in moved]
-            at = order.index('head')
+            at = len(order) if front == 'eat' else order.index('head')
             order[at:at] = moved
             key['offsets'] = [{'slot': n, 'offset': order.index(n) - names.index(n)} for n in moved]
         keys.append(key)
@@ -683,6 +683,48 @@ class Moves:
         self.recover(p, 36)
         self.play('camp_sit_out', p, 36, lambda t: 0, slots=self.held_or_planted((0, True), (22, False)))
 
+    # A dish in two bites, 28 ticks. Only the left arm and the head move, so it plays on top of standing and running.
+    EATS_WITH = ('upperarm_L', 'forearm_L', 'hand_L', 'neck', 'head')
+
+    def pickup(self):
+        lean = self.running(0)['torso']  # half way between the stand and the run
+        p = Poses(dict(self.idle, hr=0, torso=lean / 2, head=2))
+        p.at(5, 'out', al=-52, fl=38, head=6)
+        p.at(8, 'io', al=-34, fl=54, head=-5)
+        p.at(10, 'in', al=-30, fl=58, head=-9, duck=10).at(13, 'out', al=-38, fl=46, head=3, duck=0)
+        p.at(16, 'in', al=-30, fl=58, head=-9, duck=10).at(20, 'out', al=-70, fl=0, head=7, duck=-4)
+        p.at(23, 'io', head=8).at(28, 'io', al=self.idle['al'], fl=self.idle['fl'], head=2, duck=0)
+        self.play('pickup', p, 28, lambda t: 0, order=[(0, False), (3, 'eat'), (21, False)], slots=self.face((0, 'head'), (4, 'head_happy'), (27, 'head')))
+        clip = self.clips['pickup']
+        clip['bones'] = {name: keys for name, keys in clip['bones'].items() if name in self.EATS_WITH}
+
+    # The end of a run: a hop with the sword up, then she beams and bounces on the spot.
+    def victory(self):
+        cheer = dict(self.idle, hx=0, hy=-20, hr=0, torso=4, tw=-0.2, head=4, sq=0, arm=58, fore=80, sword=74, reach=1.15, al=-200, fl=-236, rx=140, lx=-125)
+
+        def bounce(tick):
+            w = 2 * math.pi * tick / 56
+            up = abs(math.sin(w))
+            side = math.sin(w)
+            return dict(cheer, hy=-34 + 34 * up, sq=0.03 * up - 0.015, hx=10 * side, torso=4 + 3 * side, head=4 + 6 * math.sin(w - 0.4),
+                        arm=58 + 4 * up, fore=80 + 5 * up, sword=74 + 7 * side, al=-200 + 5 * side, fl=-236 + 14 * math.sin(2 * w),
+                        ry=60 * max(0, side) ** 1.5, ra=14 * max(0, side), ly=60 * max(0, -side) ** 1.5, la=-24 * max(0, -side))
+
+        self.loop('victory', bounce, 56, sway=3, slots=self.face((0, 'head_happy')))
+        p = Poses(self.idle)
+        p.at(6, 'out', hx=-10, hy=-120, torso=-8, head=-8, sq=-0.06, arm=-70, fore=-36, sword=-26, sl=0.9, al=-140, fl=-170, ry=0, ra=0, ly=0, la=0)
+        p.at(8, 'lin', hy=-10, sq=0.04, arm=-10, fore=20, sword=20, sl=1, ry=0, ra=0, ly=0, la=-20)
+        p.at(12, 'out', hx=4, hy=170, torso=6, head=8, sq=0.06, arm=62, fore=84, sword=84, reach=1.2, tw=-0.2, al=-202, fl=-236, rx=150, ry=230, ra=10, lx=-150, ly=170, la=-46)
+        p.at(16, 'io', hy=184, ry=236, ly=180)
+        p.at(22, 'in', hy=0, sq=0, ry=0, ra=0, ly=0, la=0, rx=140, lx=-125)
+        p.at(25, 'out', hy=-84, sq=-0.05, torso=1, head=-2, arm=50, fore=70, sword=66)
+        p.at(32, 'io', **bounce(0))
+        self.play('victory_in', p, 32, lambda t: 0, slots=self.face((0, 'head'), (8, 'head_happy')))
+        p = Poses(bounce(0))
+        p.at(5, 'io', arm=36, fore=56, sword=40, al=-150, fl=-170, hy=-60)
+        self.recover(p, 16)
+        self.play('victory_out', p, 16, lambda t: 0, slots=self.face((0, 'head_happy'), (10, 'head')))
+
 
 def stance(rig):
     """The ready stance as local rotations: bone -> degrees."""
@@ -695,6 +737,7 @@ def build(rig):
     moves = Moves(rig)
     for step in (moves.stand, moves.z1, moves.z2, moves.z3, moves.x_pass, moves.dash, moves.hurt, moves.runs, moves.guard, moves.guard_hit,
                  moves.starts_and_stops, moves.jump, moves.fall, moves.land, moves.sit,
-                 moves.guard_high, moves.guard_release, moves.camp):
+                 moves.guard_high, moves.guard_release, moves.camp,
+                 moves.pickup, moves.victory):
         step()
     return moves.clips

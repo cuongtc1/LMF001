@@ -16,6 +16,7 @@ namespace LumiFeast.Game.Systems.Debug;
 public partial class LumiShowcase : Node2D
 {
     private const string OnlyArgument = "--only=";
+    private const string DishPicture = "res://assets/ui/icons/food/roast_mushrooms.png";
     private const string Release = "guard_release";
     private const float FloorY = 0;
     private const float HeroX = -400;
@@ -46,7 +47,7 @@ public partial class LumiShowcase : Node2D
     private int _swing;
     private bool _campfire;
 
-    private sealed record Step(string Name, int Ticks, float Speed = 0, bool Dash = false, string? Pose = null, string? Attack = null, bool Rain = false, string? Over = null, bool Campfire = false);
+    private sealed record Step(string Name, int Ticks, float Speed = 0, bool Dash = false, string? Pose = null, string? Attack = null, bool Rain = false, bool Eat = false, bool Campfire = false);
 
     public override void _Ready()
     {
@@ -78,6 +79,12 @@ public partial class LumiShowcase : Node2D
             new("guard_high: let go", 40),
             new("camp_sit: plants the sword, sits, warms her hands", 250, Pose: "camp_sit", Campfire: true),
             new("camp_sit_out: gets up", 70, Campfire: true),
+            new("pickup: standing", 50, Eat: true),
+            new("pickup: running up", 40, Speed: 430),
+            new("pickup: while running", 50, Speed: 430, Eat: true),
+            new("pickup: stops", 50),
+            new("victory", 160, Pose: "victory"),
+            new("victory: ends", 40),
         ];
         if (OS.GetCmdlineUserArgs().FirstOrDefault(arg => arg.StartsWith(OnlyArgument, StringComparison.Ordinal)) is { } only)
         {
@@ -152,9 +159,9 @@ public partial class LumiShowcase : Node2D
             _swing++;
         }
 
-        if (step.Over is not null)
+        if (step.Eat)
         {
-            _hero.Lumi.PlayOver(step.Over);
+            _hero.Lumi.Eat(GD.Load<Texture2D>(DishPicture));
         }
     }
 

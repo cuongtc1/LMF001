@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using LumiFeast.Game.Common;
 using LumiFeast.Logic.Data;
@@ -19,6 +20,11 @@ public partial class SpineLumiView : Node2D, ICharacterView
     private const int OverTrack = 1;
     private const float SlowestGait = 0.6f;
     private const float FastestGait = 1.4f;
+    private const string EatClip = "pickup";
+    private const string EatingHand = "hand_L";
+    private const float DishSize = 42;
+    private static readonly int[] Bites = [10, 16]; // ticks of the clip at which her mouth reaches the dish
+    private static readonly Vector2 DishInHand = new(6, -6);
 
     private static readonly Color CounterGlow = new(1.5f, 1.3f, 0.6f);
 
@@ -29,6 +35,8 @@ public partial class SpineLumiView : Node2D, ICharacterView
     private SpineTrackEntry? _gait;
     private string? _overPose;
     private int _overTicks;
+    private Sprite2D _dish = null!;
+    private int _dishTicks;
     private string _clip = string.Empty;
     private int _swingId = -1;
     private float _clipSeconds;
@@ -63,6 +71,15 @@ public partial class SpineLumiView : Node2D, ICharacterView
         (_overTicks, _overPose) = (Ticks(clip), Pose);
     }
 
+    /// <summary>A quick bite of a dish, standing or running (clip pickup, 28 ticks). The dish is gone after the last bite.</summary>
+    public void Eat(Texture2D dish)
+    {
+        PlayOver(EatClip);
+        _dish.Texture = dish;
+        _dishTicks = 0;
+        _dish.Visible = true;
+    }
+
     public void Setup(SpineViewDef view)
     {
         _view = view;
@@ -73,6 +90,9 @@ public partial class SpineLumiView : Node2D, ICharacterView
         _sprite = new SpineSprite { Scale = Vector2.One * view.Scale, TextureFilter = TextureFilterEnum.LinearWithMipmaps };
         _sprite.Set("skeleton_data_res", _data);
         AddChild(_sprite);
+        _dish = new Sprite2D { Visible = false, TextureFilter = TextureFilterEnum.LinearWithMipmaps };
+        AddChild(_dish);
+        _sprite.WorldTransformsChanged += _ => HoldDish();
         _sprite.GetSkeleton().SetSkinByName(view.Skin);
         _sprite.GetSkeleton().SetSlotsToSetupPose();
         Play(view.Idle, true, 1);
@@ -87,6 +107,8 @@ public partial class SpineLumiView : Node2D, ICharacterView
             _sprite.GetAnimationState().SetEmptyAnimation(OverTrack, _view.MixSeconds);
             _overTicks = 0;
         }
+
+        _dishTicks++;
 
         if (state.Attacking)
         {
@@ -207,6 +229,17 @@ public partial class SpineLumiView : Node2D, ICharacterView
         if (clip == _view.Dash || clip == _view.Hurt || clip == _view.GuardRaise)
         {
             _entry.SetMixDuration(0); // these answer something that already happened: the strong pose shows at once
+        }
+    }
+
+    private void HoldDish()
+    {
+        var left = Bites.Count(tick => _dishTicks < tick) / (float)Bites.Length;
+        _dish.Visible &= left > 0 && _overTicks > 0;
+        if (_dish.Visible)
+        {
+            _dish.Position = (GlobalTransform.AffineInverse() * _sprite.GetGlobalBoneTransform(EatingHand).Origin) + DishInHand;
+            _dish.Scale = Vector2.One * (DishSize / _dish.Texture.GetHeight()) * Mathf.Sqrt(left);
         }
     }
 
