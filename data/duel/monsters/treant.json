@@ -58,7 +58,7 @@
       "id": "slow_slam",
       "red": false,
       "min_range": 0,
-      "max_range": 300,
+      "max_range": 280,
       "weight": 2,
       "windup_ticks": 70,
       "cue_ticks": 18,

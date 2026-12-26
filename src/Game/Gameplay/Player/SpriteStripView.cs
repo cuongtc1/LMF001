@@ -49,6 +49,13 @@ public partial class SpriteStripView : Node2D, Duel.IDuelHeroView
     /// <summary>Cannot be hit right now (the middle of a dodge): shown see-through.</summary>
     public bool Ghost { get; set; }
 
+    /// <summary>The stand-in has one guard picture; the dome of light shows the umbrella.</summary>
+    public bool Umbrella { get; set; }
+
+    public float Charge { get; set; }
+
+    public void CatchDrop() => _squash = LandSquash;
+
     public void Setup(DuelHeroViewDef view)
     {
         _view = view;

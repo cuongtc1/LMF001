@@ -77,7 +77,7 @@ public sealed class DuelReviewTests
             {
                 var sim = DuelTestSims.OneMove(monster, distance, move.Id);
                 var hurt = false;
-                for (var i = 0; i < 200 && !hurt && (sim.Monsters[0].State != DuelMonsterState.Recover || sim.FloorWaves.Count + sim.Shots.Count > 0); i++)
+                for (var i = 0; i < 260 && !hurt && (sim.Monsters[0].State != DuelMonsterState.Recover || sim.FloorWaves.Count + sim.Shots.Count > 0); i++)
                 {
                     sim.Step(default);
                     hurt = Saw(sim, DuelEventKind.HeroHurt);

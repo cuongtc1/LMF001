@@ -36,6 +36,7 @@ public static class DuelValidator
             Require(clip!.TotalTicks == attack.TotalTicks && clip.ContactStart == attack.StartupTicks && clip.ContactTicks == attack.ActiveTicks, $"duel.clip.{attack.Id}.contact");
         }
 
+        Require(data.AttackSet(duel.Hero.AttackSet).Attacks.Any(attack => attack.Id == duel.Hero.Load.Attack), "duel.hero.load");
         foreach (var monster in duel.Monsters.Values)
         {
             Require(monster.MaxHp > 0 && monster.Posture.Max > 0 && monster.CooldownMaxTicks >= monster.CooldownMinTicks && monster.Moves.Count > 0, $"duel.{monster.Id}");

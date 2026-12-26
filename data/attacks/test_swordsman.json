@@ -148,6 +148,40 @@
       "guard_break": false,
       "pass_through": true,
       "turn_at_end": true
+    },
+    {
+      "id": "guard_release",
+      "damage_multiplier": 3.0,
+      "startup_ticks": 10,
+      "active_ticks": 5,
+      "recovery_ticks": 15,
+      "cancel_from_tick": 0,
+      "next": "z1",
+      "lunge_pixels": 70,
+      "hitbox": {
+        "x": 0,
+        "y": -320,
+        "width": 270,
+        "height": 315
+      },
+      "hitstop_ticks": 10,
+      "shake_pixels": 10,
+      "knockback_speed": 0,
+      "vfx": "slash_horizontal",
+      "hit_vfx": "hit_heavy",
+      "vfx_x": 0,
+      "vfx_y": 0,
+      "launch_speed": 0,
+      "ends_on_landing": false,
+      "next_heavy": null,
+      "chain_from_tick": 22,
+      "stun_ticks": 0,
+      "knockdown": false,
+      "mana": 0,
+      "plunge_speed": 0,
+      "stagger": 50,
+      "landing_lag_ticks": 0,
+      "guard_break": false
     }
   ]
 }

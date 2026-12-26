@@ -60,9 +60,8 @@ public sealed record DuelGuardDef(float DamageScale, int ShortestTicks, int Perf
 /// <summary>What the guard catches from a blue attack goes into the sword.</summary>
 /// <param name="CatchTicks">So long under the rain, and the sword is loaded.</param>
 /// <param name="KeepTicks">How long the load lasts once the guard is down.</param>
-/// <param name="DamageScale">The big slash compared with the same slash without a load.</param>
-/// <param name="Posture">What the big slash adds to the posture bar.</param>
-public sealed record DuelLoadDef(int CatchTicks, int KeepTicks, float DamageScale, float Posture, int HitstopTicks);
+/// <param name="Attack">The big slash that Z does while the sword is loaded.</param>
+public sealed record DuelLoadDef(int CatchTicks, int KeepTicks, string Attack);
 
 public sealed record DuelHurtDef(int StunTicks, int SafeTicks, float PushSpeed, float PushDecay, float HopSpeed);
 
@@ -258,4 +257,4 @@ public sealed record DuelShotDef(
 /// <param name="ClosedScale">Damage the monster takes meanwhile: it hides under its own cap.</param>
 public sealed record DuelRainDef(int EveryTicks, int Damage, float ClosedScale);
 
-public sealed record DuelMonsterViewDef(string Folder, float Height, string Idle, string Broken, string Healed);
+public sealed record DuelMonsterViewDef(string Folder, float Height, string Idle, string Broken, string Healed, string? Toppled = null);

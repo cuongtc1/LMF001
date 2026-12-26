@@ -533,6 +533,7 @@ public sealed class DuelMonster
     {
         if (!_flight!.IsSpent)
         {
+            _cooldown = 0; // far enough away for a moment: spit at once
             Enter(DuelMonsterState.Approach);
             return;
         }

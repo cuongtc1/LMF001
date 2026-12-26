@@ -108,7 +108,7 @@ public partial class DuelStage : Node2D
         _floorWaves.Setup(_puffs, GroundY);
         AddChild(_puffs);
         AddChild(_attacks);
-        _attacks.Setup(_puffs, _feel);
+        _attacks.Setup(_puffs, _feel, _hero);
         AddChild(_camera);
         _camera.LimitLeft = 0;
         _camera.LimitRight = (int)Def.Arena.Width;
@@ -381,7 +381,7 @@ public partial class DuelStage : Node2D
         switch (item.Kind)
         {
             case DuelEventKind.Swing:
-                AudioService.Play(item.Name == "z3" ? SoundIds.SwingHeavy : SoundIds.SwingLight);
+                AudioService.Play(item.Name is "z3" or "guard_release" ? SoundIds.SwingHeavy : SoundIds.SwingLight);
                 break;
             case DuelEventKind.SlashHit:
                 ShowSlashHit(item);
@@ -498,7 +498,7 @@ public partial class DuelStage : Node2D
 
     private void ShowSlashHit(in DuelEvent item)
     {
-        var strong = item.Name is "z3" or "x_pass";
+        var strong = item.Name is "z3" or "x_pass" or "guard_release";
         AudioService.Play(strong ? SoundIds.HitHeavy : SoundIds.HitLight);
         if (_monsters.TryGetValue(item.MonsterId, out var view) && IsInstanceValid(view))
         {

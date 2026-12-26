@@ -12,5 +12,14 @@ public interface IDuelHeroView : ICharacterView
     /// <summary>Cannot be hit right now (the middle of a dodge): shown see-through.</summary>
     bool Ghost { get; set; }
 
+    /// <summary>The sword is held over the head like an umbrella.</summary>
+    bool Umbrella { set; }
+
+    /// <summary>0..1: how much the sword has stored for the big slash.</summary>
+    float Charge { set; }
+
+    /// <summary>Something burst on the raised sword.</summary>
+    void CatchDrop();
+
     void Flash(Color color);
 }

@@ -1,6 +1,6 @@
 {
   "id": "big_mushroom",
-  "max_hp": 1200,
+  "max_hp": 1600,
   "attack": 24,
   "body": {
     "width": 220,
@@ -9,8 +9,8 @@
   "walk_speed": 170,
   "keep_away": 310,
   "appear_ticks": 45,
-  "cooldown_min_ticks": 20,
-  "cooldown_max_ticks": 60,
+  "cooldown_min_ticks": 15,
+  "cooldown_max_ticks": 45,
   "flinch_pixels": 2,
   "posture": {
     "max": 170,

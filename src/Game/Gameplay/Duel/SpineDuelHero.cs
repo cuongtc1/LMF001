@@ -8,6 +8,8 @@ namespace LumiFeast.Game.Gameplay.Duel;
 public partial class SpineDuelHero : Node2D, IDuelHeroView
 {
     private const string WeaponBone = "weapon";
+    private const string UmbrellaPose = "guard_high";
+    private const string UmbrellaHit = "guard_high_hit";
     private const float BladeLength = 830; // grip to tip, rig units
     private const float FlashFade = 0.1f;
     private const int SweepTicks = 2; // the blade starts to travel this many ticks before contact
@@ -43,6 +45,13 @@ public partial class SpineDuelHero : Node2D, IDuelHeroView
         get => _trail.Charge;
         set => _trail.Charge = value;
     }
+
+    public bool Umbrella
+    {
+        set => _lumi.Pose = value ? UmbrellaPose : null;
+    }
+
+    public void CatchDrop() => _lumi.PlayOver(UmbrellaHit);
 
     public void Setup(SpineViewDef view, AttackSetDef attacks)
     {

@@ -101,6 +101,9 @@ public sealed class DuelHero
 
     public bool IsLoaded => _loadLeft > 0;
 
+    /// <summary>The big slash is under way.</summary>
+    public bool IsReleasing => Attack?.Id == _def.Load.Attack;
+
     public bool CanDash => !IsStunned && !BladeLive && _motor.CanDash(OnFloor);
 
     public DuelBox Body => DuelBox.Body(X, Y, _def.Body);
@@ -169,7 +172,6 @@ public sealed class DuelHero
 
         var box = DuelBox.Attack(X, Y, Facing, attack.Hitbox);
         var hitstop = 0;
-        var loaded = IsLoaded;
         foreach (var monster in monsters)
         {
             if (!monster.IsAlive || !box.Overlaps(monster.Body) || !_hitThisSwing.Add(monster.Id))
@@ -179,17 +181,12 @@ public sealed class DuelHero
 
             var broken = monster.State == DuelMonsterState.Broken;
             var direction = X < monster.X ? 1 : -1;
-            if (loaded)
+            monster.TakeSlash(DamageCalculator.Compute(_def.Attack, attack.DamageMultiplier, 0), attack.Stagger, direction, attack.Id);
+            hitstop = attack.HitstopTicks;
+            if (IsReleasing)
             {
-                _loadLeft = 0; // one swing may cut several monsters with it
+                _loadLeft = 0; // a miss does not cost the load: she may try again while it lasts
                 _events.Add(new DuelEvent(DuelEventKind.LoadedHit, monster.X, 0, 0, monster.Id, attack.Id));
-                monster.TakeSlash(DamageCalculator.Compute(_def.Attack, attack.DamageMultiplier * _def.Load.DamageScale, 0), attack.Stagger + _def.Load.Posture, direction, attack.Id);
-                hitstop = _def.Load.HitstopTicks;
-            }
-            else
-            {
-                monster.TakeSlash(DamageCalculator.Compute(_def.Attack, attack.DamageMultiplier, 0), attack.Stagger, direction, attack.Id);
-                hitstop = Math.Max(hitstop, attack.HitstopTicks);
             }
 
             if (broken && _passWanted)
@@ -447,7 +444,15 @@ public sealed class DuelHero
 
         var before = Attack;
         var beforePhase = Phase;
-        _combo.Advance();
+        if (IsLoaded && Attack is null && _combo.HasPress)
+        {
+            _combo.StartSkill(_def.Load.Attack);
+        }
+        else
+        {
+            _combo.Advance();
+        }
+
         if (_combo.JustStarted)
         {
             Guard.Drop();

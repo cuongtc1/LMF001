@@ -13,6 +13,7 @@ from prepare_prototype_art import PICS, cut_white, inside_outline, rgb, save
 
 SHEETS = PICS + 'ver13/C/'
 OUT = 'assets/monsters/combat_test/'
+STARS_BELOW = 110  # the stars of the dizzy beetle end above this row
 FIGHTER = 'assets/third_party/character_pack/'
 
 # name: (left, right, x of the body's middle) in sheet pixels; every pose keeps one scale and one floor line
@@ -49,6 +50,18 @@ def monsters():
         save(cut(sheet, left, right, middle, 222, 547), f'{OUT}beetle/{name}.png')
 
 
+def toppled():
+    """The dizzy beetle without its stars: on its back they would circle under the floor."""
+    dizzy = cv2.imread(f'{OUT}beetle/broken.png', cv2.IMREAD_UNCHANGED)
+    count, parts, stats, _ = cv2.connectedComponentsWithStats((dizzy[..., 3] > 0).astype(np.uint8), connectivity=8)
+    for part in range(1, count):
+        left, top, width, height, _ = stats[part]
+        yellow = dizzy[parts == part][:, 2].mean() > 200 and dizzy[parts == part][:, 0].mean() < 170
+        if yellow and top + height < STARS_BELOW:
+            dizzy[parts == part] = 0
+    cv2.imwrite(f'{OUT}beetle/toppled.png', dizzy)
+
+
 def fighter(folder):
     os.makedirs(FIGHTER, exist_ok=True)
     for name in os.listdir(folder):
@@ -58,5 +71,6 @@ def fighter(folder):
 
 if __name__ == '__main__':
     monsters()
+    toppled()
     if len(sys.argv) > 1:
         fighter(sys.argv[1])
