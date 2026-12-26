@@ -67,6 +67,14 @@ public partial class FirstRunStage : Node2D
         Begin(_script?.Seed ?? GameServices.FreshSeed());
     }
 
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMWindowFocusIn)
+        {
+            PlayerButtons.LetGo();
+        }
+    }
+
     public override void _PhysicsProcess(double delta)
     {
         if (_run.IsOver)

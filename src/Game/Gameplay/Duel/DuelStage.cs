@@ -89,6 +89,14 @@ public partial class DuelStage : Node2D
         _camera.ResetSmoothing();
     }
 
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMWindowFocusIn)
+        {
+            PlayerButtons.LetGo();
+        }
+    }
+
     public override void _PhysicsProcess(double delta)
     {
         var device = _script is not { UsesKeys: false };
