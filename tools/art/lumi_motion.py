@@ -496,6 +496,11 @@ class Moves:
         self.running = self.gait('run', 430, 24, 0.36, -11, 132)
         self.gait('sprint', 720, 22, 0.27, -17, 150)
 
+    def sword_behind(self):
+        """The first pose of the run, its sword arm counted so that it moves on over the top."""
+        run = self.running(0)
+        return dict(run, arm=run['arm'] + 360, fore=run['fore'] + 360, sword=run['sword'] + 360)
+
     # Between the low sword in front and the sword trailing behind the blade must pass her feet, so it turns side-on on the way.
     def starts_and_stops(self):
         end = self.running(0)
@@ -515,7 +520,7 @@ class Moves:
             self.recover(p, 15)
             self.play(name, p, 15, lambda t: 430 / 60 * 0.4 ** t)
         # out of a run the blade is behind her already: it goes up over the back instead of down past the feet
-        behind = dict(end, arm=end['arm'] + 360, fore=end['fore'] + 360, sword=end['sword'] + 360)
+        behind = self.sword_behind()
         for name in ('run_z1', 'sprint_z1', 'dash_z1'):
             self.z1(name, behind)
 
@@ -581,6 +586,18 @@ class Moves:
         p.at(5, 'out', **dict(roof, hy=-40, sq=0.05, duck=30, reach=1.46, sword=166))
         p.at(8, 'io', **roof)
         self.play('guard_high_in', p, 8, lambda t: 0, order=[(0, False), (2, True)])
+        # out of a run the blade is behind her: it only has to go up
+        behind = self.sword_behind()
+        for name in ('run_guard_high', 'sprint_guard_high', 'dash_guard_high'):
+            p = Poses(behind)
+            p.at(3, 'io', hx=-30, hy=-96, torso=7, sq=-0.04, arm=130, fore=150, sword=186, sl=1, reach=1.25, duck=20, al=20, fl=60, rx=150, ry=0, ra=0, ly=0)
+            p.at(5, 'out', **dict(roof, hy=-44, sq=0.05, duck=30, reach=1.46, sword=178))
+            p.at(8, 'io', **roof)
+            self.play(name, p, 8, lambda t: 430 / 60 * 0.4 ** t, order=[(0, False), (3, True)])
+        p = Poses(roof)
+        p.at(3, 'io', hy=-30, duck=10, reach=1.2, torso=-6, arm=130, fore=150, sword=184, al=20, fl=0, ry=40, ra=8, rx=150)
+        p.at(8, 'io', **behind)
+        self.play('guard_high_run', p, 8, lambda t: min(430, 100 * t) / 60, order=[(0, True), (3, False)])
 
         def hold(tick):
             breath = 0.5 - 0.5 * math.cos(2 * math.pi * tick / 60)
