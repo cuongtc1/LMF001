@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 using LumiFeast.Game.Common;
+using LumiFeast.Game.UI;
 using LumiFeast.Logic.Duel;
 using LumiFeast.Logic.Duel.Boons;
 
@@ -13,6 +14,7 @@ namespace LumiFeast.Game.Gameplay.Duel;
 /// A bot fight on screen (--autoplay=data/debug/duel_*.json), with screenshots at given ticks or on the frame where
 /// something happens ("shot_on": event names, "shot_count": how many of each, "shot_delay": this many ticks later). With "keys" instead of "bot", real key
 /// events go through the input map, which checks the keyboard path too. "boons" and "friend" are there from the start.
+/// "cards" deals campfire cards while the friend sleeps; "card_steps" are [tick, card] and [tick, -1] to choose.
 /// </summary>
 public sealed class DuelScript
 {
@@ -26,6 +28,8 @@ public sealed class DuelScript
     private readonly int _shotDelay;
     private readonly IReadOnlyList<string> _boons;
     private readonly string? _friend;
+    private readonly IReadOnlyList<string> _cards;
+    private readonly IReadOnlyList<(int Tick, int Card)> _cardSteps;
     private int _tick;
 
     public DuelScript(string path)
@@ -53,6 +57,8 @@ public sealed class DuelScript
 
         _boons = root.TryGetProperty("boons", out var boons) ? [.. boons.EnumerateArray().Select(item => item.GetString()!)] : [];
         _friend = root.TryGetProperty("friend", out var friend) ? friend.GetString() : null;
+        _cards = root.TryGetProperty("cards", out var cards) ? [.. cards.EnumerateArray().Select(item => item.GetString()!)] : [];
+        _cardSteps = root.TryGetProperty("card_steps", out var steps) ? [.. steps.EnumerateArray().Select(item => (item[0].GetInt32(), item[1].GetInt32()))] : [];
         _shotTicks = root.TryGetProperty("screenshots", out var ticks) ? ticks.EnumerateArray().Select(item => item.GetInt32()).ToHashSet() : [];
         _shotDelay = Number(root, "shot_delay", 0);
         var count = Number(root, "shot_count", 1);
@@ -84,6 +90,29 @@ public sealed class DuelScript
         }
 
         boons.SetFriend(_friend);
+    }
+
+    public bool HasCards => _cards.Count > 0;
+
+    /// <summary>Plays the campfire without a campfire.</summary>
+    public void StepCards(BoonCards view)
+    {
+        if (HasCards && _tick == 0)
+        {
+            view.Open(_cards, _cards.Count / 2);
+        }
+
+        foreach (var (_, card) in _cardSteps.Where(step => step.Tick == _tick))
+        {
+            if (card < 0)
+            {
+                view.Choose();
+            }
+            else
+            {
+                view.Point(card);
+            }
+        }
     }
 
     /// <summary>Presses and releases the scripted keys of this tick: [tick, key name, ticks held].</summary>

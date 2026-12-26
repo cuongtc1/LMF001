@@ -64,6 +64,7 @@ public partial class DuelStage : Node2D
     private DuelScript? _script;
     private RunBoons _boons = null!;
     private BoonsView _boonsView = null!;
+    private readonly BoonCards _cards = new();
     private int _shownWave = -1;
     private DuelState _shownState;
     private int _resultTicks;
@@ -115,7 +116,13 @@ public partial class DuelStage : Node2D
         _boons = new RunBoons(data.Boons, Seed());
         _boonsView = new BoonsView(_boons, _feel, _puffs, GroundY);
         AddChild(_boonsView);
-        _script?.Equip(_boons, _sim);
+        if (_script is not null)
+        {
+            _script.Equip(_boons, _sim);
+            _boonsView.FriendSleeps = _script.HasCards;
+            AddChild(_cards);
+        }
+
         MoveCamera();
         _camera.ResetSmoothing();
     }
@@ -141,6 +148,7 @@ public partial class DuelStage : Node2D
         }
 
         _boonsView.Step(_sim);
+        _script?.StepCards(_cards);
         ShowState();
         MoveCamera();
         RunScript();
