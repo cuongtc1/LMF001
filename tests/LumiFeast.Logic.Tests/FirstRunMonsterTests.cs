@@ -83,6 +83,26 @@ public sealed class FirstRunMonsterTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>The trick against the elite: stand near a wall, dash through, and it runs into the wall.</summary>
+    [Theory]
+    [InlineData("beetle")]
+    [InlineData("elite_beetle")]
+    public void A_charge_into_the_wall_topples_the_beetle(string monster)
+    {
+        var sim = DuelTestSims.OneMove(monster, 500, "charge", heroX: 260);
+        var fell = 0;
+        for (var tick = 0; tick < 400 && fell == 0; tick++)
+        {
+            var dash = sim.Monsters[0].State == DuelMonsterState.Attack && Math.Abs(sim.Monsters[0].X - sim.Hero.X) < 260;
+            sim.Step(new DuelInput(dash ? Math.Sign(sim.Monsters[0].X - sim.Hero.X) : 0, DashPressed: dash));
+            fell = sim.Events.Any(item => item.Kind == DuelEventKind.Toppled) ? tick : 0;
+        }
+
+        Assert.True(fell > 0);
+        Assert.Equal(DuelMonsterState.Toppled, sim.Monsters[0].State);
+        Assert.DoesNotContain(sim.Events, item => item.Kind == DuelEventKind.HeroHurt);
+    }
+
     /// <summary>Two seeds arrive in the rhythm of the combo, and a press may be early or late by a few ticks.</summary>
     [Theory]
     [InlineData("spit")]

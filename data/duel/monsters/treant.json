@@ -51,7 +51,7 @@
       "lean": 0.2,
       "swell": 0,
       "windup_image": "windup.png",
-      "active_image": "idle.png",
+      "active_image": "attack.png",
       "follows_up": false
     },
     {
@@ -77,16 +77,17 @@
       "lean": 0.3,
       "swell": 0.08,
       "windup_image": "windup.png",
-      "active_image": "idle.png",
+      "active_image": "attack.png",
       "follows_up": false
     }
   ],
   "view": {
-    "folder": "assets/monsters/chapter_01/little_treant",
-    "height": 250,
-    "idle": "idle.png",
-    "broken": "windup.png",
-    "healed": "healed.png"
+    "folder": "assets/monsters/combat_test/treant",
+    "height": 315,
+    "idle": "guard.png",
+    "broken": "broken.png",
+    "healed": "healed.png",
+    "spent": "attack.png"
   },
   "bark": {
     "front_scale": 0.1,

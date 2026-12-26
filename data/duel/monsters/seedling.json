@@ -51,7 +51,7 @@
       "lean": 0.32,
       "swell": 0.16,
       "windup_image": "windup.png",
-      "active_image": "idle.png",
+      "active_image": "attack.png",
       "follows_up": false,
       "breath": {
         "slashes": 1,
@@ -98,7 +98,7 @@
       "lean": 0.32,
       "swell": 0.16,
       "windup_image": "windup.png",
-      "active_image": "idle.png",
+      "active_image": "attack.png",
       "follows_up": false,
       "breath": {
         "slashes": 1,
@@ -126,10 +126,11 @@
   ],
   "view": {
     "folder": "assets/monsters/combat_test/seedling",
-    "height": 200,
+    "height": 225,
     "idle": "idle.png",
-    "broken": "tired.png",
-    "healed": "healed.png"
+    "broken": "broken.png",
+    "healed": "healed.png",
+    "hop": "hop.png"
   },
   "phases": [
     {

@@ -257,4 +257,5 @@ public sealed record DuelShotDef(
 /// <param name="ClosedScale">Damage the monster takes meanwhile: it hides under its own cap.</param>
 public sealed record DuelRainDef(int EveryTicks, int Damage, float ClosedScale);
 
-public sealed record DuelMonsterViewDef(string Folder, float Height, string Idle, string Broken, string Healed, string? Toppled = null);
+/// <param name="Spent">Shown while it recovers from an attack, e.g. fists still in the ground: the open moment.</param>
+public sealed record DuelMonsterViewDef(string Folder, float Height, string Idle, string Broken, string Healed, string? Toppled = null, string? Hop = null, string? Spent = null);
