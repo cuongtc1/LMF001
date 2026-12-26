@@ -9,7 +9,8 @@ namespace LumiFeast.Logic.Tests;
 /// <summary>Bots play four fights in a row with one health bar, with every dish, technique and friend.</summary>
 public sealed class BoonBalanceTests(ITestOutputHelper output)
 {
-    private const int Runs = 60;
+    private const int Runs = 200;
+    private const int PromiseRuns = 120;
     private const int Limit = 60 * 180;
 
     private static BoonsDef Def => TestData.Game.Boons;
@@ -46,6 +47,34 @@ public sealed class BoonBalanceTests(ITestOutputHelper output)
         }
 
         output.WriteLine($"everything                       {Play("human_reader", All, "beetle")}");
+    }
+
+    /// <summary>Everything is worth taking, nothing is a must: compared with an empty stomach.</summary>
+    [Fact]
+    public void Every_boon_helps_a_little_and_none_decides_the_run()
+    {
+        var nothing = Play("human_reader", [], runs: PromiseRuns);
+        foreach (var (name, score) in All.Select(id => (id, Play("human_reader", [id], runs: PromiseRuns)))
+            .Concat(Def.Friends.Keys.Select(id => ($"friend {id}", Play("human_reader", [], id, PromiseRuns)))))
+        {
+            Assert.True(score.Won > nothing.Won - 0.1f && score.Won < nothing.Won + 0.3f, $"{name}: {score}, nothing: {nothing}");
+            Assert.True(score.Seconds > nothing.Seconds * 0.7f && score.Seconds < nothing.Seconds * 1.15f, $"{name}: {score}, nothing: {nothing}");
+            Assert.True(score.Won > nothing.Won + 0.03f || score.Seconds < nothing.Seconds * 0.97f, $"{name} is worth nothing: {score}, nothing: {nothing}");
+        }
+    }
+
+    /// <summary>The fastest pairs of the report: a fight stays a fight.</summary>
+    [Theory]
+    [InlineData("cream_puff", "dash_cut")]
+    [InlineData("hot_skewer", "dash_cut")]
+    [InlineData("hot_skewer", "cream_puff")]
+    [InlineData("mint_tea", "honey_rice")]
+    public void No_pair_ends_the_game(string first, string second)
+    {
+        var nothing = Play("human_reader", [], runs: PromiseRuns);
+        var pair = Play("human_reader", [first, second], runs: PromiseRuns);
+
+        Assert.True(pair.Won < 0.95f && pair.Seconds > nothing.Seconds * 0.6f, $"{pair}, nothing: {nothing}");
     }
 
     internal static Score Play(string kind, IReadOnlyList<string> boons, string? friend = null, int runs = Runs)

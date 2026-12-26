@@ -54,6 +54,22 @@ public class GameDataTests
     }
 
     [Fact]
+    public void Every_dish_and_technique_has_a_name_a_picture_and_a_very_short_rule()
+    {
+        var messages = MessageCatalog.Parse(new DiskDataSource().ReadText(DataPaths.Messages));
+        var boons = TestData.Game.Boons;
+        void Check(string id, string folder, int words)
+        {
+            Assert.True(messages.Contains(MessageKeys.BoonNamePrefix + id), id);
+            Assert.InRange(messages.Get(MessageKeys.BoonRulePrefix + id).Split(' ').Length, 1, words);
+            Assert.True(File.Exists(Path.Combine(DiskDataSource.Root, "assets/ui/icons", folder, id + ".png")), id);
+        }
+
+        Assert.All(boons.Dishes, dish => Check(dish.Id, "food", 3));
+        Assert.All(boons.Techniques, id => Check(id, "techniques", 4));
+    }
+
+    [Fact]
     public void RealDataLoads()
     {
         Assert.NotEmpty(TestData.Game.Monsters);

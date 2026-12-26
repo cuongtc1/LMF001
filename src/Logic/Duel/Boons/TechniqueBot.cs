@@ -12,7 +12,6 @@ public sealed class TechniqueBot(DuelBot fighter) : DuelBot
 
     /// <summary>With less time than this before the next hit nobody starts a jump.</summary>
     private const int CalmTicks = 30;
-    private const float WorthLetting = 0.4f;
     private int _jump;
 
     public override DuelInput Decide(DuelSim sim)
@@ -29,9 +28,8 @@ public sealed class TechniqueBot(DuelBot fighter) : DuelBot
         var calm = sim.Monsters.All(monster => !monster.IsAlive || !monster.IsAttacking);
         if (hero.Attack?.Id == sim.Def.Hero.Techniques.ChargeAttack && Knows(hero, SwordTechniques.HeavyCut))
         {
-            // greedy while nobody attacks, then let go: when it is full and somebody is near, or when a sign shows
-            var ready = Gap(sim, target) < Reach && (hero.ChargeShare >= 1 || (!calm && hero.ChargeShare >= WorthLetting));
-            return input with { SlashHeld = !ready, SlashPressed = false };
+            // greedy while nobody attacks; any sign, or a full sword with somebody near, lets it go
+            return input with { SlashHeld = calm && (hero.ChargeShare < 1 || Gap(sim, target) >= Reach), SlashPressed = false };
         }
 
         if (!hero.OnFloor && Knows(hero, SwordTechniques.AirCut))
@@ -45,13 +43,15 @@ public sealed class TechniqueBot(DuelBot fighter) : DuelBot
             return hero.IsDashing ? input with { SlashPressed = press } : input;
         }
 
-        if (Knows(hero, SwordTechniques.AirCut) && Gap(sim, target) < Reach && target.State is DuelMonsterState.Recover or DuelMonsterState.Recoil && target.TicksLeft > CalmTicks)
+        // a jump or a dash in is an answer to a monster that is busy with itself
+        var open = target.State is DuelMonsterState.Recover or DuelMonsterState.Recoil && target.TicksLeft > CalmTicks;
+        if (open && Knows(hero, SwordTechniques.AirCut) && Gap(sim, target) < Reach)
         {
             _jump = JumpTicks;
             return new DuelInput(Toward(sim, target), JumpPressed: true, JumpHeld: true);
         }
 
-        return Knows(hero, SwordTechniques.DashCut) && Gap(sim, target) is > NearDash and < FarDash && hero.CanDash && hero.Facing == Toward(sim, target)
+        return open && Knows(hero, SwordTechniques.DashCut) && Gap(sim, target) is > NearDash and < FarDash && hero.CanDash && hero.Facing == Toward(sim, target)
             ? new DuelInput(Toward(sim, target), DashPressed: true)
             : input;
     }
