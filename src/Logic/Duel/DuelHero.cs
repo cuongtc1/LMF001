@@ -37,6 +37,10 @@ public sealed class DuelHero
     private int _faceTo;
     private int _heldWhenPassed;
     private bool _hurtUnguarded;
+    private int _answer;
+    private int _dashCut;
+    private int _bounces;
+    private int _load;
 
     public DuelHero(DuelHeroDef def, DuelArenaDef arena, AttackSetDef attacks, List<DuelEvent> events, float x, int facing)
     {
@@ -69,6 +73,15 @@ public sealed class DuelHero
 
     /// <summary>X defends. Off, X only continues the combo on a broken monster.</summary>
     public bool GuardAllowed { get; set; } = true;
+
+    /// <summary>The <see cref="SwordTechniques"/> she knows. The run keeps them; a new fight has a new hero.</summary>
+    public IReadOnlyCollection<string> Techniques { get; set; } = [];
+
+    /// <summary>The sword waits over her head while Z is down.</summary>
+    public bool IsLoading => _combo.IsHeld;
+
+    /// <summary>How full the slash is, also while it falls.</summary>
+    public float LoadShare => Math.Min(1, _load / (float)_def.Techniques.LoadTicks);
 
     public AttackDef? Attack => _combo.Current;
 
@@ -106,7 +119,11 @@ public sealed class DuelHero
     public bool IsCleanDodge => IsDashing && DashTick >= _def.Dodge.SafeFrom && DashTick <= _def.Dodge.SafeTo;
 
     /// <summary>The reward for going through an attack: the next dash is ready at once.</summary>
-    public void CleanDodge() => _motor.RefundDash();
+    public void CleanDodge()
+    {
+        _motor.RefundDash();
+        _answer = _def.Techniques.AnswerTicks;
+    }
 
     /// <summary>On the floor and not in the middle of a move: a new fight may begin.</summary>
     public bool IsAtEase => OnFloor && !IsDashing && Attack is null && !IsStunned;
@@ -160,6 +177,14 @@ public sealed class DuelHero
         }
 
         var box = DuelBox.Attack(X, Y, Facing, attack.Hitbox);
+        if (LoadShare >= 1)
+        {
+            var behind = DuelBox.Attack(X, Y, -Facing, attack.Hitbox);
+            box = box with { Left = Math.Min(box.Left, behind.Left), Right = Math.Max(box.Right, behind.Right) }; // the full one goes all around
+        }
+
+        var multiplier = attack.DamageMultiplier * (1 + ((_def.Techniques.LoadDamageScale - 1) * LoadShare));
+        var posture = attack.Stagger + (_def.Techniques.LoadPosture * LoadShare);
         var hitstop = 0;
         foreach (var monster in monsters)
         {
@@ -169,8 +194,9 @@ public sealed class DuelHero
             }
 
             var broken = monster.State == DuelMonsterState.Broken;
-            monster.TakeSlash(DamageCalculator.Compute(_def.Attack, attack.DamageMultiplier, 0), attack.Stagger, X < monster.X ? 1 : -1, attack.Id);
+            monster.TakeSlash(DamageCalculator.Compute(_def.Attack, multiplier, 0), posture, X < monster.X ? 1 : -1, attack.Id);
             hitstop = attack.HitstopTicks;
+            Bounce(attack);
             if (broken && _passWanted)
             {
                 _passWanted = false;
@@ -179,6 +205,19 @@ public sealed class DuelHero
         }
 
         return hitstop;
+    }
+
+    private void Bounce(AttackDef attack)
+    {
+        if (OnFloor || !attack.EndsOnLanding || _bounces >= _def.Techniques.Bounces)
+        {
+            return;
+        }
+
+        _bounces++;
+        _combo.RefillAir();
+        _motor.Knockback(_motor.VelocityX, -_def.Techniques.BounceSpeed);
+        _events.Add(new DuelEvent(DuelEventKind.Bounce, X, Y));
     }
 
     /// <summary>A monster's hit arrives.</summary>
@@ -247,6 +286,8 @@ public sealed class DuelHero
         _stun = Math.Max(0, _stun - 1);
         _safe = Math.Max(0, _safe - 1);
         _guardHit = Math.Max(0, _guardHit - 1);
+        _answer = Math.Max(0, _answer - 1);
+        _dashCut = IsDashing ? _def.Techniques.DashCutTicks : Math.Max(0, _dashCut - 1);
         _push *= _def.Hurt.PushDecay;
         if (MathF.Abs(_push) < 20)
         {
@@ -271,7 +312,17 @@ public sealed class DuelHero
             _airSlash = LandingSlashTicks;
         }
 
-        if (OnFloor && _airSlash > 0)
+        if (OnFloor)
+        {
+            _bounces = 0;
+        }
+
+        if (!OnFloor && input.SlashPressed && Knows(SwordTechniques.AirCut))
+        {
+            _airSlash = 0;
+            _combo.PressAttack();
+        }
+        else if (OnFloor && _airSlash > 0)
         {
             // pressed on the floor, or just before landing; an older press in the air is forgotten
             _airSlash = 0;
@@ -336,6 +387,8 @@ public sealed class DuelHero
         _combo.ClearBuffer();
         _passWanted = false;
         _passNext = false;
+        _combo.IsHeld = false;
+        _load = 0;
         Guard.Drop();
         _guardBuffer = 0;
     }
@@ -369,16 +422,25 @@ public sealed class DuelHero
 
     private void StepCombo(in DuelInput input, IReadOnlyList<DuelMonster> monsters)
     {
-        if (IsDashing || !OnFloor || Guard.Committed)
+        if (IsDashing || Guard.Committed || (!OnFloor && !Knows(SwordTechniques.AirCut)))
         {
             return;
         }
 
+        if (OnFloor && Attack is { EndsOnLanding: true })
+        {
+            _combo.Cancel();
+        }
+
+        Load(input);
         var before = Attack;
         var beforePhase = Phase;
-        _combo.Advance();
+        _combo.Advance(Entry());
         if (_combo.JustStarted)
         {
+            _load = 0;
+            _answer = 0;
+            _dashCut = 0;
             Guard.Drop();
             _passWanted = _passNext && Attack?.NextHeavy is not null;
             _passNext = false;
@@ -408,6 +470,32 @@ public sealed class DuelHero
         }
     }
 
+    private bool Knows(string technique) => Techniques.Contains(technique);
+
+    /// <summary>What a press of Z starts now, when no slash is running.</summary>
+    private ComboEntry Entry() =>
+        !OnFloor ? ComboEntry.Air
+        : _answer > 0 && Knows(SwordTechniques.AnswerCut) ? ComboEntry.Counter
+        : _dashCut > 0 && Knows(SwordTechniques.DashCut) ? ComboEntry.Sprint
+        : ComboEntry.Ground;
+
+    /// <summary>Z still down when the sword is up: it waits there and grows heavier. A tap never gets here.</summary>
+    private void Load(in DuelInput input)
+    {
+        _combo.IsHeld = input.SlashHeld && Attack?.Id == _def.Techniques.LoadAttack && AttackTick == _def.Techniques.LoadFromTick && Knows(SwordTechniques.HeavyCut);
+        if (!_combo.IsHeld)
+        {
+            return;
+        }
+
+        Turn(input.MoveX);
+        _load = Math.Min(_load + 1, _def.Techniques.LoadTicks + 1);
+        if (_load == _def.Techniques.LoadTicks)
+        {
+            _events.Add(new DuelEvent(DuelEventKind.Loaded, X, Y));
+        }
+    }
+
     /// <summary>A held direction turns the hero, unless it is still the key held while going through a monster.</summary>
     private void Turn(float moveX)
     {
@@ -421,9 +509,16 @@ public sealed class DuelHero
     {
         var wasDashing = IsDashing;
         var wasOnFloor = OnFloor;
-        var busy = Attack is not null || Guard.IsUp || IsStunned || Health.IsDead;
+        var facing = Facing;
+        var airCut = Attack is { EndsOnLanding: true }; // steered like any jump, but it keeps its side
+        var busy = (Attack is not null && !airCut) || Guard.IsUp || IsStunned || Health.IsDead;
         var forced = Lunge() + _push;
         _motor.Step(new MotorInput(input.MoveX, jump, input.JumpHeld, dash, OnFloor, busy, 1, forced));
+        if (airCut)
+        {
+            _motor.Face(facing);
+        }
+
         if (IsDashing && !wasDashing)
         {
             _dashBuffer = 0;
@@ -470,7 +565,7 @@ public sealed class DuelHero
 
     private float Lunge()
     {
-        if (Attack is not { } attack || Phase == AttackPhase.Recovery)
+        if (Attack is not { } attack || Phase == AttackPhase.Recovery || IsLoading)
         {
             return 0;
         }

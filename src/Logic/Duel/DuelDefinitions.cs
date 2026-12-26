@@ -38,6 +38,7 @@ public sealed record DuelHeroDef(
     DuelDodgeDef Dodge,
     DuelGuardDef Guard,
     DuelHurtDef Hurt,
+    DuelTechniquesDef Techniques,
     DuelHeroViewDef View);
 
 /// <param name="SafeFrom">First dash tick that cannot be hit.</param>
@@ -51,6 +52,17 @@ public sealed record DuelDodgeDef(int BufferTicks, int SafeFrom, int SafeTo, int
 public sealed record DuelGuardDef(float DamageScale, int PerfectTicks, int MissTicks, int BufferTicks, float PushSpeed, int PerfectHitstopTicks, int HitTicks);
 
 public sealed record DuelHurtDef(int StunTicks, int SafeTicks, float PushSpeed, float PushDecay, float HopSpeed);
+
+/// <summary>Numbers of the sword techniques; their slashes are attacks like any other (first_sprint, first_counter, first_air).</summary>
+/// <param name="AnswerTicks">Z this soon after a clean dodge is the answer cut.</param>
+/// <param name="DashCutTicks">Z during a dash or this soon after it is the dash cut.</param>
+/// <param name="Bounces">So many hits in the air throw her up again before she has to land.</param>
+/// <param name="LoadAttack">The slash that can be loaded.</param>
+/// <param name="LoadFromTick">Z still down at this tick of it: the sword waits up there.</param>
+/// <param name="LoadTicks">Until it is full. It may be held longer.</param>
+/// <param name="LoadDamageScale">Damage of a full one.</param>
+/// <param name="LoadPosture">Added by a full one.</param>
+public sealed record DuelTechniquesDef(int AnswerTicks, int DashCutTicks, float BounceSpeed, int Bounces, string LoadAttack, int LoadFromTick, int LoadTicks, float LoadDamageScale, float LoadPosture);
 
 /// <summary>Sprite strips of the stand-in fighter. One clip is a list of frames and how long each one stays.</summary>
 /// <param name="PivotX">The x of the feet inside one frame.</param>

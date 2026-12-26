@@ -2,10 +2,15 @@
   "again_heal": 30,
   "dishes": [
     { "id": "roast_mushrooms", "trigger": "clean_dodge", "damage": 20, "posture": 15, "delay_ticks": 1 },
+    { "id": "mint_tea", "trigger": "clean_dodge", "slow_ticks": 80 },
     { "id": "hot_skewer", "trigger": "third_slash", "damage": 20, "delay_ticks": 8 },
-    { "id": "spicy_stew", "trigger": "break", "damage": 30, "delay_ticks": 14 }
+    { "id": "cream_roll", "trigger": "third_swing", "damage": 16, "posture": 4, "wave": { "speed": 1150, "range": 760, "width": 90, "height": 170 } },
+    { "id": "spicy_stew", "trigger": "break", "damage": 40, "posture": 40, "delay_ticks": 14, "range": 320 },
+    { "id": "honey_rice", "trigger": "break", "heal": 10 },
+    { "id": "berry_jam", "trigger": "dash_through", "damage": 14, "posture": 4, "delay_ticks": 1 },
+    { "id": "crusty_pie", "trigger": "hurt", "damage": 30, "posture": 30, "delay_ticks": 10, "range": 300 }
   ],
-  "techniques": [],
+  "techniques": ["dash_cut", "answer_cut", "air_cut", "heavy_cut"],
   "friend_rules": { "windup_ticks": 8, "walk_speed": 440, "return_speed": 700, "spacing": 150, "hitstop_ticks": 4, "rest_ticks": 300, "never_stops": ["big_mushroom"] },
   "friends": {
     "mushroom": { "move": "headbutt", "damage": 10, "posture": 20, "boss_posture": 12, "push": 160, "overrun": 0 },

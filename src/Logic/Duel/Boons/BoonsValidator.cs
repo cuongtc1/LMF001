@@ -9,6 +9,7 @@ public static class BoonsValidator
     {
         Require(boons.AgainHeal > 0, "boons.again_heal");
         Require(boons.Dishes.Select(dish => dish.Id).Concat(boons.Techniques).Distinct().Count() == boons.Dishes.Count + boons.Techniques.Count, "boons.ids");
+        Require(boons.Techniques.All(SwordTechniques.All.Contains), "boons.techniques");
         foreach (var dish in boons.Dishes)
         {
             Require(DishTriggers.All.Contains(dish.Trigger), $"boons.{dish.Id}.trigger");
