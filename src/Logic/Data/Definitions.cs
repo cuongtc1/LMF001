@@ -70,6 +70,7 @@ public sealed record AmuletSetDef(string Id, IReadOnlyList<AmuletDef> Amulets, s
 
 /// <param name="GuardRaise">Plays once before Guard; it covers the parry window.</param>
 /// <param name="DefaultAttack">Clip for attacks that have no animation of their own yet.</param>
+/// <param name="RunClipSpeed">Pixels per second at which the feet of the run clip stand still on the floor.</param>
 public sealed record SpineViewDef(
     string Skeleton,
     string Atlas,
@@ -90,7 +91,9 @@ public sealed record SpineViewDef(
     string Knockdown,
     string Getup,
     string DefaultAttack,
-    float SprintFromSpeed);
+    float SprintFromSpeed,
+    float RunClipSpeed,
+    float SprintClipSpeed);
 
 /// <param name="DamageScale">Share of damage taken through a guard.</param>
 /// <param name="PerfectTicks">A hit this soon after raising the guard is a perfect guard.</param>

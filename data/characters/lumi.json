@@ -58,6 +58,8 @@
     "run": "run",
     "default_attack": "z1",
     "sprint_from_speed": 520,
+    "run_clip_speed": 430,
+    "sprint_clip_speed": 720,
     "sprint": "sprint",
     "jump": "jump",
     "fall": "fall",

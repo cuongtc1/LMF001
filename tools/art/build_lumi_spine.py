@@ -7,7 +7,7 @@ import os
 import subprocess
 
 import lumi_motion
-import paint_hurt_face
+import paint_faces
 
 SPINE = r'C:\Program Files\Spine\Spine.com'
 FOLDER = 'art_source/characters/lumi/spine/'
@@ -127,7 +127,7 @@ def main():
         's1': z_dash(),
         'x1': x1(), 'xx': xx(), 'zx': zx(), 'a1': a1(), 'au': au(), 'ax': ax(), 'counter': counter(),
     }
-    paint_hurt_face.main()
+    paint_faces.main()
     rig['animations'].update(lumi_motion.build(rig))
     json.dump(rig, open(RIG, 'w', encoding='utf-8', newline='\n'), indent=1)
     if os.path.exists(PROJECT):
