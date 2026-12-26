@@ -38,6 +38,7 @@ public partial class FightView : Node2D
     private readonly Dictionary<int, DuelMonsterView> _monsters = [];
     private readonly GuardArc _guard = new() { ZIndex = GameConstants.PlayerZIndex };
     private readonly FloorWaveView _floorWaves = new() { ZIndex = GameConstants.PlayerZIndex + 2 };
+    private readonly AttackEffects _attacks = new();
     private Node2D _heroNode = null!;
     private DuelSim _sim = null!;
     private float _groundY;
@@ -60,6 +61,8 @@ public partial class FightView : Node2D
         AddChild(Puffs);
         AddChild(Feel);
         Feel.Setup(data.Feel, camera);
+        AddChild(_attacks);
+        _attacks.Setup(Puffs, Feel);
     }
 
     /// <summary>Another fight: the monsters of the last one leave the picture.</summary>
@@ -79,13 +82,17 @@ public partial class FightView : Node2D
     {
         foreach (var item in _sim.Events)
         {
-            ShowEvent(item);
+            if (!_attacks.ShowEvent(_sim, item, _groundY))
+            {
+                ShowEvent(item);
+            }
         }
 
         if (_sim.Hitstop == 0 || _sim.Events.Count > 0)
         {
             ShowBodies();
             _floorWaves.Step(_sim.FloorWaves);
+            _attacks.Step(_sim, _groundY);
             Puffs.Step();
         }
     }
@@ -112,7 +119,7 @@ public partial class FightView : Node2D
         var hero = _sim.Hero;
         _heroNode.Position = new Vector2(hero.X, _groundY + hero.Y);
         Hero.Ghost = hero is { IsDashing: true, IsSafe: true };
-        _guard.Show(hero.Guard.IsUp, hero.Guard.ParryOpen || hero.GuardHit, hero.Facing, _heroNode.Position);
+        _guard.Show(hero.Guard, hero.Guard.ParryOpen || hero.GuardHit, hero.Facing, _heroNode.Position);
         Hero.Show(new ViewState(
             hero.Facing,
             hero.VelocityX,

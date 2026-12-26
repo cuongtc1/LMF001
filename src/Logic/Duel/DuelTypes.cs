@@ -51,6 +51,41 @@ public enum DuelEventKind
     /// <summary>A dish was eaten or a technique learned; the name is its id.</summary>
     BoonTaken,
 
+    /// <summary>The blue warning: it will rain on the whole room, so the guard goes up.</summary>
+    RainWarning,
+    RainStarted,
+    RainEnded,
+
+    /// <summary>The rain hurt an open hero; the amount is the damage.</summary>
+    Drenched,
+
+    /// <summary>The guard caught enough: the next slash is a big one.</summary>
+    SwordLoaded,
+
+    /// <summary>The big slash landed.</summary>
+    LoadedHit,
+
+    /// <summary>A seed left the mouth.</summary>
+    Spat,
+
+    /// <summary>The sword sent a seed back.</summary>
+    ShotCut,
+
+    /// <summary>A seed that was sent back hit a monster.</summary>
+    ShotBack,
+
+    /// <summary>A shy monster jumps away from the hero.</summary>
+    Hopped,
+
+    /// <summary>It is out of breath: now it can be caught.</summary>
+    Tired,
+
+    /// <summary>A charge ended in a wall or in another monster; it lies on its back.</summary>
+    Toppled,
+
+    /// <summary>A slash from the front hit bark.</summary>
+    FrontHit,
+
     /// <summary>A dish did something; the name is the dish.</summary>
     BoonWorked,
 

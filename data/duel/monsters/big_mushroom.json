@@ -138,7 +138,7 @@
       "follows_up": false,
       "from_phase": 1,
       "then": "big_breath",
-      "then_from_phase": 2,
+      "then_from_phase": 3,
       "stomp": {
         "flight_ticks": 44,
         "leap_height": 130,
@@ -149,15 +149,52 @@
         "height": 45,
         "range": 700
       }
+    },
+    {
+      "id": "spore_rain",
+      "red": false,
+      "min_range": 0,
+      "max_range": 2400,
+      "weight": 2,
+      "windup_ticks": 96,
+      "cue_ticks": 18,
+      "active_ticks": 150,
+      "recovery_ticks": 80,
+      "rush_speed": 0,
+      "stops_on_hit": false,
+      "damage_multiplier": 1.0,
+      "hitbox": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "hitstop_ticks": 0,
+      "lean": 0,
+      "swell": 0.12,
+      "windup_image": "swell.png",
+      "active_image": "burst.png",
+      "follows_up": false,
+      "from_phase": 2,
+      "rest_ticks": 1100,
+      "rain": {
+        "every_ticks": 22,
+        "damage": 4,
+        "closed_scale": 0.3
+      }
     }
   ],
   "phases": [
     {
-      "hp_share": 0.67,
+      "hp_share": 0.75,
       "opener": "stomp"
     },
     {
-      "hp_share": 0.34,
+      "hp_share": 0.5,
+      "opener": "spore_rain"
+    },
+    {
+      "hp_share": 0.25,
       "opener": "stomp"
     }
   ],

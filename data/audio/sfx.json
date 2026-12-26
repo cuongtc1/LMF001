@@ -36,6 +36,18 @@
     { "id": "burst", "files": ["own/guard_puff.ogg"], "volume_db": 0, "pitch_spread": 0.05, "pitch": 0.6 },
     { "id": "leap", "files": ["own/whoosh_heavy.ogg"], "volume_db": -6, "pitch_spread": 0.04, "pitch": 0.7 },
     { "id": "stomp", "files": ["own/thump_heavy1.ogg", "own/thump_heavy2.ogg"], "volume_db": 1, "pitch_spread": 0.04, "pitch": 0.65 },
-    { "id": "phase", "files": ["kenney/creak1.ogg"], "volume_db": -4, "pitch": 0.6 }
+    { "id": "phase", "files": ["kenney/creak1.ogg"], "volume_db": -4, "pitch": 0.6 },
+    { "id": "rain_warning", "files": ["kenney/glass_003.ogg"], "volume_db": -1, "pitch": 0.5 },
+    { "id": "rain_fall", "files": ["own/whoosh_heavy.ogg"], "volume_db": -4, "pitch_spread": 0.08, "pitch": 0.5 },
+    { "id": "drop_caught", "files": ["kenney/pluck_001.ogg"], "volume_db": -13, "pitch_spread": 0.25, "pitch": 1.6 },
+    { "id": "sword_loaded", "files": ["kenney/maximize_003.ogg"], "volume_db": -3, "pitch": 1.2 },
+    { "id": "loaded_hit", "files": ["own/thump_heavy1.ogg"], "volume_db": 4, "pitch": 0.75 },
+    { "id": "spit", "files": ["kenney/pluck_001.ogg"], "volume_db": -2, "pitch_spread": 0.05, "pitch": 0.55 },
+    { "id": "shot_cut", "files": ["kenney/chop.ogg"], "volume_db": 2, "pitch_spread": 0.05, "pitch": 1.25 },
+    { "id": "shot_back", "files": ["own/thump_heavy2.ogg"], "volume_db": 1, "pitch_spread": 0.04, "pitch": 1.2 },
+    { "id": "hop", "files": ["kenney/cloth1.ogg"], "volume_db": -4, "pitch_spread": 0.08, "pitch": 1.4 },
+    { "id": "pant", "files": ["own/whoosh_light2.ogg"], "volume_db": -4, "pitch": 0.6 },
+    { "id": "topple", "files": ["own/thump_heavy1.ogg"], "volume_db": 3, "pitch_spread": 0.05, "pitch": 0.85 },
+    { "id": "bark", "files": ["kenney/bookPlace1.ogg"], "volume_db": 0, "pitch_spread": 0.08, "pitch": 0.8 }
   ]
 }

@@ -9,6 +9,9 @@ public static class DuelValidator
     private const int MinTell = 24;
     private const int MinRedTell = 36;
 
+    /// <summary>A new question with a new button: time to look, think and press.</summary>
+    private const int MinRainTell = 75;
+
     /// <summary>A person answers a sign after about 11 to 19 ticks; the first version had 8 and nobody could parry.</summary>
     private const int MinCue = 16;
 
@@ -45,6 +48,8 @@ public static class DuelValidator
             {
                 Require(move.Then is null || monster.Moves.Any(item => item.Id == move.Then && item.Then is null), $"duel.{monster.Id}.{move.Id}.then");
                 Require(move.Stomp is null || (move.Stomp.FlightTicks < move.WindupTicks && move.Stomp.FlightTicks / 2 >= MinCue), $"duel.{monster.Id}.{move.Id}.stomp");
+                Require(move.Shot is null || (move.Shot.Count > 0 && move.Shot.GapTicks > 0 && move.ActiveTicks > (move.Shot.Count - 1) * move.Shot.GapTicks), $"duel.{monster.Id}.{move.Id}.shot");
+                Require(move.Rain is null || move.WindupTicks >= MinRainTell, $"duel.{monster.Id}.{move.Id}.rain");
                 Require(move.WindupTicks >= (move.Red ? MinRedTell : MinTell) && move.CueTicks >= MinCue && move.CueTicks < move.WindupTicks, $"duel.{monster.Id}.{move.Id}.tell");
             }
         }

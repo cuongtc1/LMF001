@@ -46,6 +46,7 @@ public sealed class DuelScript
         Seed = (ulong)Number(root, "seed", 1);
         Wave = Number(root, "wave", 0);
         EndTick = Number(root, "end_tick", 600);
+        Spawns = root.TryGetProperty("spawns", out var spawns) ? [.. spawns.EnumerateArray().Select(item => new DuelSpawnDef(item[0].GetString()!, item[1].GetSingle()))] : [];
         if (root.TryGetProperty("keys", out var keys))
         {
             foreach (var step in keys.EnumerateArray())
@@ -73,6 +74,9 @@ public sealed class DuelScript
     public ulong Seed { get; }
 
     public int Wave { get; }
+
+    /// <summary>A fight of its own instead of one from the arena file: "spawns": [["beetle", 1300], ...].</summary>
+    public IReadOnlyList<DuelSpawnDef> Spawns { get; }
 
     public int EndTick { get; }
 

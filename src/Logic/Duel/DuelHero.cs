@@ -38,6 +38,9 @@ public sealed class DuelHero
     private int _faceTo;
     private int _heldWhenPassed;
     private bool _hurtUnguarded;
+    private int _caught;
+    private int _loadLeft;
+    private int _exposed;
 
     public DuelHero(DuelHeroDef def, DuelArenaDef arena, DuelSpace space, AttackSetDef attacks, List<DuelEvent> events, float x, int facing)
     {
@@ -69,7 +72,7 @@ public sealed class DuelHero
 
     public ParryGuard Guard { get; }
 
-    /// <summary>X defends. Off, X only continues the combo on a broken monster.</summary>
+    /// <summary>X can parry (key 4 of the combat test). Off, X is held like an umbrella and needs no timing.</summary>
     public bool GuardAllowed { get; set; } = true;
 
     public AttackDef? Attack => _combo.Current;
@@ -95,6 +98,11 @@ public sealed class DuelHero
     public bool IsBlinking => _safe > 0;
 
     public bool GuardHit => _guardHit > 0;
+
+    /// <summary>1 while the next slash is a big one; grows while the guard catches a blue attack.</summary>
+    public float LoadShare => _loadLeft > 0 ? 1 : _caught / (float)_def.Load.CatchTicks;
+
+    public bool IsLoaded => _loadLeft > 0;
 
     public bool CanDash => !IsStunned && !BladeLive && _motor.CanDash(OnFloor);
 
@@ -172,6 +180,7 @@ public sealed class DuelHero
 
         var box = DuelBox.Attack(X, Y, Facing, attack.Hitbox);
         var hitstop = 0;
+        var loaded = IsLoaded;
         foreach (var monster in monsters)
         {
             if (!monster.IsAlive || !box.Overlaps(monster.Body) || !_hitThisSwing.Add(monster.Id))
@@ -180,8 +189,20 @@ public sealed class DuelHero
             }
 
             var broken = monster.State == DuelMonsterState.Broken;
-            monster.TakeSlash(DamageCalculator.Compute(_def.Attack, attack.DamageMultiplier, 0), attack.Stagger, X < monster.X ? 1 : -1, attack.Id);
-            hitstop = attack.HitstopTicks;
+            var direction = X < monster.X ? 1 : -1;
+            if (loaded)
+            {
+                _loadLeft = 0; // one swing may cut several monsters with it
+                _events.Add(new DuelEvent(DuelEventKind.LoadedHit, monster.X, 0, 0, monster.Id, attack.Id));
+                monster.TakeSlash(DamageCalculator.Compute(_def.Attack, attack.DamageMultiplier * _def.Load.DamageScale, 0), attack.Stagger + _def.Load.Posture, direction, attack.Id);
+                hitstop = _def.Load.HitstopTicks;
+            }
+            else
+            {
+                monster.TakeSlash(DamageCalculator.Compute(_def.Attack, attack.DamageMultiplier, 0), attack.Stagger, direction, attack.Id);
+                hitstop = Math.Max(hitstop, attack.HitstopTicks);
+            }
+
             if (broken && _passWanted)
             {
                 _passWanted = false;
@@ -191,6 +212,9 @@ public sealed class DuelHero
 
         return hitstop;
     }
+
+    /// <summary>The sword touches this place now.</summary>
+    public bool IsCutting(in DuelBox box) => BladeLive && DuelBox.Attack(X, Y, Facing, Attack!.Hitbox).Overlaps(box);
 
     /// <summary>A monster's hit arrives.</summary>
     public GuardResult TakeHit(int damage, bool red, int direction, out bool landed)
@@ -238,6 +262,38 @@ public sealed class DuelHero
         return result;
     }
 
+    /// <summary>One tick under a blue attack. It hurts little by little and never throws, so the guard can still go up.</summary>
+    public void StandInRain(DuelRainDef rain)
+    {
+        if (Guard.IsUp)
+        {
+            _exposed = 0;
+            _caught = Math.Min(_def.Load.CatchTicks, _caught + 1);
+            if (_caught == _def.Load.CatchTicks)
+            {
+                if (!IsLoaded)
+                {
+                    _events.Add(new DuelEvent(DuelEventKind.SwordLoaded, X, Y));
+                }
+
+                _loadLeft = _def.Load.KeepTicks;
+            }
+
+            return;
+        }
+
+        _exposed += 2; // one of them dries again each tick
+        if (_safe > 0 || Health.IsDead || _exposed < rain.EveryTicks)
+        {
+            return;
+        }
+
+        _exposed = 0;
+        var damage = Math.Min(rain.Damage, Health.Current - 1);
+        Health.Damage(damage);
+        _events.Add(new DuelEvent(DuelEventKind.Drenched, X, Y, damage));
+    }
+
     /// <summary>Pushed away without damage (the end of a posture break).</summary>
     public void Shove(int direction, float speed, int ticks)
     {
@@ -258,6 +314,13 @@ public sealed class DuelHero
         _stun = Math.Max(0, _stun - 1);
         _safe = Math.Max(0, _safe - 1);
         _guardHit = Math.Max(0, _guardHit - 1);
+        _exposed = Math.Max(0, _exposed - 1);
+        if (!Guard.IsUp)
+        {
+            _caught = 0;
+            _loadLeft = Math.Max(0, _loadLeft - 1);
+        }
+
         _push *= _def.Hurt.PushDecay;
         if (MathF.Abs(_push) < 20)
         {
@@ -313,7 +376,7 @@ public sealed class DuelHero
         {
             _passNext = true; // a fast Z Z X: the second Z still waits for its turn
         }
-        else if (GuardAllowed)
+        else
         {
             _guardBuffer = _def.Guard.BufferTicks;
         }
@@ -356,7 +419,7 @@ public sealed class DuelHero
         if (_passWanted && Phase is AttackPhase.Recovery or AttackPhase.None)
         {
             _passWanted = false; // the slash missed after all: the press was a guard
-            _guardBuffer = GuardAllowed ? _def.Guard.BufferTicks : 0;
+            _guardBuffer = _def.Guard.BufferTicks;
         }
 
         if (Guard.Committed)
@@ -365,8 +428,8 @@ public sealed class DuelHero
             return;
         }
 
-        // still holding X after a dash or a hit: the guard comes back, but only to block
-        var again = GuardAllowed && _guardBuffer == 0 && input.GuardHeld && !Guard.IsUp && Attack is null;
+        // still holding X after a dash, a slash or a hit: the guard comes back, but only to block
+        var again = _guardBuffer == 0 && input.GuardHeld && !Guard.IsUp && Attack is null;
         if ((_guardBuffer == 0 && !again) || BladeLive || IsDashing || !OnFloor)
         {
             return;
@@ -374,7 +437,15 @@ public sealed class DuelHero
 
         StopActions();
         Turn(input.MoveX);
-        Guard.Raise(!again);
+        if (GuardAllowed)
+        {
+            Guard.Raise(!again);
+        }
+        else
+        {
+            Guard.RaiseUmbrella();
+        }
+
         _events.Add(new DuelEvent(DuelEventKind.GuardUp, X, Y));
     }
 

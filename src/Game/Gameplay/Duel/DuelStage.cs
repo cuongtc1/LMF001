@@ -49,7 +49,8 @@ public partial class DuelStage : Node2D
 
         var data = GameServices.Data!;
         _script = DuelScript.FromArguments();
-        _sim = new DuelSim(data.Duel, data.AttackSet(data.Duel.Hero.AttackSet), _script?.Seed ?? GameServices.FreshSeed(), _script?.Wave ?? 0);
+        var duel = _script is { Spawns.Count: > 0 } ? data.Duel with { Arena = data.Duel.Arena with { Waves = [new DuelWaveDef("test", _script.Spawns)] } } : data.Duel;
+        _sim = new DuelSim(duel, data.AttackSet(data.Duel.Hero.AttackSet), _script?.Seed ?? GameServices.FreshSeed(), _script?.Wave ?? 0);
         if (_script is { NeedsGuard: true })
         {
             _sim.GuardAllowed = true;

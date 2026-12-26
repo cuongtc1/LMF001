@@ -3,14 +3,16 @@ using LumiFeast.Logic.Combat;
 namespace LumiFeast.Logic.Duel;
 
 /// <summary>
-/// One button, two meanings: the first ticks after the guard goes up parry, holding on blocks. A missed parry closes
-/// the window for a while, so pressing the button again and again is not a shield.
+/// Two guards on one button. The umbrella (the run): hold it, no timing, no reward against a yellow attack. The parry
+/// (key 4 of the combat test): the first ticks parry, holding on blocks; a missed parry closes the window for a while,
+/// so pressing the button again and again is not a shield.
 /// </summary>
 public sealed class ParryGuard(DuelGuardDef def)
 {
     private int _ticks;
     private bool _window;
     private bool _parried;
+    private bool _umbrella;
     private int _missed;
 
     public bool IsUp { get; private set; }
@@ -21,7 +23,19 @@ public sealed class ParryGuard(DuelGuardDef def)
     public bool JustMissed => _missed > 0;
 
     /// <summary>A tap keeps the guard up for the whole parry window, so letting go early does not cut it.</summary>
-    public bool Committed => IsUp && !_parried && _ticks < def.PerfectTicks;
+    public bool Committed => IsUp && !_umbrella && !_parried && _ticks < def.PerfectTicks;
+
+    /// <summary>The sword over the head: no timing, covers both sides.</summary>
+    public bool IsUmbrella => IsUp && _umbrella;
+
+    public void RaiseUmbrella()
+    {
+        Drop();
+        IsUp = true;
+        _umbrella = true;
+        _ticks = 0;
+        _parried = false;
+    }
 
     /// <param name="parry">False: this guard only blocks.</param>
     public void Raise(bool parry = true)
@@ -48,7 +62,11 @@ public sealed class ParryGuard(DuelGuardDef def)
         }
 
         _ticks++;
-        if (_ticks >= def.PerfectTicks)
+        if (_umbrella)
+        {
+            IsUp = held || _ticks < def.ShortestTicks;
+        }
+        else if (_ticks >= def.PerfectTicks)
         {
             CloseWindow();
             if (!held)
@@ -66,12 +84,13 @@ public sealed class ParryGuard(DuelGuardDef def)
     {
         CloseWindow();
         IsUp = false;
+        _umbrella = false;
     }
 
     /// <param name="hitDirection">The way the hit travels: 1 is to the right.</param>
     public GuardResult Resolve(bool red, int hitDirection, int facing)
     {
-        if (!IsUp || red || hitDirection == facing)
+        if (!IsUp || red || (hitDirection == facing && !_umbrella))
         {
             return GuardResult.None;
         }

@@ -107,11 +107,12 @@ public sealed class DuelEncounterTests
         Assert.Empty(sim.FloorWaves);
     }
 
-    /// <summary>Phase 1 brings the stomp, phase 2 the breath right after it.</summary>
+    /// <summary>Phase 1 brings the stomp, phase 2 the rain, phase 3 a breath right after the stomp. Each is seen alone first.</summary>
     [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    public void Every_phase_opens_with_its_question(int phase)
+    [InlineData(1, Stomp)]
+    [InlineData(2, "spore_rain")]
+    [InlineData(3, Stomp)]
+    public void Every_phase_opens_with_its_question(int phase, string opener)
     {
         var game = TestData.Game;
         var sim = new DuelSim(game.Duel, game.AttackSet(game.Duel.Hero.AttackSet), 1, 2);
@@ -128,8 +129,8 @@ public sealed class DuelEncounterTests
             }
         }
 
-        Assert.Equal((Stomp, DuelMonsterState.Approach), windups[0]);
-        Assert.Equal(phase == 2, windups[1] == (Breath, DuelMonsterState.Attack));
+        Assert.Equal((opener, DuelMonsterState.Approach), windups[0]);
+        Assert.Equal(phase == 3, windups[1] == (Breath, DuelMonsterState.Attack));
     }
 
     /// <summary>A player who presses anything at any time: no state outlives its numbers, no wave hits somebody above it.</summary>

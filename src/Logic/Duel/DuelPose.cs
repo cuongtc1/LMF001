@@ -18,6 +18,18 @@ public sealed class DuelPose(MonsterPoseDef def, int phaseTicks)
     private const float EmptyFlutter = 7;
     private const int EmptyTicks = 24;
     private const float ShoveStretch = 0.14f;
+    private const float HopStretch = 0.16f;
+    private const float HopTilt = 0.22f;
+    private const float PantSquash = 0.09f;
+    private const float PantSpeed = 0.3f;
+    private const int FlipTicks = 12;
+    private const float FlipHeight = 90;
+    private const float RockSpeed = 0.32f;
+    private const float Rock = 0.35f;
+    private const float RockCalm = 0.035f;
+
+    /// <summary>Where the middle of the body is, in shares of the picture's height.</summary>
+    private const float BodyMiddle = 0.4f;
 
     private readonly MonsterPose _body = new(def, 1, phaseTicks);
     private int _age = phaseTicks;
@@ -31,7 +43,7 @@ public sealed class DuelPose(MonsterPoseDef def, int phaseTicks)
         var state = monster.State switch
         {
             DuelMonsterState.Attack when monster.Move is { RushSpeed: > 0 } => MonsterState.Attack,
-            DuelMonsterState.Broken or DuelMonsterState.Recoil => MonsterState.Dizzy,
+            DuelMonsterState.Broken or DuelMonsterState.Recoil or DuelMonsterState.Tired => MonsterState.Dizzy,
             _ => MonsterState.Idle,
         };
         var pose = _body.Step(state, monster.TicksLeft, monster.VelocityX, true, 0, monster.Facing);
@@ -44,6 +56,21 @@ public sealed class DuelPose(MonsterPoseDef def, int phaseTicks)
         {
             _sinceLanding = monster is { State: DuelMonsterState.Attack, StateTicks: 0 } ? 0 : _sinceLanding + 1;
             return Squash(pose, LandSquash * Math.Max(0, 1 - (_sinceLanding / (float)LandTicks)));
+        }
+
+        if (monster.State == DuelMonsterState.Hop)
+        {
+            return Hop(pose, monster, monster.Def.Shy!);
+        }
+
+        if (monster.State == DuelMonsterState.Tired)
+        {
+            return Squash(pose, PantSquash * MathF.Sin(monster.StateTicks * PantSpeed));
+        }
+
+        if (monster.State == DuelMonsterState.Toppled)
+        {
+            return OnItsBack(monster);
         }
 
         if (monster is { State: DuelMonsterState.Recoil, Move.Breath: not null })
@@ -69,6 +96,32 @@ public sealed class DuelPose(MonsterPoseDef def, int phaseTicks)
     }
 
     private static Pose Squash(Pose pose, float squash) => pose with { ScaleX = pose.ScaleX + squash, ScaleY = pose.ScaleY - squash };
+
+    /// <summary>A duck, then a stretched jump that lands with a squash.</summary>
+    private static Pose Hop(Pose pose, DuelMonster monster, DuelShyDef shy)
+    {
+        if (monster.StateTicks <= shy.SquatTicks)
+        {
+            return Squash(pose, LandSquash * monster.StateTicks / shy.SquatTicks);
+        }
+
+        var share = (monster.StateTicks - shy.SquatTicks) / (float)shy.HopTicks;
+        return new Pose(0, -monster.HopHeight, 1 - (HopStretch * MathF.Cos(share * MathF.PI)), 1 + (HopStretch * MathF.Cos(share * MathF.PI)), HopTilt * MathF.Sign(monster.VelocityX) * (1 - (2 * share)));
+    }
+
+    /// <summary>Thrown up and over, then rocking on its back; at the end it rolls onto its feet again.</summary>
+    private static Pose OnItsBack(DuelMonster monster)
+    {
+        var height = monster.Def.View.Height;
+        var over = Math.Min(1, monster.StateTicks / (float)FlipTicks) * Math.Min(1, monster.TicksLeft / (float)FlipTicks);
+        var air = 4 * over * (1 - over) * FlipHeight;
+        var rock = MathF.Sin(monster.StateTicks * RockSpeed) * Rock * over * MathF.Exp(-monster.StateTicks * RockCalm);
+
+        // turned about the middle of the body, so the pivot at the feet has to move along
+        var turn = (MathF.PI * over * monster.Facing) + rock;
+        var middle = height * BodyMiddle;
+        return new Pose(-MathF.Sin(turn) * middle, -air - middle + (MathF.Cos(turn) * middle), 1, 1, turn);
+    }
 
     private Pose Windup(Pose pose, DuelMonster monster, DuelMoveDef move)
     {

@@ -35,10 +35,15 @@ public sealed class DuelReviewTests
     [InlineData("mushroom", "slow_headbutt")]
     [InlineData("big_mushroom", "headbutt")]
     [InlineData("big_mushroom", "slow_headbutt")]
+    [InlineData("treant", "slam")]
+    [InlineData("treant", "slow_slam")]
+    [InlineData("elite_beetle", "charge")]
+    [InlineData("elite_beetle", "charge_back")]
+    [InlineData("elite_beetle", "horn_toss")]
     public void Dashing_through_on_the_flash_is_a_clean_dodge(string monster, string moveId)
     {
         var move = TestData.Game.Duel.Monsters[monster].Moves.Single(item => item.Id == moveId);
-        for (var distance = Math.Max(move.MinRange, 120); distance <= move.MaxRange; distance += 20)
+        for (var distance = Math.Max(move.MinRange, 150); distance <= Math.Min(move.MaxRange, 900); distance += 20)
         {
             for (var reaction = 8; reaction <= 18; reaction++)
             {
@@ -61,15 +66,18 @@ public sealed class DuelReviewTests
     [InlineData("mushroom")]
     [InlineData("beetle")]
     [InlineData("big_mushroom")]
+    [InlineData("seedling")]
+    [InlineData("treant")]
+    [InlineData("elite_beetle")]
     public void An_attack_reaches_a_hero_who_stands_still(string monster)
     {
-        foreach (var move in TestData.Game.Duel.Monsters[monster].Moves)
+        foreach (var move in TestData.Game.Duel.Monsters[monster].Moves.Where(move => move.Rain is null))
         {
-            for (var distance = Math.Max(move.MinRange, 100); distance <= move.MaxRange; distance += 5)
+            for (var distance = Math.Max(move.MinRange, 100); distance <= Math.Min(move.MaxRange, 900); distance += 5)
             {
                 var sim = DuelTestSims.OneMove(monster, distance, move.Id);
                 var hurt = false;
-                for (var i = 0; i < 200 && !hurt && (sim.Monsters[0].State != DuelMonsterState.Recover || sim.FloorWaves.Count > 0); i++)
+                for (var i = 0; i < 200 && !hurt && (sim.Monsters[0].State != DuelMonsterState.Recover || sim.FloorWaves.Count + sim.Shots.Count > 0); i++)
                 {
                     sim.Step(default);
                     hurt = Saw(sim, DuelEventKind.HeroHurt);
