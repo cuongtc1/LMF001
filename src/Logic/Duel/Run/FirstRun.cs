@@ -213,7 +213,7 @@ public sealed class FirstRun
     private void StepWake()
     {
         var inside = _side < 0 ? Sim.Hero.X : Room.Width - Sim.Hero.X;
-        if (Map.State.Cleared || inside < _def.WakeDistance)
+        if (Map.State.Cleared || inside < (Room.Wake ?? _def.WakeDistance))
         {
             return;
         }

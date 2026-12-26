@@ -74,6 +74,7 @@ public sealed record RunLedgeArtDef(string Sprite, float Left, float Right, floa
 /// <param name="Rival">Whoever has seen that room cannot enter this one any more, and the other way round.</param>
 /// <param name="Friend">The monster that comes along after the fight.</param>
 /// <param name="Signs">Boards that teach a key or a colour.</param>
+/// <param name="Wake">The fight begins this far inside; without it like everywhere (<see cref="FirstRunDef.WakeDistance"/>).</param>
 public sealed record RunRoomDef(
     string Id,
     RunRoomKind Kind,
@@ -88,7 +89,8 @@ public sealed record RunRoomDef(
     float? CampX = null,
     string? Rival = null,
     string? Friend = null,
-    IReadOnlyList<RunSignDef>? Signs = null)
+    IReadOnlyList<RunSignDef>? Signs = null,
+    float? Wake = null)
 {
     public RunExitDef? ExitTo(string room) => Exits.FirstOrDefault(exit => exit.To == room);
 }
@@ -105,4 +107,5 @@ public sealed record RunPointDef(float X, float Y = 0);
 
 /// <param name="Text">A message key.</param>
 /// <param name="Color">Of the words, when they are about a colour in the fight.</param>
-public sealed record RunSignDef(float X, string Text, string? Color = null);
+/// <param name="Picture">The sign over the monster that these words answer, so it is known before anybody reads.</param>
+public sealed record RunSignDef(float X, string Text, string? Color = null, string? Picture = null);

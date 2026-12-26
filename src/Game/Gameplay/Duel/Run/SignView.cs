@@ -15,6 +15,8 @@ public partial class SignView : Node2D
     private const float Line = 5;
     private const int FontSize = 38;
     private const float PictureSize = 104;
+    private const float WordPictureSize = 72;
+    private const int PictureGap = 14;
     private static readonly Color Wood = new("7d4b2e");
     private static readonly Color Light = new("a86a40");
     private static readonly Color Grain = new("673a24");
@@ -42,7 +44,16 @@ public partial class SignView : Node2D
     {
         var label = UiCommon.OutlinedLabel(FontSize, GameServices.Messages.Get(sign.Text));
         label.AddThemeColorOverride("font_color", sign.Color is null ? Bright : new Color(sign.Color));
-        return new SignView(label, Side);
+        if (sign.Picture is null)
+        {
+            return new SignView(label, Side);
+        }
+
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", PictureGap);
+        row.AddChild(new TextureRect { Texture = GameServices.Texture(sign.Picture), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, CustomMinimumSize = Vector2.One * WordPictureSize });
+        row.AddChild(label);
+        return new SignView(row, Side);
     }
 
     public static SignView Picture(Texture2D picture) => new(

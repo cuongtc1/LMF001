@@ -10,39 +10,50 @@ using LumiFeast.Logic.Duel;
 namespace LumiFeast.Game.Gameplay.Duel;
 
 /// <summary>
-/// The blue attack: during the warning the light goes and the whole floor glows blue, then drops fall everywhere. They
-/// burst on the raised guard and leave a dry place under it. Only a picture: the rule is <see cref="DuelHero.StandInRain"/>.
+/// The blue attack: during the warning the light goes and a blue glow rises from the whole floor, then drops fall
+/// everywhere, behind the bodies and the signs. They burst on the raised guard and leave a dry place under it. Only a
+/// picture: the rule is <see cref="DuelHero.StandInRain"/>.
 /// </summary>
 public partial class RainView : Node2D
 {
     private const float ViewHeight = 1000;
     private const float DropSpeed = 1500;
     private const float Slant = -130;
-    private const int DropsPerTick = 5;
+    private const int DropsPerTick = 2;
     private const int FallTicks = (int)(ViewHeight / DropSpeed / TickSeconds);
     private const float DomeWidth = 105;
     private const float DomeTop = 205;
     private const float DarkTo = 0.4f;
-    private const float FloorTo = 0.9f;
+    private const float GlowTo = 0.55f;
     private const float Fade = 0.04f;
-    private const float FloorBand = 60;
+    private const float GlowHeight = 230;
+
+    /// <summary>The glow is strongest at the floor line, which lies this far down in it.</summary>
+    private const float GlowLine = 0.86f;
     private const int CaughtSoundTicks = 7;
     private const int FallSoundTicks = 24;
-    private const float DropHeight = 62;
-    private const int BurstEvery = 3;
+    private const float DropHeight = 44;
+    private const int BurstEvery = 4;
     private const string DropPicture = "assets/vfx/common/spore_drop.png";
     private const string Burst = "spore_burst";
     private const float TickSeconds = 1f / 60f;
-    private const int BehindBodies = -4;
+    private const int BehindSigns = -6;
 
     private static readonly Color Dark = new("0a1c4a");
-    private static readonly Color Floor = new("4f9dff");
+    private static readonly Color Glow = new("4f9dff");
     private static readonly Color Tail = new("bfe4ff");
+    private static readonly Color Pale = new(1, 1, 1, 0.75f);
 
     private readonly List<Vector2> _drops = [];
     private readonly RandomNumberGenerator _random = new();
-    private readonly ColorRect _dark = new() { ZIndex = BehindBodies - 2, Color = Dark, MouseFilter = Control.MouseFilterEnum.Ignore };
-    private readonly ColorRect _floor = new() { ZIndex = BehindBodies, Color = Floor, MouseFilter = Control.MouseFilterEnum.Ignore };
+    private readonly ColorRect _dark = new() { Color = Dark, MouseFilter = Control.MouseFilterEnum.Ignore };
+    private readonly TextureRect _glow = new()
+    {
+        Texture = new GradientTexture2D { Width = 4, Height = 128, FillFrom = Vector2.Zero, FillTo = Vector2.Down, Gradient = new Gradient { Offsets = [0, GlowLine, 1], Colors = [new Color(Glow, 0), Glow, new Color(Glow, 0)] } },
+        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+        MouseFilter = Control.MouseFilterEnum.Ignore,
+    };
+    private readonly Node2D _falling = new();
     private Puffs _puffs = null!;
     private GameFeel _feel = null!;
 
@@ -57,11 +68,11 @@ public partial class RainView : Node2D
     {
         _feel = feel;
         _puffs = puffs;
-        ZIndex = GameConstants.PlayerZIndex + 3;
-        _dark.ZAsRelative = false;
-        _floor.ZAsRelative = false;
+        ZIndex = BehindSigns;
         AddChild(_dark);
-        AddChild(_floor);
+        AddChild(_glow);
+        AddChild(_falling);
+        _falling.Draw += DrawDrops;
     }
 
     /// <summary>One tick. Call it only while the fight is not frozen.</summary>
@@ -78,19 +89,19 @@ public partial class RainView : Node2D
         }
 
         Fall(sim.Hero, groundY);
-        QueueRedraw();
+        _falling.QueueRedraw();
     }
 
-    public override void _Draw()
+    private void DrawDrops()
     {
         var way = new Vector2(Slant, DropSpeed).Normalized();
         var picture = GameServices.Texture(DropPicture);
         var size = picture.GetSize() * (DropHeight / picture.GetHeight());
         foreach (var drop in _drops)
         {
-            DrawSetTransform(drop, way.Angle() - (Mathf.Pi / 2), Vector2.One);
-            DrawLine(new Vector2(0, -DropHeight * 1.9f), new Vector2(0, -DropHeight * 0.8f), new Color(Tail, 0.5f), 5);
-            DrawTextureRect(picture, new Rect2(-size.X / 2, -size.Y, size), false);
+            _falling.DrawSetTransform(drop, way.Angle() - (Mathf.Pi / 2), Vector2.One);
+            _falling.DrawLine(new Vector2(0, -DropHeight * 1.9f), new Vector2(0, -DropHeight * 0.8f), new Color(Tail, 0.45f), 3);
+            _falling.DrawTextureRect(picture, new Rect2(-size.X / 2, -size.Y, size), false, Pale);
         }
     }
 
@@ -100,9 +111,9 @@ public partial class RainView : Node2D
         _dark.Size = new Vector2(width + 800, 1400);
         _dark.Color = new Color(Dark, _shown * DarkTo);
         var beat = 0.75f + (0.25f * Mathf.Sin(_tick * 0.21f));
-        _floor.Position = new Vector2(-400, groundY);
-        _floor.Size = new Vector2(width + 800, FloorBand);
-        _floor.Color = new Color(Floor, _shown * FloorTo * beat);
+        _glow.Position = new Vector2(-400, groundY - (GlowHeight * GlowLine));
+        _glow.Size = new Vector2(width + 800, GlowHeight);
+        _glow.Modulate = new Color(1, 1, 1, _shown * GlowTo * beat);
     }
 
     private void Pour(float groundY)

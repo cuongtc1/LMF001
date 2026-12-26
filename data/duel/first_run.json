@@ -66,7 +66,7 @@
     },
     {
       "id": "fork", "kind": "fork", "map_x": 3, "map_y": 0, "width": 2100, "look": "late",
-      "signs": [{"x": 540, "text": "run.sign.guard", "color": "7db8ff"}],
+      "signs": [{"x": 610, "text": "run.sign.guard", "color": "7db8ff", "picture": "assets/vfx/common/shield_sign.png"}],
       "exits": [{"to": "bend", "side": -1}, {"to": "nest", "side": 1, "y": -410}, {"to": "den", "side": 1}],
       "ledges": [{"x": 1420, "y": -205, "width": 440}, {"x": 1840, "y": -410, "width": 640}],
       "waves": [
@@ -91,7 +91,7 @@
       "exits": [{"to": "nest", "side": -1}, {"to": "den", "side": -1}, {"to": "crossing", "side": 1}]
     },
     {
-      "id": "crossing", "kind": "fight", "map_x": 6, "map_y": 0, "width": 3300, "look": "dusk",
+      "id": "crossing", "kind": "fight", "map_x": 6, "map_y": 0, "width": 3300, "look": "dusk", "wake": 1450,
       "exits": [{"to": "camp_1", "side": -1}, {"to": "ruins", "side": 1}],
       "ledges": [{"x": 1650, "y": -205, "width": 640}],
       "waves": [
