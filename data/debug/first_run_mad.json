@@ -1,0 +1,2 @@
+{ "bot": "human_reader", "seed": 11, "way": "den", "explores": true, "runs": 6, "hands": true, "mad_keys": 0.03, "end_tick": 40000,
+  "shot_on": ["NewFriend", "SatDown", "Chosen", "HeroDown"], "shot_delays": [3, 40], "shot_every": 600 }

@@ -1,0 +1,14 @@
+{ "bot": "human_reader", "seed": 5, "way": "nest", "explores": true, "runs": 1, "hands": true, "end_tick": 24000,
+  "keys": [
+    ["Entered:path", 0, "Z", 90], ["Entered:path", 2, "Shift", 60],
+    ["GatesShut:path", 0, "X", 40], ["GatesShut:path", 5, "Z", 6], ["Cleared:path", 1, "Shift", 30], ["Cleared:path", 2, "Up", 30],
+    ["Entered:bend", 0, "X", 120], ["Entered:bend", 60, "Left", 400],
+    ["Entered:fork", 0, "Up", 50], ["GatesShut:fork", 0, "Left", 30],
+    ["Entered:nest", 2, "Left", 90], ["ChestOpen:nest", 0, "Z", 60], ["ChestOpen:nest", 3, "Shift", 20], ["ChestOpen:nest", 40, "Left", 260],
+    ["Entered:camp_1", 80, "X", 200], ["SatDown:camp_1", 0, "Z", 10], ["SatDown:camp_1", 12, "Z", 5], ["SatDown:camp_1", 20, "Right", 60], ["SatDown:camp_1", 30, "Shift", 5],
+    ["Chosen:camp_1", 1, "Z", 60], ["Chosen:camp_1", 3, "X", 60], ["Chosen:camp_1", 4, "Up", 30],
+    ["Entered:crossing", 0, "Down", 60], ["Cleared:crossing", 1, "X", 90],
+    ["Entered:ruins", 0, "Shift", 200], ["Entered:camp_2", 100, "Shift", 30], ["Entered:camp_2", 104, "Z", 8],
+    ["SatDown:camp_2", 0, "Up", 200], ["Entered:hollow", 0, "Z", 60]
+  ],
+  "shot_on": ["Entered", "GatesShut", "ChestOpen", "SatDown", "Chosen", "Cleared", "RainWarning", "RainStarted", "SwordLoaded"], "shot_delays": [2, 14, 50], "shot_every": 200 }

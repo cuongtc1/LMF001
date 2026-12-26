@@ -1,0 +1,8 @@
+{ "bot": "reader", "seed": 7, "way": "nest", "explores": true, "runs": 1, "hands": true, "end_tick": 20000,
+  "keys": [
+    ["Entered:path", 40, "Left", 200],
+    ["RainStarted:fork", 60, "X", 200],
+    ["Entered:nest", 30, "Left", 120], ["Entered:nest", 160, "Down", 60], ["Entered:nest", 230, "Right", 160], ["Entered:nest", 300, "Shift", 5], ["Entered:nest", 340, "Up", 20],
+    ["ChestOpen:loft", 60, "Left", 330], ["ChestOpen:loft", 300, "Down", 40]
+  ],
+  "shot_on": ["Entered", "Cleared", "RainStarted"], "shot_delays": [1, 6, 12, 20, 60, 150, 220, 330], "shot_every": 0 }
