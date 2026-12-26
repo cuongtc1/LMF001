@@ -18,6 +18,7 @@ public partial class SpineDuelHero : Node2D, IDuelHeroView
 
     private readonly SpineLumiView _lumi = new();
     private readonly SwordTrail _trail = new() { ZIndex = 1 };
+    private readonly BladeGlow _glow = new();
     private AttackSetDef _attacks = null!;
     private Color _flashColor = Colors.White;
     private float _flash;
@@ -33,9 +34,20 @@ public partial class SpineDuelHero : Node2D, IDuelHeroView
 
     public bool TrailOn { get; init; } = true;
 
+    /// <summary>For poses and one-time clips by name.</summary>
+    public SpineLumiView Lumi => _lumi;
+
+    /// <summary>0..1: what the held guard has loaded into the sword (glow and trail).</summary>
+    public float Charge
+    {
+        get => _trail.Charge;
+        set => _trail.Charge = value;
+    }
+
     public void Setup(SpineViewDef view, AttackSetDef attacks)
     {
         _attacks = attacks;
+        AddChild(_glow);
         AddChild(_lumi);
         _lumi.Setup(view);
         AddChild(_trail);
@@ -83,7 +95,7 @@ public partial class SpineDuelHero : Node2D, IDuelHeroView
     /// <summary>Runs after Spine moved the bones, once per shown tick.</summary>
     private void FollowBlade()
     {
-        if (!_pending || !TrailOn)
+        if (!_pending)
         {
             return;
         }
@@ -91,6 +103,11 @@ public partial class SpineDuelHero : Node2D, IDuelHeroView
         _pending = false;
         var bone = _lumi.Sprite.GetGlobalBoneTransform(WeaponBone);
         var toHere = _trail.GlobalTransform.AffineInverse();
-        _trail.Step(toHere * bone.Origin, toHere * (bone * new Vector2(0, -BladeLength)), _cutting);
+        var (hand, tip) = (toHere * bone.Origin, toHere * (bone * new Vector2(0, -BladeLength)));
+        _glow.Step(hand, tip, Charge);
+        if (TrailOn)
+        {
+            _trail.Step(hand, tip, _cutting);
+        }
     }
 }

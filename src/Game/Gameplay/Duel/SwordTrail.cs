@@ -7,12 +7,22 @@ namespace LumiFeast.Game.Gameplay.Duel;
 public partial class SwordTrail : Node2D
 {
     private const float Life = 6;
+    private const float LoadedLife = 11;
+    private const float LoadedReach = 0.14f; // the loaded cut reaches a little past the blade
     private const int StepsPerTick = 8;
     private const float InnerEdge = 0.5f;
     private const float Strength = 1f;
+    private const float RimShare = 0.3f;
     private static readonly Color Core = new(1f, 0.98f, 0.9f);
+    private static readonly Color Loaded = new(0.35f, 0.66f, 1f);
+    private static readonly Color LoadedEdge = new(0.93f, 0.98f, 1f);
 
     private readonly List<(Vector2 Hand, float Angle, float Reach, float Age)> _marks = [];
+
+    /// <summary>0..1: how much the sword has stored. The cut of a loaded sword leaves a longer, wider, blue trail.</summary>
+    public float Charge { get; set; }
+
+    private float LifeNow => Mathf.Lerp(Life, LoadedLife, Charge);
 
     public void Clear()
     {
@@ -26,7 +36,7 @@ public partial class SwordTrail : Node2D
         for (var index = _marks.Count - 1; index >= 0; index--)
         {
             var mark = _marks[index];
-            if (mark.Age + 1 >= Life)
+            if (mark.Age + 1 >= LifeNow)
             {
                 _marks.RemoveAt(index);
                 continue;
@@ -37,7 +47,7 @@ public partial class SwordTrail : Node2D
 
         if (swinging)
         {
-            var blade = tip - hand;
+            var blade = (tip - hand) * (1 + (LoadedReach * Charge));
             var angle = blade.Angle();
             if (_marks.Count > 0)
             {
@@ -61,7 +71,7 @@ public partial class SwordTrail : Node2D
         for (var index = 1; index < _marks.Count; index++)
         {
             var (a, b) = (_marks[index - 1], _marks[index]);
-            var (fadeA, fadeB) = (1 - (a.Age / Life), 1 - (b.Age / Life));
+            var (fadeA, fadeB) = (Fade(a.Age), Fade(b.Age));
             var (outerA, innerA) = Edge(a, fadeA);
             var (outerB, innerB) = Edge(b, fadeB);
             if (outerA.DistanceSquaredTo(outerB) < 1)
@@ -70,10 +80,18 @@ public partial class SwordTrail : Node2D
             }
 
             DrawPrimitive([outerA, outerB, innerB, innerA], [Tint(fadeA, 1), Tint(fadeB, 1), Tint(fadeB, 0), Tint(fadeA, 0)], []);
+            if (Charge > 0)
+            {
+                var (rimA, rimB) = (outerA.Lerp(innerA, RimShare), outerB.Lerp(innerB, RimShare));
+                var (lightA, lightB) = (new Color(LoadedEdge, fadeA * Charge), new Color(LoadedEdge, fadeB * Charge));
+                DrawPrimitive([outerA, outerB, rimB, rimA], [lightA, lightB, new Color(Loaded, 0), new Color(Loaded, 0)], []);
+            }
         }
     }
 
-    private static Color Tint(float fade, float edge) => new(Core, fade * fade * Strength * edge);
+    private float Fade(float age) => Mathf.Max(0, 1 - (age / LifeNow));
+
+    private Color Tint(float fade, float edge) => new(Core.Lerp(Loaded, Charge), fade * fade * Strength * edge);
 
     private static (Vector2 Outer, Vector2 Inner) Edge((Vector2 Hand, float Angle, float Reach, float Age) mark, float fade)
     {

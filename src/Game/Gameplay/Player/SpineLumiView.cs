@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using LumiFeast.Game.Common;
 using LumiFeast.Logic.Data;
@@ -16,6 +17,14 @@ public partial class SpineLumiView : Node2D, ICharacterView
     private const float RunSpeedThreshold = 40;
     private const int BlinkTicks = 4;
     private const int Track = 0;
+    private const int OverTrack = 1;
+    private const float SlowestGait = 0.6f;
+    private const float FastestGait = 1.4f;
+    private const string EatClip = "pickup";
+    private const string EatingHand = "hand_L";
+    private const float DishSize = 42;
+    private static readonly int[] Bites = [10, 16]; // ticks of the clip at which her mouth reaches the dish
+    private static readonly Vector2 DishInHand = new(6, -6);
 
     private static readonly Color CounterGlow = new(1.5f, 1.3f, 0.6f);
 
@@ -23,6 +32,11 @@ public partial class SpineLumiView : Node2D, ICharacterView
     private SpineSprite _sprite = null!;
     private SpineSkeletonDataResource _data = null!;
     private SpineTrackEntry? _entry;
+    private SpineTrackEntry? _gait;
+    private string? _overPose;
+    private int _overTicks;
+    private Sprite2D _dish = null!;
+    private int _dishTicks;
     private string _clip = string.Empty;
     private int _swingId = -1;
     private float _clipSeconds;
@@ -32,6 +46,39 @@ public partial class SpineLumiView : Node2D, ICharacterView
     private int _blink;
 
     public SpineSprite Sprite => _sprite;
+
+    /// <summary>
+    /// A clip to stay in, by name (guard_high, camp_sit, victory); null lets go. A clip "name_in" plays first and "name_out" last,
+    /// when the skeleton has them. Attacks, a hit and a fall still come before it.
+    /// </summary>
+    public string? Pose { get; set; }
+
+    /// <summary>Plays a clip once on top of what the body is doing (guard_high_hit, pickup). Only the bones it holds are touched.</summary>
+    public void PlayOver(string clip)
+    {
+        var state = _sprite.GetAnimationState();
+        if (_overTicks > 0)
+        {
+            state.SetAnimation(clip, false, OverTrack);
+        }
+        else
+        {
+            state.SetEmptyAnimation(OverTrack, 0);
+            state.AddAnimation(clip, 0, false, OverTrack).SetMixDuration(_view.MixSeconds);
+        }
+
+        state.AddEmptyAnimation(OverTrack, _view.MixSeconds, 0);
+        (_overTicks, _overPose) = (Ticks(clip), Pose);
+    }
+
+    /// <summary>A quick bite of a dish, standing or running (clip pickup, 28 ticks). The dish is gone after the last bite.</summary>
+    public void Eat(Texture2D dish)
+    {
+        PlayOver(EatClip);
+        _dish.Texture = dish;
+        _dishTicks = 0;
+        _dish.Visible = true;
+    }
 
     public void Setup(SpineViewDef view)
     {
@@ -43,6 +90,9 @@ public partial class SpineLumiView : Node2D, ICharacterView
         _sprite = new SpineSprite { Scale = Vector2.One * view.Scale, TextureFilter = TextureFilterEnum.LinearWithMipmaps };
         _sprite.Set("skeleton_data_res", _data);
         AddChild(_sprite);
+        _dish = new Sprite2D { Visible = false, TextureFilter = TextureFilterEnum.LinearWithMipmaps };
+        AddChild(_dish);
+        _sprite.WorldTransformsChanged += _ => HoldDish();
         _sprite.GetSkeleton().SetSkinByName(view.Skin);
         _sprite.GetSkeleton().SetSlotsToSetupPose();
         Play(view.Idle, true, 1);
@@ -51,6 +101,15 @@ public partial class SpineLumiView : Node2D, ICharacterView
     public void Show(in ViewState state)
     {
         ShowBody(state);
+        _overTicks = Mathf.Max(0, _overTicks - 1);
+        if (_overTicks > 0 && _overPose != Pose)
+        {
+            _sprite.GetAnimationState().SetEmptyAnimation(OverTrack, _view.MixSeconds);
+            _overTicks = 0;
+        }
+
+        _dishTicks++;
+
         if (state.Attacking)
         {
             ShowAttack(state);
@@ -65,6 +124,9 @@ public partial class SpineLumiView : Node2D, ICharacterView
         {
             Enter(from, clip);
         }
+
+        // the feet stay on the floor at any speed
+        _gait?.SetTimeScale(Mathf.Clamp(Mathf.Abs(state.VelocityX) / (clip == _view.Run ? _view.RunClipSpeed : _view.SprintClipSpeed), SlowestGait, FastestGait));
     }
 
     /// <summary>The skeleton may hold a clip "from_to" for a change that needs its own way there.</summary>
@@ -76,7 +138,7 @@ public partial class SpineLumiView : Node2D, ICharacterView
 
     private void Enter(string from, string clip)
     {
-        var between = clip == _view.Guard && from != _view.GuardHit ? _view.GuardRaise : Between(from, clip);
+        var between = clip == _view.Guard && from != _view.GuardHit ? _view.GuardRaise : Between(from, clip) ?? Between(clip, "in") ?? (clip == _view.Idle ? Between(from, "out") : null);
         if (between is null)
         {
             Play(clip, IsLoop(clip), 1);
@@ -84,12 +146,15 @@ public partial class SpineLumiView : Node2D, ICharacterView
         }
 
         Play(between, false, 1);
-        _sprite.GetAnimationState().AddAnimation(clip, 0, IsLoop(clip), Track);
+        var next = _sprite.GetAnimationState().AddAnimation(clip, 0, IsLoop(clip), Track);
+        _gait = IsGait(clip) ? next : null;
         _clip = clip;
     }
 
+    private bool IsGait(string clip) => clip == _view.Run || clip == _view.Sprint;
+
     private bool IsLoop(string clip) =>
-        clip == _view.Idle || clip == _view.Run || clip == _view.Sprint || clip == _view.Fall || clip == _view.Guard;
+        IsGait(clip) || clip == _view.Idle || clip == _view.Fall || clip == _view.Guard || clip == Pose;
 
     private string PickClip(in ViewState state)
     {
@@ -107,6 +172,11 @@ public partial class SpineLumiView : Node2D, ICharacterView
         if (state.Hurt)
         {
             return _view.Hurt;
+        }
+
+        if (Pose is not null)
+        {
+            return Pose;
         }
 
         if (state.GuardHit)
@@ -155,11 +225,25 @@ public partial class SpineLumiView : Node2D, ICharacterView
         _clipSeconds = _data.FindAnimation(clip).GetDuration();
         _entry = _sprite.GetAnimationState().SetAnimation(clip, loop, Track);
         _entry.SetTimeScale(timeScale);
+        _gait = IsGait(clip) ? _entry : null;
         if (clip == _view.Dash || clip == _view.Hurt || clip == _view.GuardRaise)
         {
             _entry.SetMixDuration(0); // these answer something that already happened: the strong pose shows at once
         }
     }
+
+    private void HoldDish()
+    {
+        var left = Bites.Count(tick => _dishTicks < tick) / (float)Bites.Length;
+        _dish.Visible &= left > 0 && _overTicks > 0;
+        if (_dish.Visible)
+        {
+            _dish.Position = (GlobalTransform.AffineInverse() * _sprite.GetGlobalBoneTransform(EatingHand).Origin) + DishInHand;
+            _dish.Scale = Vector2.One * (DishSize / _dish.Texture.GetHeight()) * Mathf.Sqrt(left);
+        }
+    }
+
+    private int Ticks(string clip) => Mathf.RoundToInt(_data.FindAnimation(clip).GetDuration() * Engine.PhysicsTicksPerSecond);
 
     private void ShowBody(in ViewState state)
     {
@@ -167,7 +251,7 @@ public partial class SpineLumiView : Node2D, ICharacterView
         if (state.OnFloor && !_wasOnFloor)
         {
             _squash = LandSquash;
-            _landingTicks = Mathf.RoundToInt(_data.FindAnimation(_view.Land).GetDuration() * Engine.PhysicsTicksPerSecond);
+            _landingTicks = Ticks(_view.Land);
         }
 
         _wasOnFloor = state.OnFloor;
