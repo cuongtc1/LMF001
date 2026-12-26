@@ -37,6 +37,9 @@ public sealed class GameData
     /// <summary>Dishes, sword techniques and friends of a run.</summary>
     public required Duel.Boons.BoonsDef Boons { get; init; }
 
+    /// <summary>Rooms from the meadow to the boss.</summary>
+    public required Duel.Run.FirstRunDef FirstRun { get; init; }
+
     public CharacterDef Character(string id) => Find(Characters, id);
 
     public AttackSetDef AttackSet(string id) => Find(AttackSets, id);

@@ -196,6 +196,11 @@ public sealed class ReactingBot(SeededRandom random, Answer answer, Reads reads,
             return new DuelInput(_jumpTo, JumpHeld: _jumping > _letGoAt);
         }
 
+        foreach (var gone in _pending.Keys.Where(id => sim.Monsters.All(monster => monster.Id != id)).ToList())
+        {
+            _pending.Remove(gone); // left behind in another room
+        }
+
         foreach (var monster in sim.Monsters)
         {
             Watch(monster);

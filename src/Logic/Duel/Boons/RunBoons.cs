@@ -182,7 +182,7 @@ public sealed class RunBoons
         var near = sim.Monsters.Where(other => other.IsAlive).MinBy(other => MathF.Abs(other.X - hero.X));
         var ahead = near is null ? hero.Facing : near.X < hero.X ? -1 : 1;
         var half = monster.Body.Width / 2;
-        var place = Math.Clamp(hero.X - (ahead * _def.FriendRules.Spacing), half, sim.Def.Arena.Width - half);
+        var place = Math.Clamp(hero.X - (ahead * _def.FriendRules.Spacing), half, sim.Space.Width - half);
         Friend ??= new Friend(monster, _def.Friends[_friendId], _def.FriendRules, place, ahead);
         if (Friend.State == FriendState.Follow && MathF.Abs(Friend.X - place) > LostDistance)
         {

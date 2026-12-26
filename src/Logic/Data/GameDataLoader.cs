@@ -1,7 +1,9 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using LumiFeast.Logic.Common;
 using LumiFeast.Logic.Duel;
 using LumiFeast.Logic.Duel.Boons;
+using LumiFeast.Logic.Duel.Run;
 
 namespace LumiFeast.Logic.Data;
 
@@ -16,6 +18,7 @@ public sealed class GameDataLoader(IDataSource source)
         RespectRequiredConstructorParameters = true,
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower) },
     };
 
     public GameData Load()
@@ -37,6 +40,7 @@ public sealed class GameDataLoader(IDataSource source)
             AmuletSets = ReadFolder<AmuletSetDef>(DataPaths.Amulets, def => def.Id),
             Duel = new DuelDef(Read<DuelArenaDef>(DataPaths.DuelArena), Read<DuelHeroDef>(DataPaths.DuelHero), ReadFolder<DuelMonsterDef>(DataPaths.DuelMonsters, def => def.Id)),
             Boons = Read<BoonsDef>(DataPaths.Boons),
+            FirstRun = Read<FirstRunDef>(DataPaths.FirstRun),
         };
         GameDataValidator.Validate(data);
         return data;
