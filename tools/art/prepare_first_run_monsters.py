@@ -12,7 +12,7 @@ OUT = 'assets/monsters/combat_test'
 # x of the body's middle in each picture; flames, arms and cheeks do not count
 MIDDLES = {
     'seedling': {'idle': 164, 'windup': 161, 'attack': 161, 'hop': 196, 'broken': 145, 'healed': 130},
-    'treant': {'idle': 178, 'guard': 182, 'windup': 180, 'attack': 207, 'broken': 181, 'healed': 166},
+    'treant': {'idle': 178, 'guard': 182, 'windup': 180, 'broken': 181, 'healed': 166},
 }
 
 

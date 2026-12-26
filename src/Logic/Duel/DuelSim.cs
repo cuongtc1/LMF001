@@ -247,10 +247,15 @@ public sealed class DuelSim
     /// (a breath, rain) waits until nobody else attacks, and then nobody else starts.
     /// </summary>
     private bool MayHitIn(DuelMonster monster, DuelMoveDef move, int ticks) => State == DuelState.Fighting
+        && !(move.Shot is not null && IsInTheBackOfAFight(monster))
         && _shots.All(shot => shot.ContactIn(Hero) is not { } seed || (!move.WantsSilence && Math.Abs(seed - ticks) >= _def.Arena.ShotGapTicks))
         && _monsters.All(other => other == monster || (other.SinceContact + ticks >= Gap(move, null)
             && (other.ContactIn(Hero) is not { } contact
                 || (!move.WantsSilence && !other.Move!.WantsSilence && Math.Abs(contact - ticks) >= Gap(move, other.Move)))));
+
+    /// <summary>The hero fights somebody else and looks the other way: a shot now could not be seen coming.</summary>
+    private bool IsInTheBackOfAFight(DuelMonster monster) => Math.Sign(monster.X - Hero.X) == -Hero.Facing
+        && _monsters.Any(other => other != monster && other.IsAlive && Math.Sign(other.X - Hero.X) == Hero.Facing && Math.Abs(other.X - Hero.X) <= _def.Arena.FaceReach);
 
     /// <summary>A seed needs more room: the dash through the other attack may run right into it.</summary>
     private int Gap(DuelMoveDef move, DuelMoveDef? other) => move.Shot is null && other?.Shot is null ? _def.Arena.AttackGapTicks : _def.Arena.ShotGapTicks;

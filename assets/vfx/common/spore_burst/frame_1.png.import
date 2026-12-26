@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bot5r2mc2j313"
-path="res://.godot/imported/attack.png-ded67d665634cffe8ba728597fa01401.ctex"
+uid="uid://fuuekwk3ap2d"
+path="res://.godot/imported/frame_1.png-6307bd58ec108f5ae6468ce226b7b47c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/monsters/combat_test/treant/attack.png"
-dest_files=["res://.godot/imported/attack.png-ded67d665634cffe8ba728597fa01401.ctex"]
+source_file="res://assets/vfx/common/spore_burst/frame_1.png"
+dest_files=["res://.godot/imported/frame_1.png-6307bd58ec108f5ae6468ce226b7b47c.ctex"]
 
 [params]
 

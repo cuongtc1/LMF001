@@ -30,6 +30,18 @@
       "frames": 4,
       "ticks_per_frame": 3,
       "scale": 0.62
+    },
+    {
+      "id": "spore_burst",
+      "frames": 4,
+      "ticks_per_frame": 4,
+      "scale": 0.42
+    },
+    {
+      "id": "seed_impact",
+      "frames": 4,
+      "ticks_per_frame": 4,
+      "scale": 0.9
     }
   ]
 }

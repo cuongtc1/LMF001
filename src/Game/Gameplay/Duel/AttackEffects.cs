@@ -19,10 +19,13 @@ public partial class AttackEffects : Node2D
     private const string LightHit = "hit_light";
     private const string HeavyHit = "hit_heavy";
     private const string Ring = "slash_ring";
+    private const string Impact = "seed_impact";
+    private const float SlamShake = 12;
     private static readonly Color Wet = new("7db8ff");
 
     private readonly RainView _rain = new();
     private readonly ShotView _shots = new();
+    private readonly GroundCracks _cracks = new();
     private readonly RandomNumberGenerator _random = new();
     private Puffs _puffs = null!;
     private GameFeel _feel = null!;
@@ -36,7 +39,8 @@ public partial class AttackEffects : Node2D
         _puffs = puffs;
         _feel = feel;
         AddChild(_rain);
-        _rain.Setup(puffs);
+        _rain.Setup(puffs, feel);
+        AddChild(_cracks);
         AddChild(_shots);
         _shots.Setup(puffs);
     }
@@ -47,6 +51,7 @@ public partial class AttackEffects : Node2D
         _tick++;
         _rain.Step(sim, groundY);
         _shots.Step(sim, groundY);
+        _cracks.Step();
         ShowMonsters(sim, groundY);
         var hero = sim.Hero;
         _hero.Umbrella = hero.Guard.IsUmbrella;
@@ -122,9 +127,15 @@ public partial class AttackEffects : Node2D
             case DuelEventKind.ShotBack:
                 at += new Vector2(0, ChestHeight);
                 AudioService.Play(SoundIds.ShotBack);
-                _feel.PlayEffect(HeavyHit, at, facing);
-                _feel.PlayEffect(Ring, at, facing);
+                _feel.PlayEffect(Impact, at, facing);
                 _feel.Shake(LoadedShake / 2);
+                return true;
+            case DuelEventKind.Slammed:
+                AudioService.Play(SoundIds.Stomp);
+                _feel.Shake(SlamShake);
+                _cracks.Add(new Vector2(item.X, groundY));
+                _puffs.Blow(at + new Vector2(0, ChestHeight - 10), new Vector2(-620, -180), 0.4f, 6, 14, 26, Puffs.Dust);
+                _puffs.Blow(at + new Vector2(0, ChestHeight - 10), new Vector2(620, -180), 0.4f, 6, 14, 26, Puffs.Dust);
                 return true;
             case DuelEventKind.Hopped:
                 AudioService.Play(SoundIds.Hop);

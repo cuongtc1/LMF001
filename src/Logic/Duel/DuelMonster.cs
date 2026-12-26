@@ -650,6 +650,11 @@ public sealed class DuelMonster
             return;
         }
 
+        if (Move.Slam)
+        {
+            _events.Add(new DuelEvent(DuelEventKind.Slammed, X, 0, 0, Id, Move.Id));
+        }
+
         _chase = Move.FollowsUp && !_struck && !_followingUp && Math.Sign(hero.X - X) == Facing;
         Enter(DuelMonsterState.Recover, _chase ? _def.Posture.FollowUpRecoveryTicks : Move.RecoveryTicks);
     }
