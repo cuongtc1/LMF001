@@ -93,7 +93,7 @@ public sealed class ComboRunner(AttackSetDef set, int bufferTicks)
         Tick = 0;
     }
 
-    /// <summary>The sword stays where it is: the current attack does not go on (a slash being loaded).</summary>
+    /// <summary>The sword stays where it is: the current attack does not go on (a slash being charged).</summary>
     public bool IsHeld { get; set; }
 
     /// <summary>One air attack per jump; the next one waits for the ground.</summary>

@@ -1,7 +1,7 @@
 namespace LumiFeast.Logic.Duel;
 
 /// <summary>The buttons of one tick.</summary>
-/// <param name="SlashHeld">Z is down: a technique loads the third slash with it.</param>
+/// <param name="SlashHeld">Z is down: a technique charges the third slash with it.</param>
 public readonly record struct DuelInput(float MoveX = 0, bool JumpPressed = false, bool JumpHeld = false, bool DashPressed = false, bool SlashPressed = false, bool GuardPressed = false, bool GuardHeld = false, bool SlashHeld = false);
 
 public enum DuelEventKind
@@ -47,8 +47,8 @@ public enum DuelEventKind
     /// <summary>A new phase begins; the amount is its number.</summary>
     Phase,
 
-    /// <summary>A slash is loaded: let go of Z.</summary>
-    Loaded,
+    /// <summary>A slash is charged: let go of Z.</summary>
+    Charged,
 
     /// <summary>A hit in the air threw her up again.</summary>
     Bounce,
@@ -91,7 +91,7 @@ public static class SwordTechniques
     /// <summary>Z in the air; a hit throws her up again.</summary>
     public const string AirCut = "air_cut";
 
-    /// <summary>The third Z held down: a loaded slash.</summary>
+    /// <summary>The third Z held down: a charged slash.</summary>
     public const string HeavyCut = "heavy_cut";
 
     public static readonly IReadOnlyList<string> All = [DashCut, AnswerCut, AirCut, HeavyCut];

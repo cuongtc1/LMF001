@@ -40,7 +40,7 @@ public sealed class DuelHero
     private int _answer;
     private int _dashCut;
     private int _bounces;
-    private int _load;
+    private int _charge;
 
     public DuelHero(DuelHeroDef def, DuelArenaDef arena, AttackSetDef attacks, List<DuelEvent> events, float x, int facing)
     {
@@ -78,10 +78,10 @@ public sealed class DuelHero
     public IReadOnlyCollection<string> Techniques { get; set; } = [];
 
     /// <summary>The sword waits over her head while Z is down.</summary>
-    public bool IsLoading => _combo.IsHeld;
+    public bool IsCharging => _combo.IsHeld;
 
     /// <summary>How full the slash is, also while it falls.</summary>
-    public float LoadShare => Math.Min(1, _load / (float)_def.Techniques.LoadTicks);
+    public float ChargeShare => Math.Min(1, _charge / (float)_def.Techniques.ChargeTicks);
 
     public AttackDef? Attack => _combo.Current;
 
@@ -177,14 +177,14 @@ public sealed class DuelHero
         }
 
         var box = DuelBox.Attack(X, Y, Facing, attack.Hitbox);
-        if (LoadShare >= 1)
+        if (ChargeShare >= 1)
         {
             var behind = DuelBox.Attack(X, Y, -Facing, attack.Hitbox);
             box = box with { Left = Math.Min(box.Left, behind.Left), Right = Math.Max(box.Right, behind.Right) }; // the full one goes all around
         }
 
-        var multiplier = attack.DamageMultiplier * (1 + ((_def.Techniques.LoadDamageScale - 1) * LoadShare));
-        var posture = attack.Stagger + (_def.Techniques.LoadPosture * LoadShare);
+        var multiplier = attack.DamageMultiplier * (1 + ((_def.Techniques.ChargeDamageScale - 1) * ChargeShare));
+        var posture = attack.Stagger + (_def.Techniques.ChargePosture * ChargeShare);
         var hitstop = 0;
         foreach (var monster in monsters)
         {
@@ -388,7 +388,7 @@ public sealed class DuelHero
         _passWanted = false;
         _passNext = false;
         _combo.IsHeld = false;
-        _load = 0;
+        _charge = 0;
         Guard.Drop();
         _guardBuffer = 0;
     }
@@ -432,13 +432,13 @@ public sealed class DuelHero
             _combo.Cancel();
         }
 
-        Load(input);
+        Charge(input);
         var before = Attack;
         var beforePhase = Phase;
         _combo.Advance(Entry());
         if (_combo.JustStarted)
         {
-            _load = 0;
+            _charge = 0;
             _answer = 0;
             _dashCut = 0;
             Guard.Drop();
@@ -480,19 +480,19 @@ public sealed class DuelHero
         : ComboEntry.Ground;
 
     /// <summary>Z still down when the sword is up: it waits there and grows heavier. A tap never gets here.</summary>
-    private void Load(in DuelInput input)
+    private void Charge(in DuelInput input)
     {
-        _combo.IsHeld = input.SlashHeld && Attack?.Id == _def.Techniques.LoadAttack && AttackTick == _def.Techniques.LoadFromTick && Knows(SwordTechniques.HeavyCut);
+        _combo.IsHeld = input.SlashHeld && Attack?.Id == _def.Techniques.ChargeAttack && AttackTick == _def.Techniques.ChargeFromTick && Knows(SwordTechniques.HeavyCut);
         if (!_combo.IsHeld)
         {
             return;
         }
 
         Turn(input.MoveX);
-        _load = Math.Min(_load + 1, _def.Techniques.LoadTicks + 1);
-        if (_load == _def.Techniques.LoadTicks)
+        _charge = Math.Min(_charge + 1, _def.Techniques.ChargeTicks + 1);
+        if (_charge == _def.Techniques.ChargeTicks)
         {
-            _events.Add(new DuelEvent(DuelEventKind.Loaded, X, Y));
+            _events.Add(new DuelEvent(DuelEventKind.Charged, X, Y));
         }
     }
 
@@ -565,7 +565,7 @@ public sealed class DuelHero
 
     private float Lunge()
     {
-        if (Attack is not { } attack || Phase == AttackPhase.Recovery || IsLoading)
+        if (Attack is not { } attack || Phase == AttackPhase.Recovery || IsCharging)
         {
             return 0;
         }

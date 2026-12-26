@@ -4,7 +4,7 @@
     { "id": "roast_mushrooms", "trigger": "clean_dodge", "damage": 20, "posture": 15, "delay_ticks": 1 },
     { "id": "mint_tea", "trigger": "clean_dodge", "slow_ticks": 80 },
     { "id": "hot_skewer", "trigger": "third_slash", "damage": 20, "delay_ticks": 8 },
-    { "id": "cream_roll", "trigger": "third_swing", "damage": 16, "posture": 4, "wave": { "speed": 1150, "range": 760, "width": 90, "height": 170 } },
+    { "id": "cream_puff", "trigger": "third_swing", "damage": 16, "posture": 4, "wave": { "speed": 1150, "range": 760, "width": 90, "height": 170 } },
     { "id": "spicy_stew", "trigger": "break", "damage": 40, "posture": 40, "delay_ticks": 14, "range": 320 },
     { "id": "honey_rice", "trigger": "break", "heal": 10 },
     { "id": "berry_jam", "trigger": "dash_through", "damage": 14, "posture": 4, "delay_ticks": 1 },

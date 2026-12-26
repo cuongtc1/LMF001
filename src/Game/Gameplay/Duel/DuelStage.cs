@@ -3,12 +3,14 @@ using System.Linq;
 using Godot;
 using LumiFeast.Game.Common;
 using LumiFeast.Game.Gameplay.Combat;
+using LumiFeast.Game.Gameplay.Duel.Boons;
 using LumiFeast.Game.Gameplay.Player;
 using LumiFeast.Game.Gameplay.World;
 using LumiFeast.Game.UI;
 using LumiFeast.Logic.Common;
 using LumiFeast.Logic.Data;
 using LumiFeast.Logic.Duel;
+using LumiFeast.Logic.Duel.Boons;
 
 namespace LumiFeast.Game.Gameplay.Duel;
 
@@ -60,6 +62,8 @@ public partial class DuelStage : Node2D
     private readonly DuelHud _hud = new();
     private DuelSim _sim = null!;
     private DuelScript? _script;
+    private RunBoons _boons = null!;
+    private BoonsView _boonsView = null!;
     private int _shownWave = -1;
     private DuelState _shownState;
     private int _resultTicks;
@@ -108,6 +112,10 @@ public partial class DuelStage : Node2D
         AddChild(_hud);
         _hud.Setup();
         _hud.ShowMode(_sim.GuardAllowed);
+        _boons = new RunBoons(data.Boons, Seed());
+        _boonsView = new BoonsView(_boons, _feel, _puffs, GroundY);
+        AddChild(_boonsView);
+        _script?.Equip(_boons, _sim);
         MoveCamera();
         _camera.ResetSmoothing();
     }
@@ -118,6 +126,7 @@ public partial class DuelStage : Node2D
         var restarted = device && ReadMenuKeys();
         var input = restarted ? default : device ? ReadDevice() : _script!.Decide(_sim);
         _sim.Step(input);
+        _boons.Step(_sim);
         _script?.PressKeys();
         foreach (var item in _sim.Events)
         {
@@ -131,6 +140,7 @@ public partial class DuelStage : Node2D
             _puffs.Step();
         }
 
+        _boonsView.Step(_sim);
         ShowState();
         MoveCamera();
         RunScript();

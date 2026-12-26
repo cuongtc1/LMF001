@@ -9,6 +9,9 @@ public sealed class SlashWave(DishDef dish, float x, int direction)
     private readonly HashSet<int> _hit = [];
     private float _travelled;
 
+    /// <summary>The dish it comes from.</summary>
+    public string Dish => dish.Id;
+
     public float X { get; private set; } = x;
 
     public int Direction => direction;

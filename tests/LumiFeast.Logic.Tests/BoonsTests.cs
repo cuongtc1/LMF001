@@ -112,10 +112,10 @@ public sealed class BoonsTests
     }
 
     [Fact]
-    public void Cream_roll_sends_the_third_slash_to_a_monster_far_away()
+    public void Cream_puff_sends_the_third_slash_to_a_monster_far_away()
     {
-        var events = ThreeSlashes("cream_roll", 800);
-        Assert.Equal(["cream_roll"], events.Where(item => item.Kind == DuelEventKind.SlashHit).Select(item => item.Name));
+        var events = ThreeSlashes("cream_puff", 800);
+        Assert.Equal(["cream_puff"], events.Where(item => item.Kind == DuelEventKind.SlashHit).Select(item => item.Name));
     }
 
     [Fact]
@@ -198,7 +198,7 @@ public sealed class BoonsTests
     [Fact]
     public void The_friend_pushes_a_boss_toward_breaking_but_never_stops_it()
     {
-        var (boons, sim) = Fight("big_mushroom", distance: 240, move: "headbutt");
+        var (boons, sim) = Fight("big_mushroom", distance: 180, move: "headbutt");
         boons.SetFriend("beetle");
         Step(boons, sim);
         var events = DodgeIt(boons, sim);

@@ -27,10 +27,10 @@ public sealed class TechniqueBot(DuelBot fighter) : DuelBot
 
         var press = sim.Tick % PressRhythm == 0;
         var calm = sim.Monsters.All(monster => !monster.IsAlive || !monster.IsAttacking);
-        if (hero.Attack?.Id == sim.Def.Hero.Techniques.LoadAttack && Knows(hero, SwordTechniques.HeavyCut))
+        if (hero.Attack?.Id == sim.Def.Hero.Techniques.ChargeAttack && Knows(hero, SwordTechniques.HeavyCut))
         {
             // greedy while nobody attacks, then let go: when it is full and somebody is near, or when a sign shows
-            var ready = Gap(sim, target) < Reach && (hero.LoadShare >= 1 || (!calm && hero.LoadShare >= WorthLetting));
+            var ready = Gap(sim, target) < Reach && (hero.ChargeShare >= 1 || (!calm && hero.ChargeShare >= WorthLetting));
             return input with { SlashHeld = !ready, SlashPressed = false };
         }
 

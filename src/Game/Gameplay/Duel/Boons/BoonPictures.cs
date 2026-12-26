@@ -1,28 +1,23 @@
-using System;
+using System.Linq;
 using Godot;
 using LumiFeast.Game.Common;
 
 namespace LumiFeast.Game.Gameplay.Duel.Boons;
 
-/// <summary>The small pictures of dishes and sword techniques, by id.</summary>
+/// <summary>The picture and the words of a dish or a sword technique, by id. The only place that knows where they are.</summary>
 public static class BoonPictures
 {
-    public const string EmptyBowl = "bowl";
-    private const string Folder = "assets/ui/icons/food";
+    private const string DishFolder = "assets/ui/icons/food";
+    private const string TechniqueFolder = "assets/ui/icons/techniques";
+    private const string NameKeys = "boon.name.";
+    private const string RuleKeys = "boon.rule.";
 
-    public static Texture2D Get(string id) => GameServices.Texture($"{Folder}/{id}.png");
+    public static bool IsDish(string id) => GameServices.Data.Boons.Dishes.Any(dish => dish.Id == id);
 
-    /// <summary>A small picture that flies in an arc and disappears at the end.</summary>
-    public static void Fly(Node2D parent, string id, float size, Vector2 from, Vector2 to, float seconds, float height)
-    {
-        var texture = Get(id);
-        var sprite = new Sprite2D { Texture = texture, Scale = Vector2.One * size / texture.GetWidth(), Position = from, ZIndex = 12 };
-        parent.AddChild(sprite);
-        var tween = sprite.CreateTween();
-        tween.TweenMethod(Callable.From<float>(share => sprite.Position = Arc(from, to, share, height)), 0f, 1f, seconds);
-        tween.TweenCallback(Callable.From(sprite.QueueFree));
-    }
+    public static Texture2D Get(string id) => GameServices.Texture($"{(IsDish(id) ? DishFolder : TechniqueFolder)}/{id}.png");
 
-    public static Vector2 Arc(Vector2 from, Vector2 to, float share, float height) =>
-        from.Lerp(to, share) + new Vector2(0, -height * MathF.Sin(share * MathF.PI));
+    public static string Name(string id) => GameServices.Messages.Get(NameKeys + id);
+
+    /// <summary>What it does, in at most four words.</summary>
+    public static string Rule(string id) => GameServices.Messages.Get(RuleKeys + id);
 }

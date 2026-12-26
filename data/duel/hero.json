@@ -56,11 +56,11 @@
     "dash_cut_ticks": 10,
     "bounce_speed": 1050,
     "bounces": 2,
-    "load_attack": "z3",
-    "load_from_tick": 10,
-    "load_ticks": 36,
-    "load_damage_scale": 3,
-    "load_posture": 35
+    "charge_attack": "z3",
+    "charge_from_tick": 10,
+    "charge_ticks": 36,
+    "charge_damage_scale": 3,
+    "charge_posture": 35
   },
   "view": {
     "folder": "assets/third_party/character_pack",

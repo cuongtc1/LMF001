@@ -39,6 +39,11 @@ public static class SoundIds
     public const string Leap = "leap";
     public const string Stomp = "stomp";
     public const string Phase = "phase";
+    public const string Bite = "bite";
+    public const string BoonHit = "boon_hit";
+    public const string Slow = "slow";
+    public const string FriendJoins = "friend_joins";
+    public const string Charged = "charged";
 
     public static readonly IReadOnlyList<string> All =
     [
@@ -46,5 +51,6 @@ public static class SoundIds
         MonsterAttack, MonsterHealed, CrateHit, CrateBreak, ChestOpen, TokenPickup, Coin, Lever, GateShut, GateOpen, Shrine,
         UiMove, UiConfirm, UiBack, MapOpen, RoomHealed, RunClear, RunDefeat,
         BreathIn, AirOut, Deflated, Burst, Leap, Stomp, Phase,
+        Bite, BoonHit, Slow, FriendJoins, Charged,
     ];
 }

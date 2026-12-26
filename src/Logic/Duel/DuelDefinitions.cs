@@ -57,12 +57,12 @@ public sealed record DuelHurtDef(int StunTicks, int SafeTicks, float PushSpeed, 
 /// <param name="AnswerTicks">Z this soon after a clean dodge is the answer cut.</param>
 /// <param name="DashCutTicks">Z during a dash or this soon after it is the dash cut.</param>
 /// <param name="Bounces">So many hits in the air throw her up again before she has to land.</param>
-/// <param name="LoadAttack">The slash that can be loaded.</param>
-/// <param name="LoadFromTick">Z still down at this tick of it: the sword waits up there.</param>
-/// <param name="LoadTicks">Until it is full. It may be held longer.</param>
-/// <param name="LoadDamageScale">Damage of a full one.</param>
-/// <param name="LoadPosture">Added by a full one.</param>
-public sealed record DuelTechniquesDef(int AnswerTicks, int DashCutTicks, float BounceSpeed, int Bounces, string LoadAttack, int LoadFromTick, int LoadTicks, float LoadDamageScale, float LoadPosture);
+/// <param name="ChargeAttack">The slash that can be charged.</param>
+/// <param name="ChargeFromTick">Z still down at this tick of it: the sword waits up there.</param>
+/// <param name="ChargeTicks">Until it is full. It may be held longer.</param>
+/// <param name="ChargeDamageScale">Damage of a full one.</param>
+/// <param name="ChargePosture">Added by a full one.</param>
+public sealed record DuelTechniquesDef(int AnswerTicks, int DashCutTicks, float BounceSpeed, int Bounces, string ChargeAttack, int ChargeFromTick, int ChargeTicks, float ChargeDamageScale, float ChargePosture);
 
 /// <summary>Sprite strips of the stand-in fighter. One clip is a list of frames and how long each one stays.</summary>
 /// <param name="PivotX">The x of the feet inside one frame.</param>

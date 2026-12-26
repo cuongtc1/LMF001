@@ -90,21 +90,21 @@ public sealed class TechniqueTests
     }
 
     [Fact]
-    public void Holding_the_third_Z_loads_it_until_she_lets_go()
+    public void Holding_the_third_Z_charges_it_until_she_lets_go()
     {
         var sim = Fight(SwordTechniques.HeavyCut, true, 120);
         GoToThirdSlash(sim);
         var events = Step(sim, new DuelInput(SlashHeld: true), 100);
-        Assert.True(sim.Hero.IsLoading);
-        Assert.Equal(1, sim.Hero.LoadShare);
-        Assert.Single(events, item => item.Kind == DuelEventKind.Loaded);
+        Assert.True(sim.Hero.IsCharging);
+        Assert.Equal(1, sim.Hero.ChargeShare);
+        Assert.Single(events, item => item.Kind == DuelEventKind.Charged);
         Assert.DoesNotContain(events, item => item is { Kind: DuelEventKind.Swing, Name: "z3" });
-        var loaded = Step(sim, ticks: 20).Single(item => item is { Kind: DuelEventKind.SlashHit, Name: "z3" }).Amount;
+        var charged = Step(sim, ticks: 20).Single(item => item is { Kind: DuelEventKind.SlashHit, Name: "z3" }).Amount;
 
         sim = Fight(SwordTechniques.HeavyCut, true, 120);
         GoToThirdSlash(sim);
         var tapped = Step(sim, ticks: 20).Single(item => item is { Kind: DuelEventKind.SlashHit, Name: "z3" }).Amount;
-        Assert.Equal(Def.LoadDamageScale, loaded / (float)tapped, 0.05f);
+        Assert.Equal(Def.ChargeDamageScale, charged / (float)tapped, 0.05f);
     }
 
     [Fact]
@@ -116,15 +116,15 @@ public sealed class TechniqueTests
     }
 
     [Fact]
-    public void A_dash_lets_go_of_a_loaded_slash_and_the_next_one_starts_empty()
+    public void A_dash_lets_go_of_a_chargeed_slash_and_the_next_one_starts_empty()
     {
         var sim = Fight(SwordTechniques.HeavyCut, true, 120);
         GoToThirdSlash(sim);
         Step(sim, new DuelInput(SlashHeld: true), 60);
         Step(sim, new DuelInput(-1, DashPressed: true, SlashHeld: true));
         Assert.True(sim.Hero.IsDashing);
-        Assert.False(sim.Hero.IsLoading);
-        Assert.Equal(0, sim.Hero.LoadShare);
+        Assert.False(sim.Hero.IsCharging);
+        Assert.Equal(0, sim.Hero.ChargeShare);
     }
 
     [Fact]
