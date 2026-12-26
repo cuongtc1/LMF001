@@ -83,8 +83,8 @@ public partial class BoonEffects : Node2D
         }
     }
 
-    /// <summary>The middle of the blade while she holds the sword up for the third slash.</summary>
-    public static Vector2 BladeTop(Vector2 feet, int facing) => feet + new Vector2(facing * 66, -335);
+    /// <summary>The middle of the blade while she holds the sword over her shoulder for the third slash.</summary>
+    public static Vector2 BladeTop(Vector2 feet, int facing) => feet + new Vector2(-facing * 95, -296);
 
     /// <summary>Light streams into the raised sword; call it on every tick of the charge.</summary>
     public void Charge(Vector2 feet, int facing, float share) => _charge = (BladeTop(feet, facing), share);

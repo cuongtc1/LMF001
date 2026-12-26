@@ -51,6 +51,9 @@ public partial class BoonsView : Node2D
     private readonly Puffs _puffs;
     private readonly float _groundY;
     private readonly BoonEffects _effects = new() { ZIndex = GameConstants.PlayerZIndex + 2 };
+
+    /// <summary>Bursts open behind the bodies: a hurt Lumi and an attacking monster stay readable.</summary>
+    private readonly BoonEffects _behind = new() { ZIndex = -1 };
     private readonly ColorRect _veil = new() { Color = Veil, Size = new Vector2(6000, 3000), ZIndex = -4, Modulate = Colors.Transparent };
     private readonly Dictionary<string, int> _lessons = [];
     private readonly List<BoonMoment> _moments = [];
@@ -67,6 +70,7 @@ public partial class BoonsView : Node2D
         _puffs = puffs;
         _groundY = groundY;
         AddChild(_veil);
+        AddChild(_behind);
         AddChild(_effects);
         _effects.Setup(groundY);
     }
@@ -95,6 +99,7 @@ public partial class BoonsView : Node2D
 
         _tick++;
         _effects.Step(_boons.Waves);
+        _behind.Step([]);
         if (hero.IsCharging)
         {
             _effects.Charge(new Vector2(hero.X, _groundY + hero.Y), hero.Facing, hero.ChargeShare);
@@ -259,8 +264,8 @@ public partial class BoonsView : Node2D
     {
         var range = GameServices.Data.Boons.Dishes.First(found => found.Id == dish).Range;
         AudioService.Play(SoundIds.Burst);
-        _effects.Burst(at, range * 0.62f, paint);
-        _effects.Ring(at, range, paint);
+        _behind.Burst(at, range * 0.62f, paint);
+        _behind.Ring(at, range, paint);
         _puffs.Blow(at, new Vector2(0, -900), Mathf.Pi, 9, 15, 30, paint.Fill);
         _feel.Shake(BigShake);
     }
