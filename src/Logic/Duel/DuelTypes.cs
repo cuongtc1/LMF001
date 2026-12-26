@@ -48,6 +48,20 @@ public enum DuelEventKind
     /// <summary>A new phase begins; the amount is its number.</summary>
     Phase,
 
+    /// <summary>The blue warning: it will rain on the whole room, so the guard goes up.</summary>
+    RainWarning,
+    RainStarted,
+    RainEnded,
+
+    /// <summary>The rain hurt an open hero; the amount is the damage.</summary>
+    Drenched,
+
+    /// <summary>The guard caught enough: the next slash is a big one.</summary>
+    SwordLoaded,
+
+    /// <summary>The big slash landed.</summary>
+    LoadedHit,
+
     /// <summary>A beaten monster sits down and is hungry.</summary>
     SatDown,
 

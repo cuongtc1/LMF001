@@ -10,8 +10,8 @@ public abstract class DuelBot
     public abstract DuelInput Decide(DuelSim sim);
 
     /// <param name="kind">Mashers (mash_z, mash_x, mash_dash) and players who read the signs. "through" only knows
-    /// "yellow or a wave: Shift, red: away"; "reader" also lets the air out of a breath and jumps over waves; "no_breath"
-    /// and "no_jump" miss one of the two. "human_" reacts like a first try (11 to 19 ticks), without it like somebody
+    /// "yellow or a wave: Shift, red: away"; "reader" also lets the air out of a breath, jumps over waves and holds the guard up against
+    /// blue; "no_breath", "no_jump" and "no_guard" miss one of them. "human_" reacts like a first try (11 to 19 ticks), without it like somebody
     /// who knows the monsters (6 to 12 ticks).</param>
     /// <param name="rhythm">Ticks between presses of the mashing bots.</param>
     public static DuelBot Create(string kind, ulong seed, int rhythm)
@@ -39,8 +39,9 @@ public abstract class DuelBot
         {
             "through" => (Answer.Through, Reads.Nothing),
             "reader" => (Answer.Through, Reads.All),
-            "no_breath" => (Answer.Through, Reads.Waves),
-            "no_jump" => (Answer.Through, Reads.Breath),
+            "no_breath" => (Answer.Through, Reads.All & ~Reads.Breath),
+            "no_jump" => (Answer.Through, Reads.All & ~Reads.Waves),
+            "no_guard" => (Answer.Through, Reads.All & ~Reads.Blue),
             "parry" => (Answer.Parry, Reads.All),
             "run_away" => (Answer.RunAway, Reads.Nothing),
             "run_early" => (Answer.RunEarly, Reads.Nothing),
@@ -151,7 +152,10 @@ public enum Reads
 
     /// <summary>Jumps over floor waves, toward the monster. Without it a wave gets the same answer as a yellow attack.</summary>
     Waves = 2,
-    All = Breath | Waves,
+
+    /// <summary>Holds the guard from the blue sign until the rain is over, then goes for the big slash.</summary>
+    Blue = 4,
+    All = Breath | Waves | Blue,
 }
 
 /// <summary>
@@ -180,6 +184,7 @@ public sealed class ReactingBot(SeededRandom random, Answer answer, Reads reads,
     private readonly HashSet<DuelFloorWave> _answered = [];
     private int? _waveReaction;
     private int _waveLead;
+    private int _blueReaction;
     private int _jumping;
     private int _letGoAt;
     private float _jumpTo;
@@ -205,6 +210,11 @@ public sealed class ReactingBot(SeededRandom random, Answer answer, Reads reads,
             }
         }
 
+        if (HoldsGuard(sim))
+        {
+            return new DuelInput(GuardPressed: !sim.Hero.Guard.IsUp, GuardHeld: true);
+        }
+
         if (AnswerWaves(sim) is { } input)
         {
             return input;
@@ -227,6 +237,18 @@ public sealed class ReactingBot(SeededRandom random, Answer answer, Reads reads,
             : new DuelInput(turn, SlashPressed: sim.Tick % SlashRhythm == 0);
     }
 
+    /// <summary>The shield sign goes on until the last drop: there is nothing to time, only to see.</summary>
+    private bool HoldsGuard(DuelSim sim)
+    {
+        if (!reads.HasFlag(Reads.Blue) || !sim.Monsters.Any(monster => monster is { IsAttacking: true, Move.Rain: not null }))
+        {
+            _blueReaction = random.NextInt(fastest, slowest + 1);
+            return false;
+        }
+
+        return _blueReaction-- <= 0;
+    }
+
     /// <summary>Nobody walks back into a red cloud.</summary>
     private bool IsRedThreat(DuelSim sim, DuelMonster monster) =>
         monster.Move is { Red: true } && monster.IsAttacking && Gap(sim, monster) < RedRoom && !CanStop(sim, monster);
@@ -243,7 +265,7 @@ public sealed class ReactingBot(SeededRandom random, Answer answer, Reads reads,
     private void Watch(DuelMonster monster)
     {
         // red shows from the first tick of the windup, the yellow flash only shortly before the contact
-        var sign = monster.IsAttacking && monster.Move!.Stomp is null && (answer == Answer.RunEarly || monster.Move.Red || monster.InCue);
+        var sign = monster.IsAttacking && (monster.Move!.Red || monster.Move.Flashes) && (answer == Answer.RunEarly || monster.Move.Red || monster.InCue);
         if (!sign && monster.State != DuelMonsterState.Attack)
         {
             _seen.Remove(monster.Id);

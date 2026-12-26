@@ -61,6 +61,8 @@ public sealed class DuelMonster
     private bool _chase;
     private float _jolt;
     private DuelMoveDef? _opener;
+    private readonly Dictionary<string, int> _readyAt = [];
+    private int _age;
     private float _push;
 
     public DuelMonster(int id, DuelMonsterDef def, float x, SeededRandom random, List<DuelEvent> events)
@@ -122,6 +124,8 @@ public sealed class DuelMonster
     /// <summary>The flash, always equally long: the sign to answer.</summary>
     public bool InCue => _cueLeft > 0 && IsAttacking;
 
+    public bool IsRaining => State == DuelMonsterState.Attack && Move is { Rain: not null };
+
     public bool IsAttacking => State is DuelMonsterState.Windup or DuelMonsterState.Attack;
 
     /// <summary>About how many ticks until the current attack reaches the hero; null when it is not attacking.</summary>
@@ -132,9 +136,9 @@ public sealed class DuelMonster
         _ => null,
     };
 
-    /// <param name="mayHitIn">May an attack that lands in this many ticks start now?</param>
+    /// <param name="mayHitIn">May this attack, which lands in this many ticks, start now?</param>
     /// <param name="waitAt">While waiting, stay at least this far from the hero (room for the monster in front).</param>
-    public void Step(DuelHero hero, AttackTurns turns, Func<int, bool> mayHitIn, float waitAt = 0)
+    public void Step(DuelHero hero, AttackTurns turns, Func<DuelMoveDef, int, bool> mayHitIn, float waitAt = 0)
     {
         SinceContact++;
         if (!IsAlive)
@@ -148,6 +152,7 @@ public sealed class DuelMonster
         ArmorTicks = Math.Max(0, ArmorTicks - 1);
         _cooldown = Math.Max(0, _cooldown - 1);
         _cueLeft = Math.Max(0, _cueLeft - 1);
+        _age++;
         VelocityX = 0;
         if (State != DuelMonsterState.Broken)
         {
@@ -169,6 +174,11 @@ public sealed class DuelMonster
                 VelocityX = Facing * Move!.RushSpeed;
                 SinceContact = 0;
                 StepCue(hero);
+                if (Move.Rain is { } rain)
+                {
+                    hero.StandInRain(rain);
+                }
+
                 if (TicksLeft == 0)
                 {
                     Recover(hero);
@@ -264,15 +274,16 @@ public sealed class DuelMonster
     public void TakeSlash(int damage, float posture, int direction, string attackId)
     {
         var broken = State == DuelMonsterState.Broken;
-        var amount = broken ? (int)MathF.Round(damage * _def.Posture.BreakDamageScale) : damage;
+        var scale = broken ? _def.Posture.BreakDamageScale : IsRaining ? Move!.Rain!.ClosedScale : 1;
+        var amount = (int)MathF.Round(damage * scale);
         Health.Damage(amount);
         _jolt = direction * _def.FlinchPixels;
         _events.Add(new DuelEvent(DuelEventKind.SlashHit, X, 0, amount, Id, attackId));
         if (Health.IsDead)
         {
-            Move = null;
             var sits = _def.Sits == SitRule.Always || (_def.Sits == SitRule.FinishedWhileBroken && broken);
             Enter(sits ? DuelMonsterState.Sitting : DuelMonsterState.Healed);
+            Move = null;
             _events.Add(new DuelEvent(sits ? DuelEventKind.SatDown : DuelEventKind.Healed, X, 0, 0, Id));
         }
         else
@@ -328,9 +339,9 @@ public sealed class DuelMonster
             return;
         }
 
-        Move = null;
         _chase = false;
         Enter(DuelMonsterState.Recoil, _def.Posture.RecoilTicks);
+        Move = null;
     }
 
     /// <summary>The sitting monster got nothing and hops off, healed all the same.</summary>
@@ -349,9 +360,9 @@ public sealed class DuelMonster
             return;
         }
 
-        Move = null;
         _chase = false;
         Enter(DuelMonsterState.Broken, _def.Posture.BreakTicks);
+        Move = null;
         _events.Add(new DuelEvent(DuelEventKind.Broken, X, 0, 0, Id));
     }
 
@@ -362,12 +373,12 @@ public sealed class DuelMonster
         return move.RushSpeed > 0 ? Math.Min(move.ActiveTicks, (int)(space / (move.RushSpeed * TickSeconds))) : 0;
     }
 
-    private void StepApproach(DuelHero hero, AttackTurns turns, Func<int, bool> mayHitIn, float waitAt)
+    private void StepApproach(DuelHero hero, AttackTurns turns, Func<DuelMoveDef, int, bool> mayHitIn, float waitAt)
     {
         var gap = MathF.Abs(hero.X - X);
         Facing = hero.X < X ? -1 : 1;
         var move = _cooldown == 0 ? Pick(gap) : null;
-        if (move is not null && turns.MayAttack(this) && mayHitIn(move.WindupTicks + Travel(hero, move)))
+        if (move is not null && turns.MayAttack(this) && mayHitIn(move, move.WindupTicks + Travel(hero, move)))
         {
             turns.Take(this);
             _repeats = move == LastMove ? _repeats + 1 : 1;
@@ -403,9 +414,18 @@ public sealed class DuelMonster
         _cueLeft = 0;
         AirLost = 0;
         Enter(DuelMonsterState.Windup, move.WindupTicks);
+        if (move.RestTicks > 0)
+        {
+            _readyAt[move.Id] = _age + move.RestTicks;
+        }
+
         if (move.Breath is not null)
         {
             _events.Add(new DuelEvent(DuelEventKind.Breath, X, 0, 0, Id));
+        }
+        else if (move.Rain is not null)
+        {
+            _events.Add(new DuelEvent(DuelEventKind.RainWarning, X, 0, 0, Id));
         }
     }
 
@@ -415,12 +435,12 @@ public sealed class DuelMonster
 
     private DuelMoveDef? Pick(float gap)
     {
-        if (_opener is not null && gap <= _opener.MaxRange)
+        if (_opener is not null)
         {
-            return _opener;
+            return gap <= _opener.MaxRange ? _opener : null; // too far: walk there first
         }
 
-        var options = _def.Moves.Where(move => Phase >= move.FromPhase && gap >= move.MinRange && gap <= move.MaxRange).ToList();
+        var options = _def.Moves.Where(move => Phase >= move.FromPhase && gap >= move.MinRange && gap <= move.MaxRange && _age >= _readyAt.GetValueOrDefault(move.Id)).ToList();
         if (options.Count > 1 && _repeats >= MaxRepeats)
         {
             options.Remove(LastMove!);
@@ -461,6 +481,10 @@ public sealed class DuelMonster
             {
                 _events.Add(new DuelEvent(DuelEventKind.Stomp, X, 0, 0, Id));
             }
+            else if (Move.Rain is not null)
+            {
+                _events.Add(new DuelEvent(DuelEventKind.RainStarted, X, 0, Move.ActiveTicks, Id));
+            }
         }
     }
 
@@ -469,7 +493,7 @@ public sealed class DuelMonster
     {
         var tooEarly = State == DuelMonsterState.Windup && TicksLeft > Move!.CueTicks;
         var behind = State == DuelMonsterState.Attack && Math.Sign(hero.X - X) != Facing;
-        if (_cued || _struck || Move!.Stomp is not null || tooEarly || behind || ContactIn(hero) > Move!.CueTicks + CueTravel)
+        if (_cued || _struck || !Move!.Flashes || tooEarly || behind || ContactIn(hero) > Move!.CueTicks + CueTravel)
         {
             return;
         }
@@ -494,6 +518,11 @@ public sealed class DuelMonster
 
     private void Enter(DuelMonsterState state, int ticks = 0)
     {
+        if (IsRaining)
+        {
+            _events.Add(new DuelEvent(DuelEventKind.RainEnded, X, 0, 0, Id)); // also when it was broken or healed
+        }
+
         State = state;
         TicksLeft = ticks;
         StateTicks = 0;

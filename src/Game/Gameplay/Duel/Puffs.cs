@@ -16,6 +16,7 @@ public partial class Puffs : Node2D
 
     public static readonly Color Air = new("f7f1ff");
     public static readonly Color Spore = new("c9a2f2");
+    public static readonly Color Blue = new("a9dcff");
     public static readonly Color Dust = new("e6dcbf");
     private static readonly Color Line = new("5b3a7a");
 

@@ -17,7 +17,7 @@ public sealed class DuelBotTests(ITestOutputHelper output)
     {
         foreach (var wave in new[] { 0, 1, BigMushroom })
         {
-            foreach (var (kind, rhythm) in new[] { ("mash_z", 8), ("mash_dash", 12), ("mash_x", 6), ("mash_x", 15), ("mash_x", 25), ("through", 0), ("human_through", 0), ("reader", 0), ("human_reader", 0), ("no_breath", 0), ("human_no_breath", 0), ("no_jump", 0), ("human_no_jump", 0), ("run_away", 0), ("human_run_away", 0), ("run_early", 0), ("parry", 0), ("human_parry", 0) })
+            foreach (var (kind, rhythm) in new[] { ("mash_z", 8), ("mash_dash", 12), ("mash_x", 6), ("mash_x", 15), ("mash_x", 25), ("through", 0), ("human_through", 0), ("reader", 0), ("human_reader", 0), ("no_breath", 0), ("human_no_breath", 0), ("no_jump", 0), ("human_no_jump", 0), ("no_guard", 0), ("human_no_guard", 0), ("run_away", 0), ("human_run_away", 0), ("run_early", 0), ("parry", 0), ("human_parry", 0) })
             {
                 output.WriteLine($"wave {wave + 1} {kind,-15} {rhythm,2}: {Play(kind, wave, rhythm)}");
             }
@@ -111,6 +111,7 @@ public sealed class DuelBotTests(ITestOutputHelper output)
         sim.StartWave(wave);
         int parried = 0, breaks = 0, stopped = 0, yellow = 0, idle = 0, close = 0;
         var hurtBy = new List<string>();
+        var raining = false;
         while (sim.Tick < Limit && sim.State == DuelState.Fighting && sim.Wave == wave && sim.Monsters.Any(monster => monster.IsAlive))
         {
             sim.Step(bot.Decide(sim));
@@ -119,6 +120,8 @@ public sealed class DuelBotTests(ITestOutputHelper output)
                 hurtBy.Add(sim.Monsters.FirstOrDefault(monster => monster.Move is { Stomp: null } && (monster.SinceContact == 0 || monster is { StateTicks: 0, State: DuelMonsterState.Attack or DuelMonsterState.Recover }))?.Move!.Id ?? "wave");
             }
 
+            raining = (raining || sim.Events.Any(item => item.Kind == DuelEventKind.RainStarted)) && sim.Events.All(item => item.Kind != DuelEventKind.RainEnded);
+            hurtBy.AddRange(sim.Events.Where(item => item.Kind == DuelEventKind.Drenched).Select(_ => "rain"));
             yellow += sim.Events.Count(item => item.Kind == DuelEventKind.Cue && item.Amount == 0);
             var alive = sim.Monsters.Where(monster => monster.IsAlive).ToList();
             idle += alive.Count > 0 && alive.All(monster => monster.State is DuelMonsterState.Approach or DuelMonsterState.Recover) ? 1 : 0;

@@ -18,6 +18,8 @@ public partial class DuelMonsterView : Node2D
     private const float SitSquash = 0.24f;
     private const float BarGap = 26;
     private const float BubbleRise = 45;
+    private const float ShieldRise = 40;
+    private const float BlueGlow = 0.42f;
     private const int InhaleTicks = 3;
     private const int InhaleLife = 22;
     private const int LeakTicks = 2;
@@ -31,6 +33,7 @@ public partial class DuelMonsterView : Node2D
     private const float WarningRise = 1.25f;
 
     private static readonly Color Red = new("ff2a3c");
+    private static readonly Color Blue = new("3f8cff");
     private static readonly Color CueColor = new("fff2b0");
     private static readonly Color ShadowColor = new(0.1f, 0.12f, 0.1f, 0.45f);
 
@@ -38,6 +41,7 @@ public partial class DuelMonsterView : Node2D
     private readonly StandingSprite _sprite = new();
     private readonly DuelBars _bars = new();
     private readonly BreathBubbles _bubbles = new() { Visible = false };
+    private readonly ShieldSign _shield = new() { Visible = false };
     private Puffs _puffs = null!;
     private Label _warning = null!;
     private DuelMonster _monster = null!;
@@ -62,6 +66,8 @@ public partial class DuelMonsterView : Node2D
         _warning.Visible = false;
         AddChild(_warning);
         AddChild(_bubbles);
+        AddChild(_shield);
+        _shield.Position = new Vector2(0, -(monster.Def.View.Height * WarningRise) - ShieldRise);
         ShowPicture(monster.Def.View.Idle);
     }
 
@@ -94,6 +100,7 @@ public partial class DuelMonsterView : Node2D
         _body.Rotation = pose.Rotation;
         _body.Scale = new Vector2(pose.ScaleX, pose.ScaleY);
         ShowPicture(Picture());
+        ShowShield();
         ShowGlow();
         ShowBreath();
         QueueRedraw();
@@ -146,6 +153,16 @@ public partial class DuelMonsterView : Node2D
         }
     }
 
+    /// <summary>The blue sign stays until the last drop and empties while it rains, so the player sees when to let go.</summary>
+    private void ShowShield()
+    {
+        _shield.Visible = _monster is { IsAttacking: true, Move.Rain: not null };
+        if (_shield.Visible)
+        {
+            _shield.Step(_monster.IsRaining ? _monster.TicksLeft / (float)_monster.Move!.ActiveTicks : 1);
+        }
+    }
+
     /// <summary>It drops onto its bottom and wobbles, too hungry to be angry.</summary>
     private void StepSitting()
     {
@@ -174,6 +191,7 @@ public partial class DuelMonsterView : Node2D
         _bars.Visible = false;
         _warning.Visible = false;
         _bubbles.Visible = false;
+        _shield.Visible = false;
         Modulate = new Color(1, 1, 1, Mathf.Min(1, (1 - share) * 3));
         if (_healedTicks >= HealedTicks)
         {
@@ -185,7 +203,7 @@ public partial class DuelMonsterView : Node2D
     {
         DuelMonsterState.Windup => _monster.Move!.WindupImage,
         DuelMonsterState.Attack => _monster.Move!.ActiveImage,
-        DuelMonsterState.Recover when _monster.Move is { Red: true } => _monster.Def.View.Broken, // out of breath after a burst
+        DuelMonsterState.Recover when _monster.Move is { Red: true } or { Rain: not null } => _monster.Def.View.Broken, // out of breath
         DuelMonsterState.Broken or DuelMonsterState.Recoil => _monster.Def.View.Broken,
         _ => _monster.Def.View.Idle,
     };
@@ -204,6 +222,10 @@ public partial class DuelMonsterView : Node2D
             var glow = breathing ? Mathf.Lerp(BreathGlow, RedGlow, _monster.StateTicks / (float)_monster.Move!.WindupTicks) : RedGlow;
             var pulse = breathing && !_monster.InCue ? 0 : RedPulse * Mathf.Sin(_monster.StateTicks * 0.5f);
             _sprite.Flash(Red, glow + pulse);
+        }
+        else if (_shield.Visible)
+        {
+            _sprite.Flash(Blue, BlueGlow + (RedPulse * Mathf.Sin(_monster.StateTicks * 0.25f)));
         }
         else
         {

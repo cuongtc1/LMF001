@@ -63,7 +63,7 @@ public sealed class DuelReviewTests
     [InlineData("big_mushroom")]
     public void An_attack_reaches_a_hero_who_stands_still(string monster)
     {
-        foreach (var move in TestData.Game.Duel.Monsters[monster].Moves)
+        foreach (var move in TestData.Game.Duel.Monsters[monster].Moves.Where(move => move.Rain is null))
         {
             for (var distance = Math.Max(move.MinRange, 100); distance <= move.MaxRange; distance += 5)
             {

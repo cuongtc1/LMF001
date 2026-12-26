@@ -297,13 +297,39 @@ public sealed class DuelRulesTests
     }
 
     [Fact]
-    public void Without_the_guard_X_does_nothing_until_a_monster_is_broken()
+    public void Holding_X_like_an_umbrella_needs_no_timing_and_earns_nothing_from_yellow()
     {
-        var sim = Sim();
+        foreach (var early in new[] { 0, 5, 11, 20, 30 })
+        {
+            var sim = DuelTestSims.OneMove("mushroom", 200, "headbutt");
+            RunUntil(sim, item => item.Monsters[0].IsAttacking);
+            var events = new List<DuelEvent>();
+            for (var tick = 0; tick < 90 && events.All(item => item.Kind != DuelEventKind.Blocked); tick++)
+            {
+                sim.Step(new DuelInput(GuardHeld: tick >= early));
+                events.AddRange(sim.Events);
+            }
+
+            Assert.True(events.Single(item => item.Kind == DuelEventKind.Blocked).Amount <= 4);
+            Assert.DoesNotContain(events, item => item.Kind is DuelEventKind.HeroHurt or DuelEventKind.Parried);
+            Assert.Equal(0, sim.Monsters[0].Posture.Value);
+        }
+    }
+
+    [Fact]
+    public void The_umbrella_comes_down_when_X_is_let_go_and_a_slash_cuts_it_short()
+    {
+        var sim = Sim(distance: 1500);
         sim.GuardAllowed = false;
         sim.StartWave(0);
-        Assert.DoesNotContain(Run(sim, 5, GuardTap), item => item.Kind == DuelEventKind.GuardUp);
+        sim.Step(GuardTap);
+        Assert.True(sim.Hero.Guard.IsUmbrella);
+        Run(sim, HeroDef.Guard.ShortestTicks + 1, default);
         Assert.False(sim.Hero.Guard.IsUp);
+        sim.Step(new DuelInput(GuardPressed: true, GuardHeld: true));
+        sim.Step(Slash with { GuardHeld = true });
+        Assert.False(sim.Hero.Guard.IsUp);
+        Assert.NotNull(sim.Hero.Attack);
     }
 
     [Fact]

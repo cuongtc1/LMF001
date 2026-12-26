@@ -39,6 +39,7 @@ public sealed record DuelHeroDef(
     MovementDef Movement,
     DuelDodgeDef Dodge,
     DuelGuardDef Guard,
+    DuelLoadDef Load,
     DuelHurtDef Hurt,
     DuelHeroViewDef View);
 
@@ -47,10 +48,19 @@ public sealed record DuelHeroDef(
 /// <param name="CleanHitstopTicks">Freeze when a dash goes through a landing attack.</param>
 public sealed record DuelDodgeDef(int BufferTicks, int SafeFrom, int SafeTo, int CleanHitstopTicks);
 
+/// <param name="DamageScale">What a blocked hit still costs.</param>
+/// <param name="ShortestTicks">A tap of X still shows a whole guard.</param>
 /// <param name="PerfectTicks">A hit in the first ticks after the guard goes up is a parry.</param>
 /// <param name="MissTicks">After a missed parry the next guard has no parry window for this long.</param>
 /// <param name="BufferTicks">X pressed while the blade is live is remembered this long.</param>
-public sealed record DuelGuardDef(float DamageScale, int PerfectTicks, int MissTicks, int BufferTicks, float PushSpeed, int PerfectHitstopTicks, int HitTicks);
+public sealed record DuelGuardDef(float DamageScale, int ShortestTicks, int PerfectTicks, int MissTicks, int BufferTicks, float PushSpeed, int PerfectHitstopTicks, int HitTicks);
+
+/// <summary>What the guard catches from a blue attack goes into the sword.</summary>
+/// <param name="CatchTicks">So long under the rain, and the sword is loaded.</param>
+/// <param name="KeepTicks">How long the load lasts once the guard is down.</param>
+/// <param name="DamageScale">The big slash compared with the same slash without a load.</param>
+/// <param name="Posture">What the big slash adds to the posture bar.</param>
+public sealed record DuelLoadDef(int CatchTicks, int KeepTicks, float DamageScale, float Posture, int HitstopTicks);
 
 public sealed record DuelHurtDef(int StunTicks, int SafeTicks, float PushSpeed, float PushDecay, float HopSpeed);
 
@@ -150,6 +160,7 @@ public sealed record DuelPostureDef(
 /// <param name="FromPhase">Used from this phase of the monster on.</param>
 /// <param name="Then">The move that follows at once, with its own windup.</param>
 /// <param name="ThenFromPhase">... from this phase on.</param>
+/// <param name="RestTicks">Not again before this long after its last use.</param>
 public sealed record DuelMoveDef(
     string Id,
     bool Red,
@@ -174,7 +185,16 @@ public sealed record DuelMoveDef(
     string? Then = null,
     int ThenFromPhase = 0,
     DuelBreathDef? Breath = null,
-    DuelStompDef? Stomp = null);
+    DuelStompDef? Stomp = null,
+    DuelRainDef? Rain = null,
+    int RestTicks = 0)
+{
+    /// <summary>The yellow flash means "dash through me", so only a body that comes flying flashes.</summary>
+    public bool Flashes => Stomp is null && Rain is null;
+
+    /// <summary>It asks its own question for a long time: no other attack may come in between.</summary>
+    public bool WantsSilence => Breath is not null || Rain is not null;
+}
 
 /// <summary>A windup that slashes can stop: they let the air out.</summary>
 /// <param name="Slashes">So many during the windup, and the attack never comes.</param>
@@ -187,5 +207,10 @@ public sealed record DuelBreathDef(int Slashes, float Posture, int StumbleTicks)
 /// <param name="GapTicks">Ticks between two waves: longer than a dash is safe, and so short that a tapped jump toward the monster clears both.</param>
 /// <param name="Range">How far a wave runs.</param>
 public sealed record DuelStompDef(int FlightTicks, float LeapHeight, int Waves, int GapTicks, float Speed, float Width, float Height, float Range);
+
+/// <summary>Drops fall on the whole room while the attack is live. Longer than any dash; only the raised guard keeps dry.</summary>
+/// <param name="EveryTicks">An open hero is hurt once per this many ticks, never out of a combo and never to death.</param>
+/// <param name="ClosedScale">Damage the monster takes meanwhile: it hides under its own cap.</param>
+public sealed record DuelRainDef(int EveryTicks, int Damage, float ClosedScale);
 
 public sealed record DuelMonsterViewDef(string Folder, float Height, string Idle, string Broken, string Healed);

@@ -59,6 +59,7 @@ public partial class DuelStage : Node2D
     private readonly GameFeel _feel = new();
     private readonly Puffs _puffs = new() { ZIndex = GameConstants.PlayerZIndex + 1 };
     private readonly FloorWaveView _floorWaves = new() { ZIndex = GameConstants.PlayerZIndex + 2 };
+    private readonly AttackEffects _attacks = new();
     private readonly DuelHud _hud = new();
     private DuelSim _plain = null!;
     private DuelSim _sim = null!;
@@ -105,6 +106,8 @@ public partial class DuelStage : Node2D
         AddChild(_floorWaves);
         _floorWaves.Setup(_puffs, GroundY);
         AddChild(_puffs);
+        AddChild(_attacks);
+        _attacks.Setup(_puffs, _feel);
         AddChild(_camera);
         _camera.LimitLeft = 0;
         _camera.LimitRight = (int)Def.Arena.Width;
@@ -142,7 +145,11 @@ public partial class DuelStage : Node2D
         _script?.PressKeys();
         foreach (var item in _sim.Events)
         {
-            ShowEvent(item);
+            if (!_attacks.ShowEvent(_sim, item, GroundY))
+            {
+                ShowEvent(item);
+            }
+
             _foodView?.ShowEvent(item);
             if (item.Kind == DuelEventKind.CallFailed)
             {
@@ -154,6 +161,7 @@ public partial class DuelStage : Node2D
         {
             ShowBodies();
             _floorWaves.Step(_sim.FloorWaves);
+            _attacks.Step(_sim, GroundY);
             _puffs.Step();
         }
 
@@ -298,7 +306,7 @@ public partial class DuelStage : Node2D
         var hero = _sim.Hero;
         _heroNode.Position = new Vector2(hero.X, GroundY + hero.Y);
         _hero.Ghost = hero is { IsDashing: true, IsSafe: true };
-        _guard.Show(hero.Guard.IsUp, hero.Guard.ParryOpen || hero.GuardHit, hero.Facing, _heroNode.Position);
+        _guard.Show(hero.Guard, hero.Guard.ParryOpen || hero.GuardHit, hero.Facing, _heroNode.Position);
         _hero.Show(new ViewState(
             hero.Facing,
             hero.VelocityX,

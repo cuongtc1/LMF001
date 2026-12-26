@@ -116,7 +116,7 @@ public sealed class DuelSim
         Hero.Step(merged, _monsters);
         foreach (var monster in _monsters)
         {
-            monster.Step(Hero, _turns, ticks => MayHitIn(monster, ticks), WaitAt(monster));
+            monster.Step(Hero, _turns, (move, ticks) => MayHitIn(monster, move, ticks), WaitAt(monster));
             monster.X = Math.Clamp(monster.X, monster.HalfWidth, _def.Arena.Width - monster.HalfWidth);
         }
 
@@ -168,10 +168,14 @@ public sealed class DuelSim
         GuardPressed = input.GuardPressed || _kept.GuardPressed,
     };
 
-    /// <summary>Attacks of two monsters reach the hero well apart, so one can be answered before the next.</summary>
-    private bool MayHitIn(DuelMonster monster, int ticks) => State == DuelState.Fighting
+    /// <summary>
+    /// Attacks of two monsters reach the hero well apart, so one can be answered before the next. A long question
+    /// (a breath, rain) waits until nobody else attacks, and then nobody else starts.
+    /// </summary>
+    private bool MayHitIn(DuelMonster monster, DuelMoveDef move, int ticks) => State == DuelState.Fighting
         && _monsters.All(other => other == monster || (other.SinceContact + ticks >= _def.Arena.AttackGapTicks
-            && (other.ContactIn(Hero) is not { } contact || Math.Abs(contact - ticks) >= _def.Arena.AttackGapTicks)));
+            && (other.ContactIn(Hero) is not { } contact
+                || (!move.WantsSilence && !other.Move!.WantsSilence && Math.Abs(contact - ticks) >= _def.Arena.AttackGapTicks))));
 
     /// <summary>Behind another monster on the same side there is a place to wait, so the two do not cover each other.</summary>
     private float WaitAt(DuelMonster monster)
