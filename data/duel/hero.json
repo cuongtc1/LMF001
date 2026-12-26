@@ -49,9 +49,7 @@
   "load": {
     "catch_ticks": 30,
     "keep_ticks": 120,
-    "damage_scale": 3,
-    "posture": 45,
-    "hitstop_ticks": 10
+    "attack": "guard_release"
   },
   "hurt": {
     "stun_ticks": 22,
@@ -334,6 +332,28 @@
         "ticks": [2, 3, 4, 3, 5, 4],
         "contact_frame": 2,
         "contact_frames": 2
+      },
+      {
+        "id": "guard_release",
+        "file": "Character-Attack-3.png",
+        "frames": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "ticks": [
+          4,
+          6,
+          5,
+          5,
+          5,
+          5
+        ],
+        "contact_frame": 2,
+        "contact_frames": 1
       },
       {
         "id": "x_pass",

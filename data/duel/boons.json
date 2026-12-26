@@ -7,11 +7,11 @@
     { "id": "cream_puff", "trigger": "third_swing", "damage": 16, "posture": 4, "wave": { "speed": 1150, "range": 760, "width": 90, "height": 170 } },
     { "id": "spicy_stew", "trigger": "break", "damage": 40, "posture": 40, "delay_ticks": 14, "range": 320 },
     { "id": "honey_rice", "trigger": "break", "heal": 7 },
-    { "id": "berry_jam", "trigger": "dash_through", "damage": 14, "posture": 4, "delay_ticks": 1 },
+    { "id": "berry_jam", "trigger": "dash_through", "damage": 17, "posture": 4, "delay_ticks": 1 },
     { "id": "crusty_pie", "trigger": "hurt", "damage": 45, "posture": 50, "delay_ticks": 10, "range": 340 }
   ],
   "techniques": ["dash_cut", "answer_cut", "air_cut", "heavy_cut"],
-  "friend_rules": { "windup_ticks": 8, "walk_speed": 440, "return_speed": 700, "spacing": 150, "hitstop_ticks": 4, "rest_ticks": 300, "never_stops": ["big_mushroom"] },
+  "friend_rules": { "windup_ticks": 8, "walk_speed": 440, "return_speed": 700, "spacing": 150, "hitstop_ticks": 4, "rest_ticks": 300, "never_stops": ["big_mushroom", "elite_beetle", "treant"] },
   "friends": {
     "mushroom": { "move": "headbutt", "damage": 10, "posture": 20, "boss_posture": 12, "push": 160, "overrun": 0 },
     "beetle": { "move": "charge", "damage": 10, "posture": 20, "boss_posture": 12, "push": 130, "overrun": 320 }

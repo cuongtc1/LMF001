@@ -9,8 +9,8 @@
   "walk_speed": 170,
   "keep_away": 560,
   "appear_ticks": 30,
-  "cooldown_min_ticks": 20,
-  "cooldown_max_ticks": 50,
+  "cooldown_min_ticks": 10,
+  "cooldown_max_ticks": 40,
   "flinch_pixels": 7,
   "posture": {
     "max": 80,
@@ -34,7 +34,7 @@
       "min_range": 0,
       "max_range": 950,
       "weight": 3,
-      "windup_ticks": 42,
+      "windup_ticks": 32,
       "cue_ticks": 18,
       "active_ticks": 10,
       "recovery_ticks": 24,
@@ -51,7 +51,7 @@
       "lean": 0.32,
       "swell": 0.16,
       "windup_image": "windup.png",
-      "active_image": "idle.png",
+      "active_image": "attack.png",
       "follows_up": false,
       "breath": {
         "slashes": 1,
@@ -81,7 +81,7 @@
       "min_range": 0,
       "max_range": 950,
       "weight": 3,
-      "windup_ticks": 52,
+      "windup_ticks": 42,
       "cue_ticks": 18,
       "active_ticks": 34,
       "recovery_ticks": 24,
@@ -98,7 +98,7 @@
       "lean": 0.32,
       "swell": 0.16,
       "windup_image": "windup.png",
-      "active_image": "idle.png",
+      "active_image": "attack.png",
       "follows_up": false,
       "breath": {
         "slashes": 1,
@@ -126,10 +126,11 @@
   ],
   "view": {
     "folder": "assets/monsters/combat_test/seedling",
-    "height": 200,
+    "height": 225,
     "idle": "idle.png",
-    "broken": "tired.png",
-    "healed": "healed.png"
+    "broken": "broken.png",
+    "healed": "healed.png",
+    "hop": "hop.png"
   },
   "phases": [
     {
@@ -142,7 +143,7 @@
     "panic_range": 190,
     "squat_ticks": 11,
     "hop_ticks": 22,
-    "distance": 230,
+    "distance": 260,
     "height": 120,
     "hops": 2,
     "tired_ticks": 70

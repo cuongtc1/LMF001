@@ -42,13 +42,14 @@ public sealed class FirstRunMonsterTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>Not never: a mashed slash cuts seeds too. But little health is left then, and in the run it is carried over.</summary>
     [Fact]
     public void Only_Z_is_no_plan_against_a_group_with_a_strong_monster()
     {
         foreach (var group in Groups.Where(group => group.Length > 1 && (group.Contains("beetle") || group.Contains("treant"))))
         {
             var score = Play("mash_z", group);
-            Assert.True(score.Won <= 0.5f, $"{string.Join('+', group)}: {score}");
+            Assert.True(score.Won <= 0.7f && score.Health <= 25, $"{string.Join('+', group)}: {score}");
         }
     }
 
@@ -80,6 +81,26 @@ public sealed class FirstRunMonsterTests(ITestOutputHelper output)
                 }
             }
         }
+    }
+
+    /// <summary>The trick against the elite: stand near a wall, dash through, and it runs into the wall.</summary>
+    [Theory]
+    [InlineData("beetle")]
+    [InlineData("elite_beetle")]
+    public void A_charge_into_the_wall_topples_the_beetle(string monster)
+    {
+        var sim = DuelTestSims.OneMove(monster, 500, "charge", heroX: 260);
+        var fell = 0;
+        for (var tick = 0; tick < 400 && fell == 0; tick++)
+        {
+            var dash = sim.Monsters[0].State == DuelMonsterState.Attack && Math.Abs(sim.Monsters[0].X - sim.Hero.X) < 260;
+            sim.Step(new DuelInput(dash ? Math.Sign(sim.Monsters[0].X - sim.Hero.X) : 0, DashPressed: dash));
+            fell = sim.Events.Any(item => item.Kind == DuelEventKind.Toppled) ? tick : 0;
+        }
+
+        Assert.True(fell > 0);
+        Assert.Equal(DuelMonsterState.Toppled, sim.Monsters[0].State);
+        Assert.DoesNotContain(sim.Events, item => item.Kind == DuelEventKind.HeroHurt);
     }
 
     /// <summary>Two seeds arrive in the rhythm of the combo, and a press may be early or late by a few ticks.</summary>
@@ -165,6 +186,8 @@ public sealed class FirstRunMonsterTests(ITestOutputHelper output)
             _health += sim.Hero.Health.Current;
             _idle += idle / (float)sim.Tick;
         }
+
+        public int Health => _health / Fights;
 
         private string Each(DuelEventKind kind) => $"{_events.GetValueOrDefault(kind) / (float)Fights:0.0}";
 

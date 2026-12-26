@@ -117,6 +117,9 @@ public sealed class DuelHero
 
     public bool IsLoaded => _loadLeft > 0;
 
+    /// <summary>The big slash is under way.</summary>
+    public bool IsReleasing => Attack?.Id == _def.Load.Attack;
+
     public bool CanDash => !IsStunned && !BladeLive && _motor.CanDash(OnFloor);
 
     public DuelBox Body => DuelBox.Body(X, Y, _def.Body);
@@ -206,7 +209,6 @@ public sealed class DuelHero
         var multiplier = attack.DamageMultiplier * (1 + ((_def.Techniques.ChargeDamageScale - 1) * ChargeShare));
         var posture = attack.Stagger + (_def.Techniques.ChargePosture * ChargeShare);
         var hitstop = 0;
-        var loaded = IsLoaded;
         foreach (var monster in monsters)
         {
             if (!monster.IsAlive || !box.Overlaps(monster.Body) || !_hitThisSwing.Add(monster.Id))
@@ -215,19 +217,15 @@ public sealed class DuelHero
             }
 
             var broken = monster.State == DuelMonsterState.Broken;
-            var scale = multiplier;
-            var weight = posture;
-            if (loaded)
+            monster.TakeSlash(DamageCalculator.Compute(_def.Attack, multiplier, 0), posture, X < monster.X ? 1 : -1, attack.Id);
+            hitstop = Math.Max(hitstop, attack.HitstopTicks);
+            Bounce(attack);
+            if (IsReleasing)
             {
-                _loadLeft = 0; // one swing may cut several monsters with it
-                scale *= _def.Load.DamageScale;
-                weight += _def.Load.Posture;
+                _loadLeft = 0; // a miss does not cost the load: she may try again while it lasts
                 _events.Add(new DuelEvent(DuelEventKind.LoadedHit, monster.X, 0, 0, monster.Id, attack.Id));
             }
 
-            monster.TakeSlash(DamageCalculator.Compute(_def.Attack, scale, 0), weight, X < monster.X ? 1 : -1, attack.Id);
-            hitstop = Math.Max(hitstop, loaded ? _def.Load.HitstopTicks : attack.HitstopTicks);
-            Bounce(attack);
             if (broken && _passWanted)
             {
                 _passWanted = false;
@@ -515,7 +513,15 @@ public sealed class DuelHero
         Charge(input);
         var before = Attack;
         var beforePhase = Phase;
-        _combo.Advance(Entry());
+        if (IsLoaded && Attack is null && _combo.HasPress)
+        {
+            _combo.StartSkill(_def.Load.Attack);
+        }
+        else
+        {
+            _combo.Advance(Entry());
+        }
+
         if (_combo.JustStarted)
         {
             _charge = 0;

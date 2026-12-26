@@ -115,6 +115,7 @@
     "height": 262,
     "idle": "idle.png",
     "broken": "broken.png",
+    "toppled": "toppled.png",
     "healed": "healed.png"
   },
   "phases": [

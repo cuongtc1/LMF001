@@ -1,7 +1,7 @@
 {
   "id": "big_mushroom",
-  "max_hp": 1200,
-  "attack": 24,
+  "max_hp": 2500,
+  "attack": 16,
   "body": {
     "width": 220,
     "height": 220
@@ -9,15 +9,15 @@
   "walk_speed": 170,
   "keep_away": 310,
   "appear_ticks": 45,
-  "cooldown_min_ticks": 20,
-  "cooldown_max_ticks": 60,
+  "cooldown_min_ticks": 15,
+  "cooldown_max_ticks": 45,
   "flinch_pixels": 2,
   "posture": {
     "max": 170,
     "parry_gain": 50,
     "decay_delay_ticks": 180,
     "decay_per_second": 14,
-    "break_ticks": 180,
+    "break_ticks": 165,
     "break_damage_scale": 1.5,
     "armor_ticks": 90,
     "shove_ticks": 18,

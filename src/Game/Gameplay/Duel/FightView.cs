@@ -62,7 +62,7 @@ public partial class FightView : Node2D
         AddChild(Feel);
         Feel.Setup(data.Feel, camera);
         AddChild(_attacks);
-        _attacks.Setup(Puffs, Feel);
+        _attacks.Setup(Puffs, Feel, Hero);
     }
 
     /// <summary>Another fight: the monsters of the last one leave the picture.</summary>
@@ -169,7 +169,7 @@ public partial class FightView : Node2D
         switch (item.Kind)
         {
             case DuelEventKind.Swing:
-                AudioService.Play(item.Name == "z3" ? SoundIds.SwingHeavy : SoundIds.SwingLight);
+                AudioService.Play(item.Name is "z3" or "guard_release" ? SoundIds.SwingHeavy : SoundIds.SwingLight);
                 break;
             case DuelEventKind.SlashHit:
                 ShowSlashHit(item);
@@ -286,7 +286,7 @@ public partial class FightView : Node2D
 
     private void ShowSlashHit(in DuelEvent item)
     {
-        var strong = item.Name is "z3" or "x_pass";
+        var strong = item.Name is "z3" or "x_pass" or "guard_release";
         AudioService.Play(strong ? SoundIds.HitHeavy : SoundIds.HitLight);
         if (_monsters.TryGetValue(item.MonsterId, out var view) && IsInstanceValid(view))
         {

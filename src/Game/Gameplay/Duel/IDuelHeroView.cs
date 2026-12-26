@@ -15,5 +15,14 @@ public interface IDuelHeroView : ICharacterView
     /// <summary>A clip to stay in while nothing happens (camp_sit, victory); null lets go. A stand-in without the clip ignores it.</summary>
     string? Pose { get; set; }
 
+    /// <summary>The sword is held over the head like an umbrella.</summary>
+    bool Umbrella { set; }
+
+    /// <summary>0..1: how much the sword has stored for the big slash.</summary>
+    float Charge { set; }
+
+    /// <summary>Something burst on the raised sword.</summary>
+    void CatchDrop();
+
     void Flash(Color color);
 }

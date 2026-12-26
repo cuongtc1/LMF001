@@ -180,7 +180,10 @@ public partial class DuelMonsterView : Node2D
         DuelMonsterState.Windup => _monster.Move!.WindupImage,
         DuelMonsterState.Attack => _monster.Move!.ActiveImage,
         DuelMonsterState.Recover when _monster.Move is { Red: true } or { Rain: not null } => _monster.Def.View.Broken, // out of breath
-        DuelMonsterState.Broken or DuelMonsterState.Recoil or DuelMonsterState.Tired or DuelMonsterState.Toppled => _monster.Def.View.Broken,
+        DuelMonsterState.Recover => _monster.Def.View.Spent ?? _monster.Def.View.Idle,
+        DuelMonsterState.Hop => _monster.Def.View.Hop ?? _monster.Def.View.Idle,
+        DuelMonsterState.Toppled => _monster.Def.View.Toppled ?? _monster.Def.View.Broken,
+        DuelMonsterState.Broken or DuelMonsterState.Recoil or DuelMonsterState.Tired => _monster.Def.View.Broken,
         _ => _monster.Def.View.Idle,
     };
 

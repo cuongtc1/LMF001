@@ -59,8 +59,7 @@ public partial class LumiShowcase : Node2D
         var data = GameServices.Data!;
         var view = data.Character(GameConstants.PlayerCharacterId).SpineView;
         var moves = data.AttackSet(data.Duel.Hero.AttackSet);
-        var slash = moves.Attacks.First(item => item.Id == "z3") with { Id = Release, StartupTicks = ReleaseContact, ActiveTicks = ReleaseLive, RecoveryTicks = ReleaseAfter };
-        _hero.Setup(view, moves with { Attacks = [.. moves.Attacks, slash] });
+        _hero.Setup(view, moves);
         AddChild(_hero);
         AddChild(_camera);
         _camera.MakeCurrent();

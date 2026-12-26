@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
@@ -39,6 +40,10 @@ public partial class RainView : Node2D
     private readonly ColorRect _dark = new() { ZIndex = BehindBodies - 2, Color = Dark, MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly ColorRect _floor = new() { ZIndex = BehindBodies, Color = Floor, MouseFilter = Control.MouseFilterEnum.Ignore };
     private Puffs _puffs = null!;
+
+    /// <summary>A drop burst on the guard; not for every single one, so it stays a beat.</summary>
+    public event Action? Caught;
+
     private float _shown;
     private int _tick;
 
@@ -126,6 +131,7 @@ public partial class RainView : Node2D
                 if (_tick % CaughtSoundTicks == 0)
                 {
                     AudioService.Play(SoundIds.DropCaught);
+                    Caught?.Invoke();
                 }
             }
             else if (i % 2 == 0)

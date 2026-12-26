@@ -26,10 +26,13 @@ public partial class AttackEffects : Node2D
     private readonly RandomNumberGenerator _random = new();
     private Puffs _puffs = null!;
     private GameFeel _feel = null!;
+    private IDuelHeroView _hero = null!;
     private int _tick;
 
-    public void Setup(Puffs puffs, GameFeel feel)
+    public void Setup(Puffs puffs, GameFeel feel, IDuelHeroView hero)
     {
+        _hero = hero;
+        _rain.Caught += hero.CatchDrop;
         _puffs = puffs;
         _feel = feel;
         AddChild(_rain);
@@ -46,6 +49,8 @@ public partial class AttackEffects : Node2D
         _shots.Step(sim, groundY);
         ShowMonsters(sim, groundY);
         var hero = sim.Hero;
+        _hero.Umbrella = hero.Guard.IsUmbrella;
+        _hero.Charge = hero.IsReleasing ? 1 : hero.LoadShare;
         if (hero.LoadShare > 0 && _tick % SparkTicks == 0)
         {
             var from = new Vector2(hero.X + _random.RandfRange(-55, 55), groundY + hero.Y - _random.RandfRange(20, 170));
@@ -132,7 +137,7 @@ public partial class AttackEffects : Node2D
                 AudioService.Play(SoundIds.Topple);
                 _feel.PlayEffect(Ring, at, facing);
                 _feel.Shake(LoadedShake);
-                _puffs.Blow(at + new Vector2(0, ChestHeight - 10), new Vector2(0, -620), 1.3f, 12, 17, 30, Puffs.Dust);
+                _puffs.Blow(at + new Vector2(0, ChestHeight - 10), new Vector2(0, -620), 1.3f, 8, 15, 24, Puffs.Dust);
                 return true;
             case DuelEventKind.FrontHit:
                 AudioService.Play(SoundIds.Bark);
