@@ -73,6 +73,19 @@ public sealed class BoonsTests
         Assert.Single(events, item => item.Kind == DuelEventKind.BoonWorked && item.Name == dish);
     }
 
+    /// <summary>She is behind the bark when the cut lands, or the dish would be worth nothing against a treant.</summary>
+    [Theory]
+    [InlineData("roast_mushrooms")]
+    [InlineData("blueberry_jelly")]
+    public void The_cut_of_a_dash_finds_the_back_of_a_treant(string dish)
+    {
+        var (boons, sim) = Fight("treant", distance: 220, move: "slam");
+        boons.Take(dish, sim);
+        var events = DodgeIt(boons, sim);
+        events.AddRange(Step(boons, sim, ticks: 30));
+        Assert.Equal(Def.Dishes.Single(item => item.Id == dish).Damage, events.Single(item => item.Kind == DuelEventKind.SlashHit && item.Name == dish).Amount);
+    }
+
     [Fact]
     public void Berry_jam_cuts_on_every_dash_through_a_body_but_not_beside_it()
     {
@@ -227,6 +240,18 @@ public sealed class BoonsTests
         Assert.Contains(events, IsFriendHit);
         Assert.Equal(DuelMonsterState.Recoil, sim.Monsters[0].State);
         Assert.True(sim.Monsters[0].Posture.Value > posture);
+    }
+
+    [Fact]
+    public void The_friend_never_cuts_an_opening_short()
+    {
+        var (_, sim) = Fight("beetle");
+        Step(new RunBoons(Def, 1), sim, ticks: 3);
+        var beetle = sim.Monsters[0];
+        beetle.Topple(75);
+        beetle.TakeFriendHit(10, 20, 1, 130, true, RunBoons.FriendHit);
+        Assert.Equal(DuelMonsterState.Toppled, beetle.State);
+        Assert.Equal(75, beetle.TicksLeft);
     }
 
     [Fact]

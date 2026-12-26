@@ -368,12 +368,13 @@ public sealed class DuelMonster
 
     /// <summary>A friend of the hero runs into it: an opening, never the end.</summary>
     /// <param name="push">Speed per flinch pixel, so heavy monsters move less.</param>
-    /// <param name="stops">Unlike a slash it stops an attack; never that of a boss.</param>
+    /// <param name="stops">Unlike a slash it stops an attack; never that of a boss, and it never ends a longer opening early.</param>
     public void TakeFriendHit(int damage, float posture, int direction, float push, bool stops, string attackId)
     {
         var scale = State == DuelMonsterState.Broken ? _def.Posture.BreakDamageScale : 1;
         TakeSlash(Math.Min(damage, (int)((Health.Current - 1) / scale)), posture, direction, attackId);
-        if (!stops || State is DuelMonsterState.Broken or DuelMonsterState.Shove or DuelMonsterState.Appear)
+        var open = State is DuelMonsterState.Toppled or DuelMonsterState.Tired or DuelMonsterState.Recover or DuelMonsterState.Recoil && TicksLeft >= _def.Posture.RecoilTicks;
+        if (!stops || open || State is DuelMonsterState.Broken or DuelMonsterState.Shove or DuelMonsterState.Appear)
         {
             return;
         }
