@@ -61,6 +61,16 @@ public sealed class FirstRunTests
     }
 
     [Fact]
+    public void Two_beetles_rise_on_both_sides_far_from_the_doors()
+    {
+        var run = New();
+        GoTo(run, "crossing");
+        Until(run, () => run.Phase == RunPhase.Fight, () => new DuelInput(1));
+        Assert.Equal([-1, 1], run.Sim.Monsters.Select(monster => Math.Sign(monster.X - run.Sim.Hero.X)).Order());
+        Assert.All(run.Sim.Monsters, monster => Assert.InRange(monster.X, 700, run.Room.Width - 700));
+    }
+
+    [Fact]
     public void One_way_of_the_fork_closes_the_other()
     {
         var run = New();

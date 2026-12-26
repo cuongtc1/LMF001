@@ -45,6 +45,12 @@ public sealed class DuelShot
     /// <returns>Freeze ticks when it hit something or the sword caught it.</returns>
     public int Step(DuelHero hero, IReadOnlyList<DuelMonster> monsters, float arenaWidth, List<DuelEvent> events)
     {
+        if (!IsBack && !_monster.IsAlive)
+        {
+            IsOver = true; // a healed monster hurts nobody any more
+            return 0;
+        }
+
         var step = (IsBack ? Def.BackSpeed : Def.Speed) * TickSeconds;
         X += Direction * step;
         _travelled += step;

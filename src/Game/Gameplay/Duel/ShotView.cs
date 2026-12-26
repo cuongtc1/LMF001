@@ -41,8 +41,13 @@ public partial class ShotView : Node2D
     public void Step(DuelSim sim, float groundY)
     {
         _tick++;
-        _shots = [.. sim.Shots];
         _groundY = groundY;
+        foreach (var gone in _shots.Where(shot => shot is { IsOver: true, IsBack: false }))
+        {
+            _puffs.Blow(At(gone), new Vector2(0, -160), Mathf.Pi, 5, 8, 18, Puffs.Air);
+        }
+
+        _shots = [.. sim.Shots];
         if (_tick % TrailTicks == 0)
         {
             foreach (var shot in _shots.Where(shot => !shot.IsBack))

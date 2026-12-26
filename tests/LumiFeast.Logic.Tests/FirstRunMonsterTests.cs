@@ -129,6 +129,25 @@ public sealed class FirstRunMonsterTests(ITestOutputHelper output)
         }
     }
 
+    [Fact]
+    public void The_seed_of_a_healed_monster_hurts_nobody()
+    {
+        var sim = DuelTestSims.OneMove("seedling", 600, "spit");
+        while (sim.Shots.Count == 0)
+        {
+            sim.Step(default);
+        }
+
+        sim.Monsters[0].TakeSlash(1000000, 0, 1, "z1");
+        for (var tick = 0; tick < 120; tick++)
+        {
+            sim.Step(default);
+            Assert.Empty(sim.Shots);
+        }
+
+        Assert.Equal(sim.Hero.Health.Max, sim.Hero.Health.Current);
+    }
+
     private static DuelSim Start(string[] group, ulong seed, int health)
     {
         var game = TestData.Game;
