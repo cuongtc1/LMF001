@@ -1,6 +1,6 @@
 {
   "start_x": 420,
-  "wake_distance": 480,
+  "wake_distance": 720,
   "wave_delay_ticks": 24,
   "clear_heal": 15,
   "spawn_gap": 380,
@@ -68,9 +68,9 @@
       "id": "fork", "kind": "fork", "map_x": 3, "map_y": 0, "width": 2100, "look": "late",
       "signs": [{"x": 540, "text": "run.sign.guard", "color": "7db8ff"}],
       "exits": [{"to": "bend", "side": -1}, {"to": "nest", "side": 1, "y": -410}, {"to": "den", "side": 1}],
-      "ledges": [{"x": 1180, "y": -205, "width": 440}, {"x": 1840, "y": -410, "width": 640}],
+      "ledges": [{"x": 1420, "y": -205, "width": 440}, {"x": 1840, "y": -410, "width": 640}],
       "waves": [
-        {"spawns": [{"monster": "spore_puff", "x": 520}]}
+        {"spawns": [{"monster": "spore_puff", "x": 400}]}
       ]
     },
     {

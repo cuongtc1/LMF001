@@ -1,0 +1,1 @@
+{ "bot": "mash_z", "seed": 2, "way": "nest", "explores": false, "runs": 2, "shot_on": ["Entered"], "shot_delays": [2, 20], "shot_every": 120 }
