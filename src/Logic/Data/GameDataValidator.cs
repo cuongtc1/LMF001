@@ -161,6 +161,7 @@ public static class GameDataValidator
         }
 
         Duel.DuelValidator.Validate(data.Duel, data);
+        Duel.Food.FoodValidator.Validate(data.FoodRun, data.Duel);
     }
 
     private static void RequireVfx(GameData data, string id)

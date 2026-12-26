@@ -5,12 +5,13 @@ using System.Text.Json;
 using Godot;
 using LumiFeast.Game.Common;
 using LumiFeast.Logic.Duel;
+using LumiFeast.Logic.Duel.Food;
 
 namespace LumiFeast.Game.Gameplay.Duel;
 
 /// <summary>
 /// A bot fight on screen (--autoplay=data/debug/duel_*.json), with screenshots at given ticks or on the frame where
-/// something happens ("shot_on": event names, "shot_count": how many of each). With "keys" instead of "bot", real key
+/// something happens ("shot_on": event names, "shot_count": how many of each, "shot_delay": this many ticks later). With "keys" instead of "bot", real key
 /// events go through the input map, which checks the keyboard path too.
 /// </summary>
 public sealed class DuelScript
@@ -21,6 +22,8 @@ public sealed class DuelScript
     private readonly List<(int Tick, Key Key, bool Pressed)> _keys = [];
     private readonly HashSet<int> _shotTicks;
     private readonly Dictionary<DuelEventKind, int> _shotsLeft;
+    private readonly List<(int Tick, string Name)> _later = [];
+    private readonly int _shotDelay;
     private int _tick;
 
     public DuelScript(string path)
@@ -44,9 +47,15 @@ public sealed class DuelScript
             var kind = root.GetProperty("bot").GetString()!;
             _bot = DuelBot.Create(kind, (ulong)Seed, Number(root, "rhythm", DefaultRhythm));
             NeedsGuard = DuelBot.NeedsGuard(kind);
+            if (root.TryGetProperty("food", out var food))
+            {
+                FoodRun = true;
+                FoodBot = FoodPlan.All.FirstOrDefault(plan => plan.Id == food.GetString()) is { } plan ? new FoodBot(_bot, plan) : null;
+            }
         }
 
         _shotTicks = root.TryGetProperty("screenshots", out var ticks) ? ticks.EnumerateArray().Select(item => item.GetInt32()).ToHashSet() : [];
+        _shotDelay = Number(root, "shot_delay", 0);
         var count = Number(root, "shot_count", 1);
         _shotsLeft = root.TryGetProperty("shot_on", out var kinds)
             ? kinds.EnumerateArray().ToDictionary(item => Enum.Parse<DuelEventKind>(item.GetString()!), _ => count)
@@ -56,6 +65,11 @@ public sealed class DuelScript
     public int Seed { get; }
 
     public int Wave { get; }
+
+    /// <summary>The food run instead of a single fight; "food" names a <see cref="FoodPlan"/>, or "none" for the run without food.</summary>
+    public bool FoodRun { get; }
+
+    public FoodBot? FoodBot { get; }
 
     public int EndTick { get; }
 
@@ -81,17 +95,21 @@ public sealed class DuelScript
     public string? Shot(IReadOnlyList<DuelEvent> events)
     {
         _tick++;
-        string? name = _shotTicks.Contains(_tick) ? $"duel_{_tick}" : null;
         foreach (var item in events)
         {
             if (_shotsLeft.TryGetValue(item.Kind, out var left) && left > 0)
             {
                 _shotsLeft[item.Kind] = left - 1;
-                name = $"duel_{_tick}_{item.Kind}{item.Name}";
+                _later.Add((_tick + _shotDelay, $"{item.Kind}{item.Name}"));
             }
         }
 
-        return name;
+        if (_later.LastOrDefault(shot => shot.Tick == _tick) is { Name: { } name })
+        {
+            return $"duel_{_tick}_{name}";
+        }
+
+        return _shotTicks.Contains(_tick) ? $"duel_{_tick}" : null;
     }
 
     private static int Number(JsonElement root, string name, int fallback) => root.TryGetProperty(name, out var value) ? value.GetInt32() : fallback;

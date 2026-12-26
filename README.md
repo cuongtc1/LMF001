@@ -11,6 +11,7 @@ Cute 2D side-scrolling action game for PC. Godot 4.7.2 (.NET) + Spine 4.3, C#.
 ## Run
 Open this folder with the editor from step 3 and press F5. Controls: arrows move, Up jump, Down drop through a ledge, Z attack, X heavy attack (inside a combo), C guard, Shift dash, A S D F skills, M map, F1 debug panel, F5 in game reloads `data/`.
 Combat test (branch `feature/combat-test`): double-click `tools/combat_test.bat`, or open `scenes/levels/combat_test/combat_test.tscn` and press F6. Its stand-in fighter is a free pack that may not be shared again (https://monopixelart.itch.io/character-pack): download it, unzip it, then run `python tools/art/prepare_combat_test_art.py <folder>/Character-Weapon`.
+Food run (branch `proto/eat-or-give`, an experiment): key 5 in the combat test starts four fights where a monster finished while broken can be fed; key 6 plays the same fights without food. Rules in `src/Logic/Duel/Food/`, numbers in `data/duel/food_run.json`, pictures from `python tools/art/prepare_food_icons.py`. Bot table: `dotnet test tests/LumiFeast.Logic.Tests --filter FoodRunBotTests --logger "console;verbosity=detailed"`.
 Smoke test: add `-- --autoplay=data/debug/autoplay_smoke.json` to the command line.
 Prototype art comes from `python tools/art/prepare_prototype_art.py`.
 

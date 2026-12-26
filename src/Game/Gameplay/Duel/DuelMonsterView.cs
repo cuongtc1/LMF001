@@ -1,7 +1,4 @@
-using System.Collections.Generic;
 using Godot;
-using LumiFeast.Game.Common;
-using LumiFeast.Game.Gameplay.Combat;
 using LumiFeast.Game.UI;
 using LumiFeast.Logic.Data;
 using LumiFeast.Logic.Duel;
@@ -18,6 +15,7 @@ public partial class DuelMonsterView : Node2D
     private const float CueGlow = 0.58f;
     private const int HealedTicks = 75;
     private const float HopHeight = 60;
+    private const float SitSquash = 0.24f;
     private const float BarGap = 26;
     private const float BubbleRise = 45;
     private const int InhaleTicks = 3;
@@ -36,9 +34,8 @@ public partial class DuelMonsterView : Node2D
     private static readonly Color CueColor = new("fff2b0");
     private static readonly Color ShadowColor = new(0.1f, 0.12f, 0.1f, 0.45f);
 
-    private readonly Dictionary<string, Texture2D> _pictures = [];
     private readonly Node2D _body = new();
-    private readonly FlashSprite _sprite = new() { Centered = false };
+    private readonly StandingSprite _sprite = new();
     private readonly DuelBars _bars = new();
     private readonly BreathBubbles _bubbles = new() { Visible = false };
     private Puffs _puffs = null!;
@@ -47,6 +44,7 @@ public partial class DuelMonsterView : Node2D
     private DuelPose _pose = null!;
     private float _flash;
     private int _healedTicks;
+    private int _sitTicks;
 
     public void Setup(DuelMonster monster, MonsterPoseDef pose, Puffs puffs)
     {
@@ -78,10 +76,17 @@ public partial class DuelMonsterView : Node2D
     {
         Position = new Vector2(_monster.X, groundY);
         _flash = Mathf.Max(0, _flash - FlashFade);
-        if (!_monster.IsAlive)
+        switch (_monster.State)
         {
-            StepHealed();
-            return;
+            case DuelMonsterState.Healed:
+                StepHealed();
+                return;
+            case DuelMonsterState.Sitting:
+                StepSitting();
+                return;
+            case DuelMonsterState.Fed:
+                QueueFree(); // the food run draws it from now on
+                return;
         }
 
         var pose = _pose.Step(_monster);
@@ -141,6 +146,21 @@ public partial class DuelMonsterView : Node2D
         }
     }
 
+    /// <summary>It drops onto its bottom and wobbles, too hungry to be angry.</summary>
+    private void StepSitting()
+    {
+        _sitTicks++;
+        ShowPicture(_monster.Def.View.Broken);
+        var bounce = SitSquash * Mathf.Exp(-_sitTicks * 0.12f) * Mathf.Cos(_sitTicks * 0.45f);
+        var squash = bounce + (0.03f * Mathf.Sin(_sitTicks * 0.1f));
+        _body.Rotation = 0;
+        _body.Position = Vector2.Zero;
+        _body.Scale = new Vector2(1 + squash, 1 - squash);
+        _sprite.Flash(Colors.White, _flash);
+        _bars.Visible = false;
+        _warning.Visible = false;
+    }
+
     private void StepHealed()
     {
         // the corruption leaves: a happy hop, then it fades away
@@ -191,18 +211,5 @@ public partial class DuelMonsterView : Node2D
         }
     }
 
-    private void ShowPicture(string file)
-    {
-        if (!_pictures.TryGetValue(file, out var texture))
-        {
-            texture = GameServices.Texture($"{_monster.Def.View.Folder}/{file}");
-            _pictures[file] = texture;
-        }
-
-        var scale = _monster.Def.View.Height / texture.GetHeight();
-        _sprite.Texture = texture;
-        _sprite.Scale = Vector2.One * scale;
-        _sprite.Position = new Vector2(-texture.GetWidth() * scale / 2, -_monster.Def.View.Height);
-        _sprite.FlipH = _monster.Facing > 0; // the pictures look left
-    }
+    private void ShowPicture(string file) => _sprite.Show(_monster.Def.View, file, _monster.Facing);
 }

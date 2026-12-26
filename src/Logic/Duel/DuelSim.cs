@@ -52,6 +52,12 @@ public sealed class DuelSim
 
     public int Wave { get; private set; }
 
+    /// <summary>The next fight, or the end after the last one, waits: something else is going on (the food run).</summary>
+    public bool IsHeld { get; set; }
+
+    /// <summary>Every monster of this fight is beaten.</summary>
+    public bool IsCleared => _monsters.All(monster => !monster.IsAlive);
+
     /// <summary>Freeze ticks left: everybody holds still after a hit, but button presses are remembered.</summary>
     public int Hitstop { get; private set; }
 
@@ -71,6 +77,7 @@ public sealed class DuelSim
         _floorWaves.Clear();
         _events.Clear();
         _kept = default;
+        IsHeld = false;
         Hitstop = 0;
         Tick = 0;
         _waveDelay = _def.Arena.WaveDelayTicks;
@@ -101,7 +108,7 @@ public sealed class DuelSim
         }
 
         _kept = default;
-        if (_waveDelay <= 0 && _monsters.All(monster => !monster.IsAlive))
+        if (_waveDelay <= 0 && IsCleared)
         {
             merged = merged with { SlashPressed = false }; // the next fight waits for a calm hero: Z must not hold it back
         }
@@ -146,6 +153,12 @@ public sealed class DuelSim
         _floorWaves.RemoveAll(wave => wave.IsOver);
         return freeze;
     }
+
+    /// <summary>Tells the view about something that happened next to the fight.</summary>
+    public void Report(in DuelEvent item) => _events.Add(item);
+
+    /// <summary>A hit that did not come from the hero's sword holds the picture too.</summary>
+    public void Freeze(int ticks) => Hitstop = Math.Max(Hitstop, ticks);
 
     private DuelInput Keep(in DuelInput input) => input with
     {
@@ -216,7 +229,7 @@ public sealed class DuelSim
         {
             State = DuelState.Lost;
         }
-        else if (_monsters.All(monster => !monster.IsAlive) && _waveDelay-- <= 0 && Hero.IsAtEase)
+        else if (!IsHeld && IsCleared && _waveDelay-- <= 0 && Hero.IsAtEase)
         {
             if (Wave + 1 < _def.Arena.Waves.Count)
             {
@@ -233,7 +246,13 @@ public sealed class DuelSim
     private void NextWave()
     {
         var events = _events.ToList();
+        var lost = Hero.Health.Max - Hero.Health.Current;
         StartWave(Wave + 1, Hero.X, Hero.Facing);
+        if (_def.Arena.CarryHealth)
+        {
+            Hero.Health.Damage(lost);
+        }
+
         _events.AddRange(events);
     }
 }
