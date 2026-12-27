@@ -1,0 +1,7 @@
+{
+  "seed": 5,
+  "bot": "romp",
+  "hands": true,
+  "end_tick": 1500,
+  "shots": [300, 700]
+}

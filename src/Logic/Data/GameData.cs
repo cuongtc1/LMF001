@@ -40,6 +40,8 @@ public sealed class GameData
     /// <summary>Rooms from the meadow to the boss.</summary>
     public required Duel.Run.FirstRunDef FirstRun { get; init; }
 
+    public required Playground.PlayDef Playground { get; init; }
+
     public CharacterDef Character(string id) => Find(Characters, id);
 
     public AttackSetDef AttackSet(string id) => Find(AttackSets, id);

@@ -4,6 +4,7 @@ using LumiFeast.Logic.Common;
 using LumiFeast.Logic.Duel;
 using LumiFeast.Logic.Duel.Boons;
 using LumiFeast.Logic.Duel.Run;
+using LumiFeast.Logic.Playground;
 
 namespace LumiFeast.Logic.Data;
 
@@ -41,6 +42,7 @@ public sealed class GameDataLoader(IDataSource source)
             Duel = new DuelDef(Read<DuelArenaDef>(DataPaths.DuelArena), Read<DuelHeroDef>(DataPaths.DuelHero), ReadFolder<DuelMonsterDef>(DataPaths.DuelMonsters, def => def.Id)),
             Boons = Read<BoonsDef>(DataPaths.Boons),
             FirstRun = Read<FirstRunDef>(DataPaths.FirstRun),
+            Playground = Read<PlayDef>(DataPaths.Playground),
         };
         GameDataValidator.Validate(data);
         return data;

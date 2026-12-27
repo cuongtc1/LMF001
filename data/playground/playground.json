@@ -1,0 +1,218 @@
+{
+  "hero": {
+    "max_hp": 100,
+    "attack": 20,
+    "attack_set": "playground_sword",
+    "attack_buffer_ticks": 14,
+    "body": {"width": 60, "height": 170},
+    "movement": {
+      "run_speed": 500,
+      "ground_acceleration": 7000,
+      "air_acceleration": 3800,
+      "gravity": 4400,
+      "fall_gravity_scale": 1.35,
+      "max_fall_speed": 2000,
+      "jump_velocity": 1500,
+      "jump_cut_scale": 0.6,
+      "coyote_ticks": 6,
+      "jump_buffer_ticks": 8,
+      "dash_speed": 1250,
+      "dash_ticks": 13,
+      "dash_cooldown_ticks": 50,
+      "air_dashes": 1,
+      "air_attack_gravity_scale": 0.35,
+      "sprint_speed": 690,
+      "air_jumps": 0,
+      "air_jump_velocity": 0,
+      "fast_fall_gravity_scale": 2,
+      "fast_fall_max_speed": 3000,
+      "drop_through_ticks": 0
+    },
+    "dash_cut_ticks": 9,
+    "dash_safe_ticks": 12,
+    "plunge": {
+      "attack": "plunge",
+      "wind": 260,
+      "speed": 1500,
+      "aim_reach": 130,
+      "aim_speed": 620,
+      "safe_ticks": 10,
+      "seed_bounce": 1600,
+      "hitstop_ticks": 3,
+      "stomp": {"damage": 10, "reach": 170, "full_reach": 520, "launch": 650, "full_launch": 1500, "full_fall": 1500, "hitstop_ticks": 8, "shock_from": 0.35}
+    },
+    "hurt": {"stun_ticks": 18, "safe_ticks": 55, "push_speed": 560, "hop_speed": 480},
+    "revive_ticks": 80
+  },
+  "rules": {
+    "gravity": 3000,
+    "max_fall_speed": 1900,
+    "throw_speed": 560,
+    "throw_damage": 20,
+    "throw_keep": 0.72,
+    "throw_give": 0.85,
+    "throw_lift": 500,
+    "wall_bounce": 0.6,
+    "floor_bounce": 0.38,
+    "floor_bounce_from": 520,
+    "slide_decay": 0.9,
+    "down_ticks": 34,
+    "gone_speed": 950,
+    "gone_ticks": 45,
+    "max_attackers": 3,
+    "attack_gap_ticks": 20,
+    "ring_distance": 280,
+    "ring_spacing": 20,
+    "room_speed": 420,
+    "row_ticks": 110
+  },
+  "monsters": [
+    {
+      "id": "mushroom",
+      "max_hp": 80,
+      "body": {"width": 84, "height": 100},
+      "walk_speed": 250,
+      "bounce": 2050,
+      "carry_speed": 0,
+      "appear_ticks": 30,
+      "move": {
+        "kind": "lunge",
+        "damage": 10,
+        "reach": 340,
+        "reach_up": 110,
+        "windup_ticks": 36,
+        "cue_ticks": 18,
+        "active_ticks": 12,
+        "recover_ticks": 44,
+        "speed": 900,
+        "hop": 430,
+        "rest_min": 24,
+        "rest_max": 90,
+        "windup_image": "idle.png",
+        "active_image": "idle.png"
+      },
+      "view": {"folder": "assets/monsters/combat_test/mushroom", "height": 150, "idle": "idle.png", "broken": "broken.png", "healed": "healed.png"}
+    },
+    {
+      "id": "beetle",
+      "max_hp": 110,
+      "body": {"width": 110, "height": 80},
+      "walk_speed": 230,
+      "bounce": 1650,
+      "carry_speed": 1100,
+      "appear_ticks": 30,
+      "move": {
+        "kind": "charge",
+        "damage": 14,
+        "reach": 780,
+        "reach_up": 90,
+        "windup_ticks": 42,
+        "cue_ticks": 18,
+        "active_ticks": 50,
+        "recover_ticks": 50,
+        "speed": 880,
+        "hop": 0,
+        "rest_min": 40,
+        "rest_max": 120,
+        "windup_image": "windup.png",
+        "active_image": "charge.png",
+        "steady": true
+      },
+      "view": {
+        "folder": "assets/monsters/combat_test/beetle",
+        "height": 122,
+        "idle": "idle.png",
+        "broken": "broken.png",
+        "healed": "healed.png",
+        "toppled": "toppled.png"
+      }
+    },
+    {
+      "id": "seedling",
+      "max_hp": 50,
+      "body": {"width": 76, "height": 90},
+      "walk_speed": 130,
+      "bounce": 1650,
+      "carry_speed": 0,
+      "appear_ticks": 30,
+      "move": {
+        "kind": "spit",
+        "damage": 8,
+        "reach": 950,
+        "reach_up": 640,
+        "windup_ticks": 40,
+        "cue_ticks": 18,
+        "active_ticks": 10,
+        "recover_ticks": 40,
+        "speed": 460,
+        "hop": 0,
+        "rest_min": 50,
+        "rest_max": 120,
+        "windup_image": "windup.png",
+        "active_image": "attack.png",
+        "seed": {"image": "seed.png", "size": 78, "radius": 26, "height": 62, "ticks": 210, "back_speed": 1700, "back_damage": 30}
+      },
+      "view": {
+        "folder": "assets/monsters/combat_test/seedling",
+        "height": 142,
+        "idle": "idle.png",
+        "broken": "broken.png",
+        "healed": "healed.png",
+        "hop": "hop.png"
+      }
+    }
+  ],
+  "garden": {
+    "width": 2800,
+    "height": 3200,
+    "start_x": 380,
+    "ledges": [
+      {"x": 760, "y": -215, "width": 440},
+      {"x": 2150, "y": -215, "width": 640},
+      {"x": 1400, "y": -430, "width": 760},
+      {"x": 520, "y": -880, "width": 600},
+      {"x": 2300, "y": -900, "width": 600},
+      {"x": 1400, "y": -1330, "width": 900},
+      {"x": 620, "y": -1545, "width": 440},
+      {"x": 2200, "y": -1545, "width": 440},
+      {"x": 1400, "y": -2560, "width": 760}
+    ],
+    "lanterns": [
+      {"x": 960, "y": -600, "radius": 46, "bounce": 1850},
+      {"x": 1840, "y": -600, "radius": 46, "bounce": 1850},
+      {"x": 940, "y": -1060, "radius": 46, "bounce": 1850},
+      {"x": 1860, "y": -1070, "radius": 46, "bounce": 1850},
+      {"x": 860, "y": -1710, "radius": 46, "bounce": 1850},
+      {"x": 1080, "y": -2010, "radius": 46, "bounce": 1850},
+      {"x": 1260, "y": -2310, "radius": 46, "bounce": 1850}
+    ],
+    "signs": [
+      {"x": 370, "text": "play.sign.bounce", "color": "ffd84a"},
+      {"x": 920, "text": "play.sign.up"},
+      {"x": 1350, "text": "play.sign.away"}
+    ],
+    "bell": {"x": 1560, "y": -2720, "radius": 70, "bounce": 1500},
+    "groups": [
+      {
+        "id": "meadow",
+        "x": 1900,
+        "y": 0,
+        "spacing": 120,
+        "monsters": ["mushroom", "mushroom", "beetle", "mushroom", "mushroom", "seedling"],
+        "return_ticks": 240
+      },
+      {"id": "low_ledge", "x": 2150, "y": -215, "spacing": 130, "monsters": ["mushroom", "seedling", "mushroom"], "return_ticks": 300},
+      {"id": "bridge", "x": 1400, "y": -430, "spacing": 130, "monsters": ["mushroom", "beetle", "mushroom", "mushroom"], "return_ticks": 300},
+      {"id": "left_nest", "x": 520, "y": -880, "spacing": 150, "monsters": ["seedling", "mushroom", "seedling"], "return_ticks": 300},
+      {"id": "right_nest", "x": 2300, "y": -900, "spacing": 130, "monsters": ["beetle", "mushroom", "mushroom"], "return_ticks": 300},
+      {
+        "id": "crown",
+        "x": 1400,
+        "y": -1330,
+        "spacing": 115,
+        "monsters": ["mushroom", "beetle", "mushroom", "seedling", "mushroom", "beetle", "mushroom"],
+        "return_ticks": 360
+      }
+    ]
+  }
+}

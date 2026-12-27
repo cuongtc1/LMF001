@@ -63,7 +63,7 @@ public partial class RoomView : Node2D
         AddChild(_earth);
         foreach (var ledge in room.Ledges ?? [])
         {
-            AddLedge(ledge, art, look);
+            AddChild(LedgePicture.Create(ledge, art, new Color(look.FloorTint), LedgeLayer, FloorLayer - 1));
         }
 
         foreach (var exit in room.Exits)
@@ -132,23 +132,6 @@ public partial class RoomView : Node2D
         var sprite = new Sprite2D { Texture = texture, Scale = Vector2.One * scale, Position = feet - new Vector2(0, texture.GetHeight() * scale / 2), ZIndex = ThingLayer };
         AddChild(sprite);
         return sprite;
-    }
-
-    private void AddLedge(DuelLedgeDef ledge, RunArtDef pictures, RunLookDef look)
-    {
-        var art = pictures.Ledges.MinBy(item => Mathf.Abs(Mathf.Log(ledge.Width / (item.Right - item.Left))))!;
-        var scale = ledge.Width / (art.Right - art.Left);
-        var texture = GameServices.Texture(art.Sprite);
-        var grows = ledge.Y + ((texture.GetHeight() - art.Top) * scale) > 0; // a root that reaches the floor comes out of the grass
-        AddChild(new Sprite2D
-        {
-            Texture = texture,
-            Centered = false,
-            Scale = Vector2.One * scale,
-            Position = new Vector2(ledge.X - (ledge.Width / 2) - (art.Left * scale), ledge.Y - (art.Top * scale)),
-            Modulate = new Color(look.FloorTint),
-            ZIndex = grows ? FloorLayer - 1 : LedgeLayer,
-        });
     }
 
     /// <summary>An arch over the way to the right, gates on both sides, and a post with a picture of what waits there when it is worth a choice.</summary>

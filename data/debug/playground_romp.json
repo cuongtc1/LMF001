@@ -1,0 +1,7 @@
+{
+  "seed": 3,
+  "bot": "romp",
+  "end_tick": 1500,
+  "shots": [5, 240, 600, 900, 1200],
+  "shot_on": [["Hit:z3", 6, 2], ["Hit:dash_cut", 7, 2], ["Bounce", 8, 2], ["Bowled", 3, 2], ["Healed", 12, 2], ["Cue", 4, 1], ["Spat", 20, 1]]
+}

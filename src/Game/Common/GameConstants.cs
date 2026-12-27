@@ -16,6 +16,10 @@ public static class GameConstants
     public const string FirstRunScene = "res://scenes/levels/first_run/first_run.tscn";
     public const string FirstRunArgument = "--first-run";
     public const string FirstRunScriptPrefix = "data/debug/first_run_";
+    /// <summary>The playground: opened with this argument or a playground_* autoplay script.</summary>
+    public const string PlaygroundScene = "res://scenes/levels/playground/playground.tscn";
+    public const string PlaygroundArgument = "--playground";
+    public const string PlaygroundScriptPrefix = "data/debug/playground_";
     public const string DuelScriptPrefix = "data/debug/duel_";
     public const ulong ScriptedRunSeed = 1;
     public const string PlayerCharacterId = "lumi";

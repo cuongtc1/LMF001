@@ -1,0 +1,27 @@
+{
+  "seed": 8,
+  "bot": "plunge",
+  "end_tick": 1100,
+  "shots": [
+    150,
+    400,
+    700
+  ],
+  "shot_on": [
+    [
+      "Hit:plunge",
+      1,
+      3
+    ],
+    [
+      "Bounce:mushroom",
+      14,
+      2
+    ],
+    [
+      "Hurt",
+      3,
+      1
+    ]
+  ]
+}

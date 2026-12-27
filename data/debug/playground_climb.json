@@ -1,0 +1,7 @@
+{
+  "seed": 3,
+  "bot": "climb",
+  "end_tick": 1000,
+  "shots": [200, 300, 400],
+  "shot_on": [["Bounce:lantern", 6, 3], ["Bounce:bell", 6, 1], ["Stomp", 2, 2], ["Stomp", 12, 2], ["Stomp", 26, 2]]
+}

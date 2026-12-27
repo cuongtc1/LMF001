@@ -35,6 +35,11 @@ public partial class Boot : Node
             return GameConstants.CombatTestScene;
         }
 
+        if (System.Linq.Enumerable.Contains(OS.GetCmdlineUserArgs(), GameConstants.PlaygroundArgument) || Starts(script, GameConstants.PlaygroundScriptPrefix))
+        {
+            return GameConstants.PlaygroundScene;
+        }
+
         if (System.Linq.Enumerable.Contains(OS.GetCmdlineUserArgs(), GameConstants.FirstRunArgument) || Starts(script, GameConstants.FirstRunScriptPrefix))
         {
             return GameConstants.FirstRunScene;

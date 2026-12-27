@@ -18,7 +18,8 @@ public static class AudioService
     private static List<AudioStreamPlayer> _pool = [];
     private static int _next;
 
-    public static void Play(string id)
+    /// <param name="pitch">Above 1 is higher, for sounds that climb.</param>
+    public static void Play(string id, float pitch = 1)
     {
         if (GameServices.Data is not { } data || !EnsurePool())
         {
@@ -41,7 +42,7 @@ public static class AudioService
         _next = (_next + 1) % _pool.Count;
         player.Stream = Stream(data.Sounds.Folder + "/" + sound.Files[Random.RandiRange(0, sound.Files.Count - 1)]);
         player.VolumeDb = sound.VolumeDb;
-        player.PitchScale = sound.Pitch * (1 + Random.RandfRange(-sound.PitchSpread, sound.PitchSpread));
+        player.PitchScale = pitch * sound.Pitch * (1 + Random.RandfRange(-sound.PitchSpread, sound.PitchSpread));
         player.Play();
     }
 

@@ -138,6 +138,11 @@ public static class MessageKeys
     public const string FirstRunReport = "run.report";
     public const string FirstRunAgain = "run.again";
 
+    public const string PlayAir = "play.air";
+    public const string PlayBest = "play.best";
+    public const string PlayRow = "play.row";
+    public const string PlayBell = "play.bell";
+
     public static readonly string[] All =
     [
         DataFileMissing, DataFileInvalid, DataUnknownId, DataDuplicateId, DataBadValue, DataLoaded, DataReloaded,
@@ -148,5 +153,6 @@ public static class MessageKeys
         TrialOffer, TrialStarted, TrialLair, TrialNoHit, TrialWon, TrialBonusLost,
         DuelKeys, DuelKeysGuard, DuelSigns, DuelSignsGuard, DuelCleanDodge, DuelWave, DuelWon, DuelLost, DuelRetry, DuelAgain, DuelMistakeRed, DuelMistakeBehind, DuelMistakeEarly, DuelMistakeLate,
         FirstRunWon, FirstRunWonLine, FirstRunLost, FirstRunLostLine, FirstRunTime, FirstRunNumbers, FirstRunReport, FirstRunAgain,
+        PlayAir, PlayBest, PlayRow, PlayBell,
     ];
 }
