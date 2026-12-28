@@ -163,6 +163,7 @@ public static class GameDataValidator
         Duel.DuelValidator.Validate(data.Duel, data);
         Duel.Boons.BoonsValidator.Validate(data.Boons, data.Duel);
         Duel.Run.FirstRunValidator.Validate(data.FirstRun, data.Duel, data.Boons);
+        Duel.Opening.OpeningValidator.Validate(data.Opening, data);
     }
 
     private static void RequireVfx(GameData data, string id)

@@ -26,6 +26,11 @@ public abstract class DuelBot
             "mash_z" => new MashSlashBot(rhythm),
             "mash_x" => new MashGuardBot(rhythm),
             "mash_dash" => new MashDashBot(rhythm),
+            "mash_far" => new ButtonMasher(new SeededRandom(seed), 0, 0, rhythm),
+            "mash_slow" => new ButtonMasher(new SeededRandom(seed), 0, 0, 30),
+            "mash_cut" => new ButtonMasher(new SeededRandom(seed), 38, 15, 0),
+            "mash_cut_twice" => new ButtonMasher(new SeededRandom(seed), 44, 14, 14),
+            "mash_both" => new ButtonMasher(new SeededRandom(seed), 8, 0, 8),
             _ => Reacting(kind, seed, 6, 12),
         };
     }
@@ -115,6 +120,39 @@ public sealed class MashDashBot(int rhythm) : DuelBot
 
         return new DuelInput(Toward(sim, target), DashPressed: sim.Tick % rhythm == 0, SlashPressed: sim.Tick % rhythm == rhythm / 2 && Gap(sim, target) < Reach);
     }
+}
+
+/// <summary>Never looks at the monster: always the same buttons, a little uneven like fingers are, from any distance.</summary>
+/// <param name="dashEvery">Ticks between dashes; 0 for never.</param>
+/// <param name="cutAfter">Z so long after each dash; 0 for never.</param>
+/// <param name="slashEvery">Ticks between other presses of Z; 0 for never.</param>
+public sealed class ButtonMasher(SeededRandom random, int dashEvery, int cutAfter, int slashEvery) : DuelBot
+{
+    private const int Uneven = 2;
+
+    private int _nextDash;
+    private int _nextSlash;
+    private int _cutAt = -1;
+
+    public override DuelInput Decide(DuelSim sim)
+    {
+        var dash = dashEvery > 0 && sim.Tick >= _nextDash;
+        if (dash)
+        {
+            _nextDash = sim.Tick + dashEvery + Shaky();
+            _cutAt = cutAfter > 0 ? sim.Tick + cutAfter + Shaky() : -1;
+        }
+
+        var slash = (slashEvery > 0 && sim.Tick >= _nextSlash) || sim.Tick == _cutAt;
+        if (slash)
+        {
+            _nextSlash = sim.Tick + slashEvery + Shaky();
+        }
+
+        return new DuelInput(Nearest(sim) is { } target ? Toward(sim, target) : 0, DashPressed: dash, SlashPressed: slash);
+    }
+
+    private int Shaky() => random.NextInt(-Uneven, Uneven + 1);
 }
 
 /// <summary>Plays like another bot, but now and then the finger does not make it to Shift.</summary>

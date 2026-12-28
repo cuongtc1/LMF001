@@ -119,6 +119,8 @@ public static class MessageKeys
     public const string DuelSigns = "duel.signs";
     public const string DuelSignsGuard = "duel.signs.guard";
     public const string DuelCleanDodge = "duel.clean_dodge";
+    public const string DuelTooHasty = "duel.too_hasty";
+    public const string DuelKnownTrick = "duel.known_trick";
     public const string DuelWave = "duel.wave";
     public const string DuelWon = "duel.won";
     public const string DuelLost = "duel.lost";
@@ -138,6 +140,13 @@ public static class MessageKeys
     public const string FirstRunReport = "run.report";
     public const string FirstRunAgain = "run.again";
 
+    public const string OpeningMoveTitle = "opening.move_title";
+    public const string OpeningMoveKeys = "opening.move_keys";
+    public const string OpeningHeart = "opening.heart";
+    public const string OpeningEnd = "opening.end";
+    public const string OpeningEndLine = "opening.end_line";
+    public const string OpeningAgain = "opening.again";
+
     public static readonly string[] All =
     [
         DataFileMissing, DataFileInvalid, DataUnknownId, DataDuplicateId, DataBadValue, DataLoaded, DataReloaded,
@@ -146,7 +155,8 @@ public static class MessageKeys
         DebugRespawn, DebugReload, DebugHelp, HudCombo,
         ResultDefeatTitle, ResultDefeatLine, ResultClearTitle, ResultClearLine, ResultTime, ResultRooms, ResultHealed, ResultCombo, ResultLoadout, ResultRetry, ResultAgain, RunDefeated,
         TrialOffer, TrialStarted, TrialLair, TrialNoHit, TrialWon, TrialBonusLost,
-        DuelKeys, DuelKeysGuard, DuelSigns, DuelSignsGuard, DuelCleanDodge, DuelWave, DuelWon, DuelLost, DuelRetry, DuelAgain, DuelMistakeRed, DuelMistakeBehind, DuelMistakeEarly, DuelMistakeLate,
+        DuelKeys, DuelKeysGuard, DuelSigns, DuelSignsGuard, DuelCleanDodge, DuelTooHasty, DuelKnownTrick, DuelWave, DuelWon, DuelLost, DuelRetry, DuelAgain, DuelMistakeRed, DuelMistakeBehind, DuelMistakeEarly, DuelMistakeLate,
         FirstRunWon, FirstRunWonLine, FirstRunLost, FirstRunLostLine, FirstRunTime, FirstRunNumbers, FirstRunReport, FirstRunAgain,
+        OpeningMoveTitle, OpeningMoveKeys, OpeningHeart, OpeningEnd, OpeningEndLine, OpeningAgain,
     ];
 }

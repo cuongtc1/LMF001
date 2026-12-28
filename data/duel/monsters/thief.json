@@ -1,0 +1,171 @@
+{
+  "id": "thief",
+  "max_hp": 560,
+  "attack": 14,
+  "body": {
+    "width": 110,
+    "height": 160
+  },
+  "walk_speed": 210,
+  "keep_away": 420,
+  "appear_ticks": 8,
+  "cooldown_min_ticks": 26,
+  "cooldown_max_ticks": 54,
+  "flinch_pixels": 4,
+  "posture": {
+    "max": 100,
+    "parry_gain": 50,
+    "decay_delay_ticks": 180,
+    "decay_per_second": 14,
+    "break_ticks": 150,
+    "break_damage_scale": 1.5,
+    "armor_ticks": 90,
+    "shove_ticks": 18,
+    "shove_range": 260,
+    "shove_speed": 1100,
+    "recoil_ticks": 40,
+    "dodge_gain": 34,
+    "follow_up_recovery_ticks": 10
+  },
+  "moves": [
+    {
+      "id": "grab",
+      "red": false,
+      "min_range": 0,
+      "max_range": 900,
+      "weight": 3,
+      "windup_ticks": 40,
+      "cue_ticks": 18,
+      "active_ticks": 40,
+      "recovery_ticks": 46,
+      "rush_speed": 1080,
+      "stops_on_hit": true,
+      "damage_multiplier": 1.0,
+      "hitbox": {
+        "x": -60,
+        "y": -140,
+        "width": 140,
+        "height": 130
+      },
+      "hitstop_ticks": 7,
+      "lean": 0.12,
+      "swell": 0,
+      "windup_image": "windup.png",
+      "active_image": "windup.png",
+      "follows_up": false,
+      "duet": false,
+      "topple_ticks": 0
+    },
+    {
+      "id": "throw_pot",
+      "red": false,
+      "min_range": 240,
+      "max_range": 1200,
+      "weight": 3,
+      "windup_ticks": 36,
+      "cue_ticks": 18,
+      "active_ticks": 10,
+      "recovery_ticks": 34,
+      "rush_speed": 0,
+      "stops_on_hit": false,
+      "damage_multiplier": 0.9,
+      "hitbox": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "hitstop_ticks": 5,
+      "lean": 0.25,
+      "swell": 0,
+      "windup_image": "throw.png",
+      "active_image": "idle.png",
+      "follows_up": false,
+      "shot": {
+        "image": "rock.png",
+        "size": 84,
+        "radius": 30,
+        "cut_reach": 34,
+        "height": 88,
+        "count": 1,
+        "gap_ticks": 24,
+        "speed": 640,
+        "range": 1500,
+        "back_speed": 1900,
+        "back_damage": 40,
+        "back_posture": 30,
+        "tired_ticks": 80, "calm_ticks": 10,
+        "hitstop_ticks": 6
+      }
+    },
+    {
+      "id": "throw_three",
+      "red": false,
+      "min_range": 240,
+      "max_range": 1200,
+      "weight": 3,
+      "windup_ticks": 36,
+      "cue_ticks": 18,
+      "active_ticks": 62,
+      "recovery_ticks": 34,
+      "rush_speed": 0,
+      "stops_on_hit": false,
+      "damage_multiplier": 0.9,
+      "hitbox": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "hitstop_ticks": 5,
+      "lean": 0.25,
+      "swell": 0,
+      "windup_image": "throw.png",
+      "active_image": "idle.png",
+      "follows_up": false,
+      "shot": {
+        "image": "rock.png",
+        "size": 84,
+        "radius": 30,
+        "cut_reach": 34,
+        "height": 88,
+        "count": 3,
+        "gap_ticks": 26,
+        "speed": 640,
+        "range": 1500,
+        "back_speed": 1900,
+        "back_damage": 40,
+        "back_posture": 30,
+        "tired_ticks": 80, "calm_ticks": 10,
+        "hitstop_ticks": 6
+      },
+      "from_phase": 1
+    }
+  ],
+  "phases": [
+    {
+      "hp_share": 0.55,
+      "opener": "throw_three"
+    }
+  ],
+  "shy": {
+    "range": 200,
+    "panic_range": 0,
+    "squat_ticks": 10,
+    "hop_ticks": 22,
+    "distance": 430,
+    "height": 130,
+    "hops": 2,
+    "tired_ticks": 85
+  },
+  "knock_scale": 0.3,
+  "wary": {"attack": "dash_cut", "ticks": 200, "answer_scale": 0.8},
+  "view": {
+    "folder": "assets/monsters/opening/raccoon",
+    "height": 225,
+    "idle": "idle.png",
+    "broken": "broken.png",
+    "healed": "sorry.png",
+    "hop": "run_0.png", "big_bar": true
+  }
+}

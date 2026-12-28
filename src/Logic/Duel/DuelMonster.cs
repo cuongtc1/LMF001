@@ -8,6 +8,9 @@ namespace LumiFeast.Logic.Duel;
 public enum DuelMonsterState
 {
     Appear,
+
+    /// <summary>It has not seen the hero yet.</summary>
+    Rest,
     Approach,
     Windup,
     Attack,
@@ -74,9 +77,13 @@ public sealed class DuelMonster
     private float _push;
     private readonly DuelFlight? _flight;
     private int _turning;
+    private readonly float _wake;
+    private bool _startled;
+    private int _waryUntil;
 
-    public DuelMonster(int id, DuelMonsterDef def, float x, SeededRandom random, List<DuelEvent> events)
+    public DuelMonster(int id, DuelMonsterDef def, float x, SeededRandom random, List<DuelEvent> events, float wake = 0)
     {
+        _wake = wake;
         Id = id;
         _def = def;
         X = x;
@@ -85,7 +92,7 @@ public sealed class DuelMonster
         Health = new Health(def.MaxHp);
         Posture = new Posture(def.Posture);
         _flight = def.Shy is null ? null : new DuelFlight(def.Shy);
-        Enter(DuelMonsterState.Appear, def.AppearTicks);
+        Enter(wake > 0 ? DuelMonsterState.Rest : DuelMonsterState.Appear, def.AppearTicks);
         _cooldown = def.CooldownMinTicks / 2;
     }
 
@@ -177,10 +184,20 @@ public sealed class DuelMonster
             Posture.Step();
         }
 
+        if (_startled && State is not (DuelMonsterState.Broken or DuelMonsterState.Toppled or DuelMonsterState.Shove or DuelMonsterState.Hop))
+        {
+            _flight!.CatchBreath();
+            HopAway(hero, width); // thrown back, a shy one is gone before the next slash, and wide awake again
+        }
+
+        _startled = false;
         switch (State)
         {
             case DuelMonsterState.Appear when TicksLeft == 0:
                 Enter(DuelMonsterState.Approach);
+                break;
+            case DuelMonsterState.Rest when MathF.Abs(hero.X - X) <= _wake:
+                Notice();
                 break;
             case DuelMonsterState.Approach:
                 StepApproach(hero, turns, mayHitIn, waitAt, width);
@@ -252,7 +269,7 @@ public sealed class DuelMonster
     public int StepBlade(DuelHero hero, DuelHeroDef heroDef)
     {
         var side = Math.Sign(hero.X - X);
-        var wentThrough = side != _heroSide && _heroSide != 0 && hero.IsCleanDodge;
+        var wentThrough = side != _heroSide && _heroSide != 0 && hero.IsCleanDodge && hero.Y > -_def.Body.Height; // high over it is not through it
         _heroSide = side;
         if (wentThrough && !_struck && InCue && Move is { Red: false })
         {
@@ -303,6 +320,27 @@ public sealed class DuelMonster
         return heroDef.Dodge.CleanHitstopTicks;
     }
 
+    /// <summary>The same strong slash over and over: the second time it waits for it.</summary>
+    /// <returns>True when the slash is lost.</returns>
+    public bool Outwits(DuelHero hero, string attackId)
+    {
+        if (_def.Wary is not { } wary || attackId != wary.Attack)
+        {
+            return false;
+        }
+
+        var knew = _age < _waryUntil && State is (DuelMonsterState.Approach or DuelMonsterState.Windup or DuelMonsterState.Attack or DuelMonsterState.Hop);
+        _waryUntil = _age + wary.Ticks;
+        if (!knew)
+        {
+            return false;
+        }
+
+        _events.Add(new DuelEvent(DuelEventKind.Outwitted, X, 0, 0, Id));
+        hero.TakeHit(DamageCalculator.Compute(_def.Attack, wary.AnswerScale, 0), true, hero.X < X ? -1 : 1, out _);
+        return true;
+    }
+
     public void TakeSlash(int damage, float posture, int direction, string attackId)
     {
         var broken = State == DuelMonsterState.Broken;
@@ -327,12 +365,41 @@ public sealed class DuelMonster
         }
         else
         {
+            if (State == DuelMonsterState.Rest)
+            {
+                Notice();
+            }
+
             EnterPhase();
             if (!broken)
             {
                 FillPosture(posture);
                 LoseAir();
             }
+        }
+    }
+
+    private void Notice()
+    {
+        Enter(DuelMonsterState.Approach);
+        _events.Add(new DuelEvent(DuelEventKind.Noticed, X, 0, 0, Id));
+    }
+
+    /// <summary>A strong slash throws it back; a light one also loses its attack.</summary>
+    /// <param name="speed">With the direction as its sign.</param>
+    public void Knock(float speed)
+    {
+        if (!IsAlive || speed == 0 || _def.KnockScale == 0)
+        {
+            return;
+        }
+
+        _push = speed * _def.KnockScale;
+        _startled = _flight is not null && !IsAttacking; // what he has begun he ends: hits from a dash must not keep him from ever striking
+        if (_def.Light && State is not (DuelMonsterState.Broken or DuelMonsterState.Toppled or DuelMonsterState.Shove))
+        {
+            Enter(DuelMonsterState.Recoil, _def.Posture.RecoilTicks);
+            Move = null;
         }
     }
 

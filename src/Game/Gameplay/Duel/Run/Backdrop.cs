@@ -18,18 +18,14 @@ public partial class Backdrop : Node2D
     private const float GlowBottom = 0.72f;
     private static readonly Vector2 View = new(1720, 1000); // a little more than the camera shows, for shakes
 
-    private static readonly Placing Sky = new(1.03f, 0.1f, 215);
-    private static readonly Placing Wall = new(1.12f, 0.5f, 172);
+    private static readonly RunPlacingDef Sky = new(1.03f, 0.1f, 215);
+    private static readonly RunPlacingDef Wall = new(1.12f, 0.5f, 172);
 
     private readonly List<Picture> _pictures = [];
     private readonly Sprite2D _glow = new() { ZIndex = 1, Centered = false };
     private RunLookDef? _look;
 
-    /// <param name="Scroll">0 stands still, 1 moves with the floor.</param>
-    /// <param name="Sink">So far below the floor line the picture ends.</param>
-    private sealed record Placing(float Scale, float Scroll, float Sink);
-
-    private sealed record Picture(Sprite2D Sprite, Placing Placing, Color Tint);
+    private sealed record Picture(Sprite2D Sprite, RunPlacingDef Placing, Color Tint, bool IsSky);
 
     public Backdrop()
     {
@@ -49,8 +45,12 @@ public partial class Backdrop : Node2D
         }
 
         _look = look;
-        Add(art.Sky, look.SkyTint, Sky, atOnce);
-        Add(art.Wall, look.WallTint, Wall, atOnce);
+        Add(art.Sky, look.SkyTint, art.SkyPlace ?? Sky, atOnce, isSky: true);
+        if (art.Wall is { } wall)
+        {
+            Add(wall, look.WallTint, art.WallPlace ?? Wall, atOnce, isSky: false);
+        }
+
         _glow.Modulate = atOnce ? new Color(look.Glow) : _glow.Modulate;
     }
 
@@ -60,7 +60,7 @@ public partial class Backdrop : Node2D
     {
         _glow.Position = camera - (View / 2);
         _glow.Modulate = _glow.Modulate.Lerp(new Color(_look!.Glow), FadePerTick * 2);
-        foreach (var (sprite, placing, tint) in _pictures)
+        foreach (var (sprite, placing, tint, _) in _pictures)
         {
             sprite.Modulate = new Color(tint, Mathf.MoveToward(sprite.Modulate.A, 1, FadePerTick));
             var height = sprite.Texture.GetHeight();
@@ -70,7 +70,7 @@ public partial class Backdrop : Node2D
         }
 
         // whatever lies under a sky that is all there can go
-        var sky = _pictures.FindLastIndex(picture => picture.Placing == Sky && picture.Sprite.Modulate.A >= 1);
+        var sky = _pictures.FindLastIndex(picture => picture.IsSky && picture.Sprite.Modulate.A >= 1);
         for (; sky > 0; sky--)
         {
             _pictures[0].Sprite.QueueFree();
@@ -78,7 +78,7 @@ public partial class Backdrop : Node2D
         }
     }
 
-    private void Add(string file, string tint, Placing placing, bool atOnce)
+    private void Add(string file, string tint, RunPlacingDef placing, bool atOnce, bool isSky)
     {
         var sprite = new Sprite2D
         {
@@ -90,6 +90,6 @@ public partial class Backdrop : Node2D
             Modulate = new Color(tint) with { A = atOnce ? 1 : 0 },
         };
         AddChild(sprite);
-        _pictures.Add(new Picture(sprite, placing, new Color(tint)));
+        _pictures.Add(new Picture(sprite, placing, new Color(tint), isSky));
     }
 }

@@ -107,7 +107,7 @@ public sealed class FirstRun
     public void Step(in DuelInput input)
     {
         _events.Clear();
-        SetDoors();
+        RunDoors.Set(Sim, Map, Phase == RunPhase.Walk);
         Sim.Step(Phase switch { RunPhase.Camp => new DuelInput(_walk), RunPhase.Won => StepAside(), _ => input });
         Boons.Step(Sim);
         if (HasEnded)
@@ -161,31 +161,16 @@ public sealed class FirstRun
         }
     }
 
-    /// <summary>A side is open where a way leads on from the height she is at.</summary>
-    private void SetDoors()
-    {
-        var open = Phase == RunPhase.Walk;
-        Sim.Space.OpenLeft = open && Map.ExitAt(-1, Sim.Hero.Y) is not null;
-        Sim.Space.OpenRight = open && Map.ExitAt(1, Sim.Hero.Y) is not null;
-    }
-
     private void StepDoors()
     {
-        var hero = Sim.Hero;
-        var side = hero.X < 0 ? -1 : hero.X > Room.Width ? 1 : 0;
-        if (side == 0 || Map.ExitAt(side, hero.Y) is not { } exit)
+        if (!RunDoors.Walk(Sim, Map, out var side, out var moved))
         {
             return;
         }
 
-        var (from, to) = (Room, Map.Room(exit.To));
-        var way = to.ExitTo(from.Id)!;
         _side = -side;
-        Map.Enter(to);
-        var moved = side > 0 ? -from.Width : to.Width;
-        Sim.EnterRoom(to.Width, to.Ledges ?? [], hero.X + moved, MathF.Min(0, hero.Y - exit.Y + way.Y));
         Boons.Friend?.Place(Boons.Friend.X + moved, Boons.Friend.Facing);
-        _events.Add(new RunEvent(RunEventKind.Entered, to.Id));
+        _events.Add(new RunEvent(RunEventKind.Entered, Room.Id));
     }
 
     private void StepChest()

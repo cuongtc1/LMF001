@@ -1,0 +1,9 @@
+{
+  "seed": 3,
+  "bot": "human_through",
+  "explores": true,
+  "reads": true,
+  "shot_every": 60,
+  "from": "hollow",
+  "end_tick": 1700
+}

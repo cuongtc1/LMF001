@@ -55,10 +55,15 @@ public sealed record FirstRunDef(
 public sealed record RunCampDef(float Reach, float Seat, int Heal, int ReadTicks, int StandTicks, int Lines);
 
 /// <summary>The pictures of a place. The rules never read this.</summary>
-/// <param name="Wall">Between the sky and the floor.</param>
+/// <param name="Wall">Between the sky and the floor; null: only the sky.</param>
 /// <param name="Floor">The picture Lumi walks on; it repeats over the whole width.</param>
 /// <param name="Ledges">The ledge picture whose width fits best is used.</param>
-public sealed record RunArtDef(string Sky, string Wall, string Floor, IReadOnlyList<RunLedgeArtDef> Ledges);
+/// <param name="SkyPlace">Where the sky goes, when it is not a picture of the garden.</param>
+public sealed record RunArtDef(string Sky, string? Wall, string Floor, IReadOnlyList<RunLedgeArtDef> Ledges, RunPlacingDef? SkyPlace = null, RunPlacingDef? WallPlace = null, bool Arch = true);
+
+/// <param name="Scroll">0 stands still, 1 moves with the floor.</param>
+/// <param name="Sink">So far below the floor line the picture ends.</param>
+public sealed record RunPlacingDef(float Scale, float Scroll, float Sink);
 
 /// <summary>An hour of the day: a place in another light.</summary>
 /// <param name="Glow">Light from the horizon up, with its strength as alpha.</param>

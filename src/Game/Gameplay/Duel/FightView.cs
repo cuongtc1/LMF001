@@ -43,6 +43,7 @@ public partial class FightView : Node2D
     private Node2D _heroNode = null!;
     private DuelSim _sim = null!;
     private float _groundY;
+    private AttackSetDef _slashes = null!;
 
     public IDuelHeroView Hero { get; private set; } = null!;
 
@@ -50,8 +51,10 @@ public partial class FightView : Node2D
 
     public Puffs Puffs { get; } = new() { ZIndex = GameConstants.PlayerZIndex + 1 };
 
-    public void Setup(GameData data, Camera2D camera)
+    /// <param name="attackSet">Her slashes, when they are not those of the combat test.</param>
+    public void Setup(GameData data, Camera2D camera, string? attackSet = null)
     {
+        _slashes = data.AttackSet(attackSet ?? data.Duel.Hero.AttackSet);
         _groundY = data.Duel.Arena.GroundY;
         BuildHero(data);
         AddChild(_heroNode);
@@ -116,7 +119,7 @@ public partial class FightView : Node2D
         if (args.Contains(LumiArgument))
         {
             var lumi = new SpineDuelHero { TrailOn = !args.Contains(NoTrailArgument) };
-            lumi.Setup(data.Character(GameConstants.PlayerCharacterId).SpineView, data.AttackSet(data.Duel.Hero.AttackSet));
+            lumi.Setup(data.Character(GameConstants.PlayerCharacterId).SpineView, _slashes);
             (Hero, _heroNode) = (lumi, lumi);
             return;
         }
@@ -201,6 +204,15 @@ public partial class FightView : Node2D
                 Feel.PlayEffect(LightHit, at + new Vector2(facing * SwordReach / 2, 0), facing);
                 Feel.ShowText(at + new Vector2(-MistakeWidth, -ChestHeight * TextRise), GameServices.Messages.Get(MessageKeys.DuelCleanDodge), ParryColor, MistakeSlowness);
                 break;
+            case DuelEventKind.ShotSpilled:
+                AudioService.Play(SoundIds.ShotCut);
+                Feel.ShowText(at + new Vector2(-MistakeWidth, -ChestHeight * TextRise), GameServices.Messages.Get(MessageKeys.DuelTooHasty), Colors.Orange, MistakeSlowness);
+                break;
+            case DuelEventKind.Outwitted:
+                AudioService.Play(SoundIds.Bark);
+                Feel.Shake(BigShake / 2);
+                Feel.ShowText(at + new Vector2(-MistakeWidth, -ChestHeight * TextRise), GameServices.Messages.Get(MessageKeys.DuelKnownTrick), Colors.Orange, MistakeSlowness);
+                break;
             case DuelEventKind.HeroHurt:
                 AudioService.Play(SoundIds.Hurt);
                 Hero.Flash(Colors.White);
@@ -215,6 +227,10 @@ public partial class FightView : Node2D
                 break;
             case DuelEventKind.GuardFailed:
                 Feel.ShowText(at + new Vector2(-MistakeWidth, -ChestHeight * TextRise), GameServices.Messages.Get($"{MistakeKeys}{item.Name}"), MistakeColor, MistakeSlowness);
+                break;
+            case DuelEventKind.Noticed:
+                AudioService.Play(SoundIds.Hop);
+                Feel.ShowText(at + new Vector2(-8, -ChestHeight * 1.6f), "!", ParryColor, 1);
                 break;
             case DuelEventKind.Cue: // the sound comes with the flash, while there is still time to answer
                 AudioService.Play(SoundIds.MonsterAttack);
@@ -287,7 +303,8 @@ public partial class FightView : Node2D
 
     private void ShowSlashHit(in DuelEvent item)
     {
-        var strong = item.Name is "z3" or "x_pass" or "guard_release";
+        var name = item.Name;
+        var strong = name is "z3" or "x_pass" or "guard_release" || _slashes.Attacks.Any(attack => attack.Id == name && attack.KnockbackSpeed > 0);
         AudioService.Play(strong ? SoundIds.HitHeavy : SoundIds.HitLight);
         if (_monsters.TryGetValue(item.MonsterId, out var view) && IsInstanceValid(view))
         {

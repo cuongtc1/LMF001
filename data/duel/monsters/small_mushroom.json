@@ -1,0 +1,67 @@
+{
+  "id": "small_mushroom",
+  "max_hp": 40,
+  "attack": 10,
+  "body": {
+    "width": 100,
+    "height": 110
+  },
+  "walk_speed": 190,
+  "keep_away": 250,
+  "appear_ticks": 30,
+  "cooldown_min_ticks": 30,
+  "cooldown_max_ticks": 70,
+  "flinch_pixels": 5,
+  "posture": {
+    "max": 100,
+    "parry_gain": 50,
+    "decay_delay_ticks": 180,
+    "decay_per_second": 14,
+    "break_ticks": 180,
+    "break_damage_scale": 1.5,
+    "armor_ticks": 90,
+    "shove_ticks": 18,
+    "shove_range": 260,
+    "shove_speed": 1100,
+    "recoil_ticks": 40,
+    "dodge_gain": 35,
+    "follow_up_recovery_ticks": 10
+  },
+  "moves": [
+    {
+      "id": "headbutt",
+      "red": false,
+      "min_range": 0,
+      "max_range": 300,
+      "weight": 3,
+      "windup_ticks": 42,
+      "cue_ticks": 18,
+      "active_ticks": 14,
+      "recovery_ticks": 40,
+      "rush_speed": 900,
+      "stops_on_hit": true,
+      "damage_multiplier": 1.0,
+      "hitbox": {
+        "x": -10,
+        "y": -120,
+        "width": 95,
+        "height": 110
+      },
+      "hitstop_ticks": 5,
+      "lean": 0.28,
+      "swell": 0,
+      "windup_image": "idle.png",
+      "active_image": "idle.png",
+      "follows_up": true
+    }
+  ],
+  "view": {
+    "folder": "assets/monsters/combat_test/mushroom",
+    "height": 185,
+    "idle": "idle.png",
+    "broken": "broken.png",
+    "healed": "healed.png"
+  },
+  "knock_scale": 1.0,
+  "light": true
+}

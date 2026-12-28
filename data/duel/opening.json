@@ -1,0 +1,311 @@
+{
+  "start_x": 730,
+  "attack_set": "opening_sword",
+  "reach": 60,
+  "shrine_reach": 80,
+  "heart_hp": 30,
+  "down_ticks": 80,
+  "after_duel_ticks": 70,
+  "thorns": {"wall_half_width": 45, "wall_height": 900, "patch_height": 45, "damage": 12, "cut_hitstop_ticks": 6},
+  "chase": {"from": 560, "speed": 350, "max_gap": 640, "until": 600, "damage": 14, "fall_back": 480, "rest_ticks": 40, "checkpoint": 7450},
+  "thief": {"monster": "thief", "speed": 780, "snatch_speed": 1500, "chase_lead": 640, "chase_near": 190, "chase_wait": 230, "escape": 1500, "tired_per_loss": 0.18, "tired_most": 0.75},
+  "arts": {
+    "forest": {
+      "sky": "assets/backgrounds/chapter_01/honey_forest/far.png",
+      "wall": "assets/backgrounds/chapter_01/honey_forest/mid.png",
+      "floor": "assets/backgrounds/chapter_01/castle_garden/ground_day.png",
+      "ledges": [
+        {"sprite": "assets/backgrounds/chapter_01/opening/forest_ledge.png", "left": 20, "right": 484, "top": 70},
+        {"sprite": "assets/backgrounds/chapter_01/honey_forest/platforms/ledge_wide.png", "left": 10, "right": 915, "top": 60}
+      ]
+    },
+    "day": {
+      "sky": "assets/backgrounds/chapter_01/castle_garden/sky_day.png",
+      "wall": "assets/backgrounds/chapter_01/castle_garden/wall_day.png",
+      "floor": "assets/backgrounds/chapter_01/castle_garden/ground_day.png",
+      "ledges": [
+        {"sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_small_day.png", "left": 8, "right": 212, "top": 14},
+        {"sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_vine_day.png", "left": 6, "right": 238, "top": 46},
+        {"sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_root_day.png", "left": 85, "right": 488, "top": 47},
+        {"sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_wide_day.png", "left": 12, "right": 582, "top": 46}
+      ]
+    },
+    "night": {
+      "sky": "assets/backgrounds/chapter_01/castle_garden/sky_night.png",
+      "wall": "assets/backgrounds/chapter_01/castle_garden/wall_night.png",
+      "floor": "assets/backgrounds/chapter_01/castle_garden/ground_night.png",
+      "ledges": [
+        {"sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_small_night.png", "left": 8, "right": 212, "top": 14},
+        {"sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_vine_night.png", "left": 6, "right": 238, "top": 46},
+        {"sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_root_night.png", "left": 85, "right": 488, "top": 47},
+        {"sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_wide_night.png", "left": 12, "right": 582, "top": 46}
+      ]
+    },
+    "valley": {
+      "sky": "assets/backgrounds/chapter_01/opening/valley.jpg",
+      "sky_place": {"scale": 0.93, "scroll": 0, "sink": 150},
+      "wall": null,
+      "floor": "assets/backgrounds/chapter_01/castle_garden/ground_day.png",
+      "ledges": [
+        {"sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_small_day.png", "left": 8, "right": 212, "top": 14},
+        {"sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_vine_day.png", "left": 6, "right": 238, "top": 46},
+        {"sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_root_day.png", "left": 85, "right": 488, "top": 47},
+        {"sprite": "assets/backgrounds/chapter_01/castle_garden/ledge_wide_day.png", "left": 12, "right": 582, "top": 46}
+      ]
+    }
+  },
+  "looks": {
+    "morning": {"art": "forest", "sky_tint": "ffffff", "wall_tint": "ffffff", "floor_tint": "ffffff", "glow": "fff2c022"},
+    "day": {"art": "day", "sky_tint": "ffffff", "wall_tint": "ffffff", "floor_tint": "ffffff", "glow": "ffffff00"},
+    "late": {"art": "day", "sky_tint": "ffe9d8", "wall_tint": "ffe2c8", "floor_tint": "ffeedd", "glow": "ff9a5a52"},
+    "dusk": {"art": "night", "sky_tint": "ffd2cc", "wall_tint": "f4c8d2", "floor_tint": "f0d8dc", "glow": "ff7a6a3a"},
+    "valley": {"art": "valley", "sky_tint": "ffffff", "wall_tint": "ffffff", "floor_tint": "ffe2c8", "glow": "ffffff00"}
+  },
+  "rooms": [
+    {
+      "id": "home",
+      "width": 2600,
+      "look": "morning",
+      "exits": [{"to": "clearing", "side": 1}],
+      "signs": [{"x": 1350, "text": "opening.sign.move"}],
+      "ledges": [{"x": 1950, "y": -205, "width": 460}],
+      "kind": "start",
+      "map_x": 0,
+      "map_y": 0
+    },
+    {
+      "id": "clearing",
+      "width": 3100,
+      "look": "morning",
+      "exits": [{"to": "home", "side": -1}, {"to": "path", "side": 1}],
+      "ledges": [{"x": 900, "y": -205, "width": 460}, {"x": 2420, "y": -205, "width": 460}],
+      "kind": "start",
+      "map_x": 1,
+      "map_y": 0
+    },
+    {
+      "id": "path",
+      "width": 3500,
+      "look": "day",
+      "exits": [{"to": "clearing", "side": -1}, {"to": "fork", "side": 1}],
+      "signs": [{"x": 600, "text": "opening.sign.slash"}],
+      "ledges": [{"x": 1750, "y": -205, "width": 440}, {"x": 2080, "y": -410, "width": 440}],
+      "kind": "start",
+      "map_x": 2,
+      "map_y": 0
+    },
+    {
+      "id": "fork",
+      "width": 3400,
+      "look": "day",
+      "exits": [{"to": "path", "side": -1}, {"to": "hollow", "side": 1}, {"to": "chase", "side": 1, "y": -410}],
+      "signs": [{"x": 1480, "text": "opening.sign.dash", "color": "ffd84a"}],
+      "ledges": [
+        {"x": 900, "y": -205, "width": 440},
+        {"x": 430, "y": -410, "width": 640},
+        {"x": 2490, "y": -205, "width": 440},
+        {"x": 3050, "y": -410, "width": 700}
+      ],
+      "kind": "start",
+      "map_x": 3,
+      "map_y": 0
+    },
+    {
+      "id": "hollow",
+      "width": 2700,
+      "look": "late",
+      "exits": [{"to": "fork", "side": -1}],
+      "ledges": [{"x": 1350, "y": -205, "width": 440}],
+      "kind": "start",
+      "map_x": 4,
+      "map_y": 0
+    },
+    {
+      "id": "chase",
+      "width": 11900,
+      "look": "late",
+      "exits": [{"to": "fork", "side": -1}, {"to": "den", "side": 1}],
+      "ledges": [
+        {"x": 5900, "y": -205, "width": 440},
+        {"x": 6350, "y": -410, "width": 440},
+        {"x": 6850, "y": -205, "width": 440},
+        {"x": 9350, "y": -205, "width": 440}
+      ],
+      "kind": "start",
+      "map_x": 5,
+      "map_y": 0
+    },
+    {
+      "id": "den",
+      "width": 2500,
+      "look": "dusk",
+      "exits": [{"to": "chase", "side": -1}, {"to": "valley", "side": 1}],
+      "kind": "start",
+      "map_x": 6,
+      "map_y": 0
+    },
+    {"id": "valley", "width": 3000, "look": "valley", "exits": [{"to": "den", "side": -1}], "kind": "start", "map_x": 7, "map_y": 0}
+  ],
+  "places": {
+    "home": {"music": "forest", "orin_x": 380, "cues": [{"talk": "start", "from": 0, "to": 2600}]},
+    "clearing": {"music": "forest", "cues": [{"talk": "theft", "from": 1250, "to": 3100}], "rice": [{"x": 1900, "falls": true}, {"x": 2420, "y": -205, "falls": true}]},
+    "path": {
+      "music": "garden",
+      "cut_look": "late",
+      "groups": [
+        {"spawns": [{"monster": "small_mushroom", "x": 1200, "wake": 430}]},
+        {
+          "spawns": [
+            {"monster": "small_mushroom", "x": 2450, "wake": 480},
+            {"monster": "small_mushroom", "x": 2620, "wake": 520},
+            {"monster": "small_mushroom", "x": 2800, "wake": 560}
+          ]
+        }
+      ],
+      "rice": [{"x": 2140, "y": -410, "falls": true}],
+      "thief_spot": {"x": 2080, "y": -410, "flee": 560},
+      "cues": [{"talk": "woken", "from": 1000, "to": 1800}, {"talk": "too_slow", "from": 1400, "to": 2300}]
+    },
+    "fork": {
+      "music": "garden",
+      "cut_look": "late",
+      "groups": [
+        {"spawns": [{"monster": "young_beetle", "x": 1600, "wake": 640}]},
+        {"spawns": [{"monster": "small_mushroom", "x": 2050, "wake": 420}, {"monster": "small_mushroom", "x": 1500, "wake": 420}], "after_cut": true}
+      ],
+      "walls": [{"x": 560, "y": -410}, {"x": 3000, "y": -410}],
+      "heart": {"x": 250, "y": -410},
+      "thief_spot": {"x": 3170, "y": -410, "flee": 640, "returns": true},
+      "rice": [{"x": 2490, "y": -205}],
+      "cues": [
+        {"talk": "shining", "from": 120, "to": 800, "cut": false},
+        {"talk": "blocked", "from": 2450, "to": 3400, "cut": false},
+        {"talk": "now_shining", "from": 900, "to": 2900, "cut": true}
+      ]
+    },
+    "hollow": {
+      "music": "garden",
+      "shrine_x": 2250,
+      "groups": [
+        {"spawns": [{"monster": "young_beetle", "x": 350, "wake": 0}, {"monster": "young_beetle", "x": 1750, "wake": 0}], "at": 1050},
+        {
+          "spawns": [
+            {"monster": "small_mushroom", "x": 1450, "wake": 0},
+            {"monster": "small_mushroom", "x": 1200, "wake": 0},
+            {"monster": "small_mushroom", "x": 950, "wake": 0}
+          ],
+          "after_cut": true
+        }
+      ],
+      "walls": [{"x": 150, "grows_at": 1050}],
+      "rice": [{"x": 1350, "y": -205}]
+    },
+    "chase": {
+      "music": "chase",
+      "chase": true,
+      "walls": [{"x": 1500}, {"x": 3700}, {"x": 8300}, {"x": 10700}, {"x": 11150}],
+      "patches": [{"x": 2400, "width": 150}, {"x": 4350, "width": 150}, {"x": 4750, "width": 150}, {"x": 6360, "width": 1300}, {"x": 9900, "width": 150}],
+      "groups": [
+        {"spawns": [{"monster": "small_mushroom", "x": 3000, "wake": 520}, {"monster": "small_mushroom", "x": 3160, "wake": 560}]},
+        {
+          "spawns": [
+            {"monster": "small_mushroom", "x": 8900, "wake": 520},
+            {"monster": "small_mushroom", "x": 9050, "wake": 560},
+            {"monster": "small_mushroom", "x": 9200, "wake": 600}
+          ]
+        }
+      ],
+      "rice": [{"x": 6350, "y": -410, "falls": true}, {"x": 9350, "y": -205, "falls": true}],
+      "cues": [{"talk": "run", "from": 450, "to": 3000}, {"talk": "cant_stop", "from": 4300, "to": 5600}]
+    },
+    "den": {
+      "music": "thief",
+      "healed_look": "late",
+      "no_way_back": true,
+      "walls": [{"x": 2420, "thick": true}],
+      "thief_spot": {"x": 1750, "y": 0, "flee": 0},
+      "cues": [{"talk": "cornered", "from": 850, "to": 2500}]
+    },
+    "valley": {"music": "valley", "no_way_back": true, "thief_spot": {"x": 1720, "y": 0, "flee": 0}, "cues": [{"talk": "last", "from": 1050, "to": 3000}]}
+  },
+  "talks": {
+    "start": {
+      "hold": true,
+      "steps": [
+        {"ticks": 50},
+        {"who": "lumi", "text": "opening.start.1", "ticks": 170},
+        {"who": "orin", "text": "opening.start.2", "ticks": 160},
+        {"who": "orin", "text": "opening.start.3", "ticks": 170},
+        {"who": "lumi", "text": "opening.start.4", "ticks": 102}
+      ]
+    },
+    "theft": {
+      "hold": true,
+      "steps": [
+        {"act": "snatch", "ticks": 44},
+        {"act": "steal", "ticks": 34},
+        {"who": "lumi", "text": "opening.theft.1", "ticks": 78},
+        {"who": "thief", "act": "laugh", "text": "opening.theft.2", "ticks": 105},
+        {"act": "escape", "ticks": 40},
+        {"who": "lumi", "text": "opening.theft.3", "ticks": 150}
+      ]
+    },
+    "woken": {"hold": false, "steps": [{"who": "lumi", "text": "opening.woken.1", "ticks": 126}]},
+    "too_slow": {"hold": false, "steps": [{"who": "thief", "text": "opening.too_slow.1", "ticks": 90}]},
+    "shining": {"hold": false, "steps": [{"who": "lumi", "text": "opening.shining.1", "ticks": 153}]},
+    "blocked": {"hold": false, "steps": [{"who": "lumi", "text": "opening.blocked.1", "ticks": 141}, {"who": "lumi", "text": "opening.blocked.2", "ticks": 136}]},
+    "learn": {
+      "hold": true,
+      "steps": [{"act": "learn", "ticks": 50}, {"who": "lumi", "text": "opening.learn.1", "ticks": 119}, {"who": "lumi", "text": "opening.learn.2", "ticks": 95}]
+    },
+    "now_shining": {"hold": false, "steps": [{"who": "lumi", "text": "opening.now_shining.1", "ticks": 153}]},
+    "asleep": {"hold": false, "steps": [{"who": "lumi", "text": "opening.asleep.1", "ticks": 150}]},
+    "after_heart": {"hold": false, "steps": [{"ticks": 40}, {"who": "lumi", "text": "opening.after_heart.1", "ticks": 160}]},
+    "cant_stop": {"hold": false, "steps": [{"who": "thief", "text": "opening.cant_stop.1", "ticks": 110}]},
+    "run": {"hold": false, "steps": [{"who": "lumi", "text": "opening.run.1", "ticks": 112}]},
+    "cornered": {
+      "hold": true,
+      "steps": [
+        {"who": "thief", "act": "scowl", "walk_to": 1250, "text": "opening.cornered.1", "ticks": 97},
+        {"who": "lumi", "text": "opening.cornered.2", "ticks": 119},
+        {"who": "thief", "act": "threat", "text": "opening.cornered.3", "ticks": 88},
+        {"act": "duel", "ticks": 10}
+      ]
+    },
+    "rematch": {"hold": true, "steps": [{"who": "thief", "text": "opening.rematch.1", "ticks": 50}, {"act": "duel", "ticks": 10}]},
+    "sorry": {
+      "hold": true,
+      "steps": [
+        {"act": "sorry", "ticks": 60},
+        {"who": "thief", "text": "opening.sorry.1", "ticks": 131},
+        {"who": "lumi", "text": "opening.sorry.2", "ticks": 131},
+        {"act": "wither", "ticks": 80},
+        {"who": "thief", "text": "opening.sorry.3", "ticks": 162},
+        {"who": "lumi", "rice_from": 2, "text": "opening.sorry.4", "ticks": 129},
+        {"who": "lumi", "rice_from": 1, "rice_to": 1, "text": "opening.sorry.5", "ticks": 119},
+        {"who": "lumi", "rice_to": 0, "text": "opening.sorry.6", "ticks": 112},
+        {"who": "thief", "act": "follow", "text": "opening.sorry.7", "ticks": 160},
+        {"act": "escape", "ticks": 40}
+      ]
+    },
+    "last": {
+      "hold": true,
+      "steps": [
+        {"act": "none", "walk_to": 1390, "ticks": 20},
+        {"who": "lumi", "text": "opening.last.1", "ticks": 131},
+        {"who": "thief", "text": "opening.last.2", "ticks": 119},
+        {"act": "rest", "ticks": 20},
+        {"act": "sit", "ticks": 40},
+        {"who": "lumi", "act": "share", "rice_from": 2, "text": "opening.last.3", "ticks": 129},
+        {"who": "lumi", "act": "share", "rice_from": 1, "rice_to": 1, "text": "opening.last.4", "ticks": 143},
+        {"who": "lumi", "rice_to": 0, "text": "opening.last.5", "ticks": 131},
+        {"who": "thief", "rice_from": 1, "text": "opening.last.6", "ticks": 100},
+        {"who": "lumi", "rice_from": 1, "text": "opening.last.7", "ticks": 114},
+        {"who": "lumi", "act": "laugh", "text": "opening.last.8", "ticks": 170},
+        {"who": "thief", "act": "rest", "text": "opening.last.9", "ticks": 160},
+        {"who": "lumi", "text": "opening.last.10", "ticks": 190},
+        {"act": "end", "ticks": 10}
+      ]
+    }
+  }
+}

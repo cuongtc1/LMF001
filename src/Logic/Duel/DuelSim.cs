@@ -93,7 +93,7 @@ public sealed class DuelSim
     {
         foreach (var spawn in spawns)
         {
-            _monsters.Add(new DuelMonster(_nextId++, _def.Monsters[spawn.Monster], spawn.X, _random, _events));
+            _monsters.Add(new DuelMonster(_nextId++, _def.Monsters[spawn.Monster], spawn.X, _random, _events, spawn.Wake));
         }
     }
 
@@ -166,8 +166,9 @@ public sealed class DuelSim
         {
             foreach (var monster in _monsters)
             {
+                var from = monster.X;
                 monster.Step(Hero, _turns, (move, ticks) => MayHitIn(monster, move, ticks), WaitAt(monster), Space.Width);
-                if (KeepInside(monster))
+                if (KeepInside(monster, from))
                 {
                     monster.MeetWall();
                 }
@@ -178,8 +179,13 @@ public sealed class DuelSim
         }
 
         FreeHeroFromWall();
+        var places = _monsters.ConvertAll(monster => monster.X);
         SpreadMonsters();
-        _monsters.ForEach(monster => KeepInside(monster));
+        for (var i = 0; i < _monsters.Count; i++)
+        {
+            KeepInside(_monsters[i], places[i]);
+        }
+
         Hitstop = Hero.StepBlade(_monsters);
         foreach (var monster in _monsters)
         {
@@ -239,10 +245,11 @@ public sealed class DuelSim
         return freeze;
     }
 
-    /// <returns>True when it was at the wall.</returns>
-    private bool KeepInside(DuelMonster monster)
+    /// <param name="from">Where it was before this step.</param>
+    /// <returns>True when it was at a wall.</returns>
+    private bool KeepInside(DuelMonster monster, float from)
     {
-        var inside = Math.Clamp(monster.X, monster.HalfWidth, Space.Width - monster.HalfWidth);
+        var inside = Space.Block(from, Math.Clamp(monster.X, monster.HalfWidth, Space.Width - monster.HalfWidth), 0, monster.HalfWidth);
         var outside = inside != monster.X;
         monster.X = inside;
         return outside;
@@ -317,7 +324,7 @@ public sealed class DuelSim
     {
         var gap = MathF.Abs(monster.X - Hero.X);
         return _monsters
-            .Where(other => other != monster && other.IsAlive && (other.X < Hero.X) == (monster.X < Hero.X) && MathF.Abs(other.X - Hero.X) < gap)
+            .Where(other => other != monster && other is { IsAlive: true, State: not DuelMonsterState.Rest } && (other.X < Hero.X) == (monster.X < Hero.X) && MathF.Abs(other.X - Hero.X) < gap)
             .Select(other => MathF.Abs(other.X - Hero.X) + _def.Arena.WaitSpacing)
             .DefaultIfEmpty(0)
             .Max();

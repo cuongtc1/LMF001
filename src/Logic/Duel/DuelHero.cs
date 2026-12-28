@@ -28,6 +28,7 @@ public sealed class DuelHero
     private int _guardBuffer;
     private int _jumpBuffer;
     private int _airSlash;
+    private int _calm;
     private int _stun;
     private int _safe;
     private int _guardHit;
@@ -45,6 +46,7 @@ public sealed class DuelHero
     private int _dashCut;
     private int _bounces;
     private int _charge;
+    private bool _outOfDash;
 
     public DuelHero(DuelHeroDef def, DuelArenaDef arena, DuelSpace space, AttackSetDef attacks, List<DuelEvent> events, float x, int facing)
     {
@@ -127,7 +129,7 @@ public sealed class DuelHero
     /// <summary>Cannot be hit now: the middle of a dash, a dash cut until the blade is through, the crossing of a pass slash, or just hurt.</summary>
     public bool IsSafe => _safe > 0 || Health.IsDead
         || (IsDashing && DashTick >= _def.Dodge.SafeFrom && DashTick <= _def.Dodge.SafeTo)
-        || (Attack is { Id: SwordTechniques.DashCut } && Phase is AttackPhase.Startup or AttackPhase.Active)
+        || (Attack is { Id: SwordTechniques.DashCut, Exposed: false } && Phase is AttackPhase.Startup or AttackPhase.Active)
         || (Attack is { PassThrough: true } && BladeLive);
 
     /// <summary>The safe part of the dash, also while blinking from an earlier hit.</summary>
@@ -150,6 +152,9 @@ public sealed class DuelHero
 
     /// <summary>On the floor and not in the middle of a move: a new fight may begin.</summary>
     public bool IsAtEase => OnFloor && !IsDashing && Attack is null && !IsStunned;
+
+    /// <summary>The blade is live and has the speed of a dash behind it, also in the air.</summary>
+    public bool CutsThrough => BladeLive && _outOfDash;
 
     private bool BladeLive => _combo.Phase == AttackPhase.Active;
 
@@ -216,8 +221,14 @@ public sealed class DuelHero
                 continue;
             }
 
+            if (monster.Outwits(this, attack.Id))
+            {
+                return attack.HitstopTicks;
+            }
+
             var broken = monster.State == DuelMonsterState.Broken;
             monster.TakeSlash(DamageCalculator.Compute(_def.Attack, multiplier, 0), posture, X < monster.X ? 1 : -1, attack.Id);
+            monster.Knock(attack.KnockbackSpeed * (X < monster.X ? 1 : -1));
             hitstop = Math.Max(hitstop, attack.HitstopTicks);
             Bounce(attack);
             if (IsReleasing)
@@ -235,6 +246,9 @@ public sealed class DuelHero
 
         return hitstop;
     }
+
+    /// <summary>So many ticks the sword rested before the present slash.</summary>
+    public int CalmBefore { get; private set; }
 
     /// <summary>The sword touches this place now.</summary>
     public bool IsCutting(in DuelBox box) => BladeLive && DuelBox.Attack(X, Y, Facing, Attack!.Hitbox).Overlaps(box);
@@ -343,6 +357,7 @@ public sealed class DuelHero
 
     private void Tickdown()
     {
+        _calm = Attack is null ? _calm + 1 : 0;
         _dashBuffer = Math.Max(0, _dashBuffer - 1);
         _guardBuffer = Math.Max(0, _guardBuffer - 1);
         _jumpBuffer = Math.Max(0, _jumpBuffer - 1);
@@ -524,6 +539,8 @@ public sealed class DuelHero
 
         if (_combo.JustStarted)
         {
+            CalmBefore = before is null ? _calm : 0;
+            _outOfDash = _dashCut > 0 && Knows(SwordTechniques.DashCut);
             _charge = 0;
             _answer = 0;
             _dashCut = 0;
@@ -619,7 +636,8 @@ public sealed class DuelHero
             _motor.Face(_faceTo);
         }
 
-        X = _space.ClampHero(X + _motor.VelocityX * TickSeconds, _def.Body.Width / 2);
+        var from = X;
+        X = _space.Block(from, _space.ClampHero(X + _motor.VelocityX * TickSeconds, _def.Body.Width / 2), Y, _def.Body.Width / 2);
         var floor = _space.FloorBelow(X, input.DownHeld && OnFloor && !busy ? Y + 1 : Y);
         Y = Math.Min(floor, Y + _motor.VelocityY * TickSeconds);
         OnFloor = Y >= floor;
@@ -648,7 +666,7 @@ public sealed class DuelHero
             }
         }
 
-        X = _space.ClampHero(X, _def.Body.Width / 2);
+        X = _space.Block(from, _space.ClampHero(X, _def.Body.Width / 2), Y, _def.Body.Width / 2);
     }
 
     private float Lunge()

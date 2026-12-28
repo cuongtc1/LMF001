@@ -56,6 +56,13 @@ public static class SoundIds
     public const string Slow = "slow";
     public const string FriendJoins = "friend_joins";
     public const string Charged = "charged";
+    public const string NewMove = "new_move";
+    public const string Rice = "rice";
+    public const string ThornCut = "thorn_cut";
+    public const string ThornGrow = "thorn_grow";
+    public const string ThornNo = "thorn_no";
+    public const string Steal = "steal";
+    public const string ThiefLaugh = "thief_laugh";
 
     public static readonly IReadOnlyList<string> All =
     [
@@ -65,5 +72,6 @@ public static class SoundIds
         BreathIn, AirOut, Deflated, Burst, Leap, Stomp, Phase,
         RainWarning, RainFall, DropCaught, SwordLoaded, LoadedHit, Spit, ShotCut, ShotBack, Hop, Pant, Topple, Bark,
         Bite, BoonHit, Slow, FriendJoins, Charged,
+        NewMove, Rice, ThornCut, ThornGrow, ThornNo, Steal, ThiefLaugh,
     ];
 }

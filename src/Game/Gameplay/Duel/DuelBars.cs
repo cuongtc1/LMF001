@@ -7,6 +7,7 @@ namespace LumiFeast.Game.Gameplay.Duel;
 public partial class DuelBars : Node2D
 {
     private const float MinWidth = 150;
+    private const float LightWidth = 100;
     private const float HealthHeight = 10;
     private const float PostureHeight = 12;
     private const float Gap = 5;
@@ -27,17 +28,17 @@ public partial class DuelBars : Node2D
     public void Setup(DuelMonster monster)
     {
         _monster = monster;
-        _width = Mathf.Max(MinWidth, monster.Def.Body.Width);
+        _width = Mathf.Max(monster.Def.Light ? LightWidth : MinWidth, monster.Def.Body.Width);
     }
 
     public override void _Draw()
     {
         var left = -_width / 2;
-        DrawRect(new Rect2(left - Border, -Border, _width + (Border * 2), HealthHeight + Gap + PostureHeight + (Border * 2)), Back);
-        DrawRect(new Rect2(left, 0, _width * _monster.Health.Current / _monster.Health.Max, HealthHeight), Health);
-        foreach (var phase in _monster.Def.Phases ?? [])
+        var top = _monster.Def.View.BigBar ? HealthHeight + Gap : 0;
+        DrawRect(new Rect2(left - Border, top - Border, _width + (Border * 2), HealthHeight + Gap + PostureHeight - top + (Border * 2)), Back);
+        if (top == 0)
         {
-            DrawRect(new Rect2(left + (_width * phase.HpShare) - (MarkWidth / 2), 0, MarkWidth, HealthHeight), Back);
+            DrawHealth(left);
         }
 
         // posture grows from the middle to both ends, so it never reads as a second health bar
@@ -45,5 +46,14 @@ public partial class DuelBars : Node2D
         var share = broken ? _monster.TicksLeft / (float)_monster.Def.Posture.BreakTicks : _monster.Posture.Share;
         var color = broken ? Broken : share >= NearlyFull ? Full : Posture;
         DrawRect(new Rect2(-_width * share / 2, HealthHeight + Gap, _width * share, PostureHeight), color);
+    }
+
+    private void DrawHealth(float left)
+    {
+        DrawRect(new Rect2(left, 0, _width * _monster.Health.Current / _monster.Health.Max, HealthHeight), Health);
+        foreach (var phase in _monster.Def.Phases ?? [])
+        {
+            DrawRect(new Rect2(left + (_width * phase.HpShare) - (MarkWidth / 2), 0, MarkWidth, HealthHeight), Back);
+        }
     }
 }

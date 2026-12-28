@@ -28,7 +28,8 @@ public sealed record DuelArenaDef(
 
 public sealed record DuelWaveDef(string Title, IReadOnlyList<DuelSpawnDef> Spawns);
 
-public sealed record DuelSpawnDef(string Monster, float X);
+/// <param name="Wake">It stands around until the hero is this near, or hits it. 0: it rises out of the ground and comes at once.</param>
+public sealed record DuelSpawnDef(string Monster, float X, float Wake = 0);
 
 /// <summary>One fight outside the list of the combat test.</summary>
 /// <param name="Width">Flat floor length in pixels.</param>
@@ -38,6 +39,10 @@ public sealed record FightDef(IReadOnlyList<DuelSpawnDef> Spawns, float Width);
 /// <param name="X">Its middle.</param>
 /// <param name="Y">Its top; the floor is 0 and up is negative.</param>
 public sealed record DuelLedgeDef(float X, float Y, float Width);
+
+/// <summary>Something solid on the floor or on a ledge. Bodies stop at it, also in the air above it.</summary>
+/// <param name="Y">Its foot.</param>
+public sealed record DuelWall(float X, float Y, float HalfWidth, float Height);
 
 public sealed record DuelHeroDef(
     int MaxHp,
@@ -117,6 +122,8 @@ public sealed record DuelClipDef(string Id, string File, IReadOnlyList<int> Fram
 }
 
 /// <param name="KeepAway">Between attacks the monster likes to stand this far from the hero.</param>
+/// <param name="KnockScale">How much of the knockback of a slash it feels.</param>
+/// <param name="Light">A slash with knockback also stops its attack.</param>
 public sealed record DuelMonsterDef(
     string Id,
     int MaxHp,
@@ -133,7 +140,16 @@ public sealed record DuelMonsterDef(
     DuelMonsterViewDef View,
     IReadOnlyList<DuelPhaseDef>? Phases = null,
     DuelShyDef? Shy = null,
-    DuelBarkDef? Bark = null);
+    DuelBarkDef? Bark = null,
+    float KnockScale = 0,
+    bool Light = false,
+    DuelWaryDef? Wary = null);
+
+/// <summary>It learns: the same strong slash again too soon meets a monster that waits for it and hits back. An open monster cannot.</summary>
+/// <param name="Attack">The slash it remembers.</param>
+/// <param name="Ticks">For so long.</param>
+/// <param name="AnswerScale">Damage of its answer, as a share of its attack.</param>
+public sealed record DuelWaryDef(string Attack, int Ticks, float AnswerScale);
 
 /// <summary>It hops away when the hero comes near, but only so often: then it is tired and gets caught.</summary>
 /// <param name="Range">Closer than this scares it.</param>
@@ -246,6 +262,7 @@ public sealed record DuelStompDef(int FlightTicks, float LeapHeight, int Waves, 
 /// <param name="Size">Of the picture; the radius is the part that touches.</param>
 /// <param name="CutReach">The sword catches it this much more easily than the body does.</param>
 /// <param name="GapTicks">Between two seeds of one attack: as long as from one slash of the combo to the next.</param>
+/// <param name="CalmTicks">Only a slash that was not hurried sends it back: so long the sword must have rested before. On a hurried one it bursts.</param>
 /// <param name="TiredTicks">The one who spat it and gets it back is dizzy for this long.</param>
 public sealed record DuelShotDef(
     string Image,
@@ -261,12 +278,14 @@ public sealed record DuelShotDef(
     int BackDamage,
     float BackPosture,
     int TiredTicks,
-    int HitstopTicks);
+    int HitstopTicks,
+    int CalmTicks = 0);
 
 /// <summary>Drops fall on the whole room while the attack is live. Longer than any dash; only the raised guard keeps dry.</summary>
 /// <param name="EveryTicks">An open hero is hurt once per this many ticks, never out of a combo and never to death.</param>
 /// <param name="ClosedScale">Damage the monster takes meanwhile: it hides under its own cap.</param>
 public sealed record DuelRainDef(int EveryTicks, int Damage, float ClosedScale);
 
+/// <param name="BigBar">Its health is shown large on the screen, so not again under its feet.</param>
 /// <param name="Spent">Shown while it recovers from an attack, e.g. fists still in the ground: the open moment.</param>
-public sealed record DuelMonsterViewDef(string Folder, float Height, string Idle, string Broken, string Healed, string? Toppled = null, string? Hop = null, string? Spent = null);
+public sealed record DuelMonsterViewDef(string Folder, float Height, string Idle, string Broken, string Healed, string? Toppled = null, string? Hop = null, string? Spent = null, bool BigBar = false);

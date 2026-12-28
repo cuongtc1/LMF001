@@ -1,0 +1,9 @@
+{
+  "seed": 5,
+  "bot": "human_through",
+  "explores": false,
+  "reads": false,
+  "from": "chase",
+  "shot_every": 30,
+  "end_tick": 2100
+}

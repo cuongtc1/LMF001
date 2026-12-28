@@ -1,0 +1,95 @@
+{
+  "id": "young_beetle",
+  "max_hp": 170,
+  "attack": 14,
+  "body": {
+    "width": 150,
+    "height": 110
+  },
+  "walk_speed": 230,
+  "keep_away": 430,
+  "appear_ticks": 30,
+  "cooldown_min_ticks": 35,
+  "cooldown_max_ticks": 75,
+  "flinch_pixels": 4,
+  "posture": {
+    "max": 100,
+    "parry_gain": 50,
+    "decay_delay_ticks": 180,
+    "decay_per_second": 14,
+    "break_ticks": 180,
+    "break_damage_scale": 1.5,
+    "armor_ticks": 90,
+    "shove_ticks": 18,
+    "shove_range": 260,
+    "shove_speed": 1100,
+    "recoil_ticks": 40,
+    "dodge_gain": 35,
+    "follow_up_recovery_ticks": 10
+  },
+  "moves": [
+    {
+      "id": "charge",
+      "red": false,
+      "min_range": 240,
+      "max_range": 840,
+      "weight": 3,
+      "windup_ticks": 44,
+      "cue_ticks": 18,
+      "active_ticks": 42,
+      "recovery_ticks": 56,
+      "rush_speed": 1050,
+      "stops_on_hit": false,
+      "damage_multiplier": 1.4,
+      "hitbox": {
+        "x": -70,
+        "y": -100,
+        "width": 165,
+        "height": 95
+      },
+      "hitstop_ticks": 7,
+      "lean": 0.12,
+      "swell": 0,
+      "windup_image": "windup.png",
+      "active_image": "charge.png",
+      "follows_up": true,
+      "duet": true,
+      "topple_ticks": 75
+    },
+    {
+      "id": "horn_toss",
+      "red": false,
+      "min_range": 0,
+      "max_range": 180,
+      "weight": 3,
+      "windup_ticks": 33,
+      "cue_ticks": 18,
+      "active_ticks": 7,
+      "recovery_ticks": 38,
+      "rush_speed": 180,
+      "stops_on_hit": true,
+      "damage_multiplier": 1.0,
+      "hitbox": {
+        "x": 0,
+        "y": -135,
+        "width": 135,
+        "height": 130
+      },
+      "hitstop_ticks": 5,
+      "lean": 0.3,
+      "swell": 0,
+      "windup_image": "windup.png",
+      "active_image": "idle.png",
+      "follows_up": true
+    }
+  ],
+  "view": {
+    "folder": "assets/monsters/combat_test/beetle",
+    "height": 165,
+    "idle": "idle.png",
+    "broken": "broken.png",
+    "toppled": "toppled.png",
+    "healed": "healed.png"
+  },
+  "knock_scale": 0.35
+}

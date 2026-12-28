@@ -42,15 +42,22 @@ public partial class RoomView : Node2D
     /// <summary>What lies under a room that is higher than the last one.</summary>
     private const float EarthDepth = 900;
 
+    /// <summary>How uneven the lower edge of a floor is.</summary>
+    private const float RockDepth = 30;
+    private const float RockStep = 12;
+    private static readonly Color RockLine = new("241c33");
+
     private readonly RunMap _map;
     private readonly Texture2D _floor;
     private readonly float _phase;
     private readonly List<(GateView Gate, RunRoomDef To)> _gates = [];
     private readonly Earth _earth;
+    private readonly Seam _seam;
     private Sprite2D? _chest;
 
+    /// <param name="hangs">It lies higher than the room that is seen now: its floor shows its lower side.</param>
     /// <param name="way">How far the room is from the start of the run: the floor pattern goes on from room to room.</param>
-    public RoomView(RunMap map, RunRoomDef room, RunLookDef look, RunArtDef art, float way)
+    public RoomView(RunMap map, RunRoomDef room, RunLookDef look, RunArtDef art, float way, bool hangs = false)
     {
         _map = map;
         Room = room;
@@ -58,9 +65,11 @@ public partial class RoomView : Node2D
         Modulate = Colors.Transparent;
         TextureRepeat = TextureRepeatEnum.Enabled;
         _floor = GameServices.Texture(art.Floor);
-        AddChild(new Floor(this) { ZIndex = FloorLayer, Modulate = new Color(look.FloorTint) });
+        AddChild(new Floor(this, hangs) { ZIndex = FloorLayer, Modulate = new Color(look.FloorTint) });
         _earth = new Earth(this) { ZIndex = EarthLayer, Modulate = new Color(look.FloorTint) with { A = 0 } };
         AddChild(_earth);
+        _seam = new Seam(this) { ZIndex = FloorLayer, Modulate = new Color(look.FloorTint), Visible = false };
+        AddChild(_seam);
         foreach (var ledge in room.Ledges ?? [])
         {
             AddLedge(ledge, art, look);
@@ -68,7 +77,7 @@ public partial class RoomView : Node2D
 
         foreach (var exit in room.Exits)
         {
-            AddExit(exit, look);
+            AddExit(exit, look, art);
         }
 
         if (room.Chest is { } chest)
@@ -100,6 +109,7 @@ public partial class RoomView : Node2D
     /// <param name="mayFade">Not while another room still fades in: together they would show the sky through both.</param>
     public void Step(bool here, bool shut, bool mayFade)
     {
+        _seam.Visible = here;
         _earth.Modulate = _earth.Modulate with { A = here ? 1 : Mathf.MoveToward(_earth.Modulate.A, 0, FadePerTick) };
         Modulate = new Color(1, 1, 1, Mathf.MoveToward(Modulate.A, Near || !mayFade ? 1 : 0, FadePerTick));
         if (!Near && Modulate.A <= 0)
@@ -152,7 +162,7 @@ public partial class RoomView : Node2D
     }
 
     /// <summary>An arch over the way to the right, gates on both sides, and a post with a picture of what waits there when it is worth a choice.</summary>
-    private void AddExit(RunExitDef exit, RunLookDef look)
+    private void AddExit(RunExitDef exit, RunLookDef look, RunArtDef art)
     {
         var x = exit.Side < 0 ? 0 : Room.Width;
         if (exit.Hidden)
@@ -160,7 +170,7 @@ public partial class RoomView : Node2D
             return;
         }
 
-        if (exit is { Side: > 0, Y: 0 })
+        if (exit is { Side: > 0, Y: 0 } && art.Arch)
         {
             var arch = GameServices.Texture(Arch);
             var scale = Room.Exits.Any(other => other.Side == exit.Side && other.Y < 0) ? LowArch : 1;
@@ -217,7 +227,19 @@ public partial class RoomView : Node2D
         }
     }
 
-    private sealed partial class Floor(RoomView room) : Node2D
+    /// <summary>Covers the uneven lower edge of a floor once Lumi stands on it and the earth is there.</summary>
+    private sealed partial class Seam(RoomView room) : Node2D
+    {
+        public override void _Draw()
+        {
+            var size = room._floor.GetSize() * FloorScale;
+            var (top, bottom) = (size.Y - Grass - RockDepth, size.Y - Grass);
+            Vector2[] corners = [new(0, top), new(room.Room.Width, top), new(room.Room.Width, bottom), new(0, bottom)];
+            DrawPolygon(corners, new[] { Colors.White }, corners.Select(corner => new Vector2((corner.X + room._phase) / size.X, (corner.Y + Grass) / size.Y)).ToArray(), room._floor);
+        }
+    }
+
+    private sealed partial class Floor(RoomView room, bool hangs) : Node2D
     {
         public override void _Draw()
         {
@@ -225,13 +247,34 @@ public partial class RoomView : Node2D
             Strip(0, room.Room.Width, Colors.White, Colors.White);
         }
 
+        /// <summary>Hanging stones instead of a straight cut.</summary>
+        private static Vector2[] Rocks(float left, float right, float bottom)
+        {
+            var points = new List<Vector2>();
+            for (var x = left; x < right; x += RockStep)
+            {
+                var stone = Mathf.Abs(Mathf.Sin((x * 0.021f) + (0.9f * Mathf.Sin(x * 0.0067f))));
+                points.Add(new Vector2(x, bottom - RockDepth + (RockDepth * 0.95f * Mathf.Sqrt(stone))));
+            }
+
+            points.Add(new Vector2(right, bottom - (RockDepth / 2)));
+            return [.. points];
+        }
+
         private void Strip(float left, float right, Color from, Color to)
         {
             var size = room._floor.GetSize() * FloorScale;
-            Vector2[] corners = [new(left, -Grass), new(right, -Grass), new(right, size.Y - Grass), new(left, size.Y - Grass)];
+            var rocks = hangs ? Rocks(left, right, size.Y - Grass) : [new(left, size.Y - Grass), new(right, size.Y - Grass)];
+            Vector2[] corners = [new(left, -Grass), new(right, -Grass), .. rocks.Reverse()];
             Vector2[] marks = [.. corners.Select(corner => new Vector2((corner.X + room._phase) / size.X, (corner.Y + Grass) / size.Y))];
-            Color[] colors = [from, to, to, from];
+            Color[] colors = [.. corners.Select(corner => from.Lerp(to, (corner.X - left) / (right - left)))];
             DrawPolygon(corners, colors, marks, room._floor);
+            if (!hangs)
+            {
+                return;
+            }
+
+            DrawPolylineColors(rocks, rocks.Select(point => RockLine * from.Lerp(to, (point.X - left) / (right - left))).ToArray(), 5, antialiased: true);
         }
     }
 }

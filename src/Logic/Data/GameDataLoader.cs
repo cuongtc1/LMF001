@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using LumiFeast.Logic.Common;
 using LumiFeast.Logic.Duel;
 using LumiFeast.Logic.Duel.Boons;
+using LumiFeast.Logic.Duel.Opening;
 using LumiFeast.Logic.Duel.Run;
 
 namespace LumiFeast.Logic.Data;
@@ -41,6 +42,7 @@ public sealed class GameDataLoader(IDataSource source)
             Duel = new DuelDef(Read<DuelArenaDef>(DataPaths.DuelArena), Read<DuelHeroDef>(DataPaths.DuelHero), ReadFolder<DuelMonsterDef>(DataPaths.DuelMonsters, def => def.Id)),
             Boons = Read<BoonsDef>(DataPaths.Boons),
             FirstRun = Read<FirstRunDef>(DataPaths.FirstRun),
+            Opening = Read<OpeningDef>(DataPaths.Opening),
         };
         GameDataValidator.Validate(data);
         return data;

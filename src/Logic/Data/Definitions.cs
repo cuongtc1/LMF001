@@ -112,6 +112,7 @@ public sealed record CharacterDef(
     BodyDef Body,
     SpineViewDef SpineView);
 
+/// <param name="Exposed">A dash cut that can be hit like any other slash; without it the blade carries her safely through.</param>
 public sealed record AttackDef(
     string Id,
     float DamageMultiplier,
@@ -145,7 +146,8 @@ public sealed record AttackDef(
     string? Projectile = null,
     bool PassThrough = false,
     bool TurnAtEnd = false,
-    float LiftSpeed = 0)
+    float LiftSpeed = 0,
+    bool Exposed = false)
 {
     public int TotalTicks => StartupTicks + ActiveTicks + RecoveryTicks;
 }

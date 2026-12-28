@@ -34,6 +34,8 @@ public sealed class DuelShot
 
     public bool IsOver { get; private set; }
 
+    private int Damage => DamageCalculator.Compute(_monster.Def.Attack, _move.DamageMultiplier, 0);
+
     /// <summary>Ticks until it meets a hero who stands still; null when it does not come this way.</summary>
     public int? ContactIn(DuelHero hero)
     {
@@ -62,6 +64,14 @@ public sealed class DuelShot
 
         if (hero.IsCutting(Box(Def.Radius + Def.CutReach)))
         {
+            if (hero.CalmBefore < Def.CalmTicks)
+            {
+                IsOver = true;
+                events.Add(new DuelEvent(DuelEventKind.ShotSpilled, X, -Def.Height, 0, _monster.Id));
+                hero.TakeHit(Damage, _move.Red, Direction, out _);
+                return _move.HitstopTicks;
+            }
+
             IsBack = true;
             IsOver = false;
             _travelled = 0;
@@ -75,7 +85,7 @@ public sealed class DuelShot
             return 0;
         }
 
-        hero.TakeHit(DamageCalculator.Compute(_monster.Def.Attack, _move.DamageMultiplier, 0), _move.Red, Direction, out var landed);
+        hero.TakeHit(Damage, _move.Red, Direction, out var landed);
         IsOver |= landed;
         return landed ? _move.HitstopTicks : 0;
     }

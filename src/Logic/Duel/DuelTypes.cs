@@ -95,6 +95,12 @@ public enum DuelEventKind
     /// <summary>A slash from the front hit bark.</summary>
     FrontHit,
 
+    /// <summary>It knew that slash and hit back.</summary>
+    Outwitted,
+
+    /// <summary>A hurried slash met a seed: it bursts over the hero.</summary>
+    ShotSpilled,
+
     /// <summary>A dish did something; the name is the dish.</summary>
     BoonWorked,
 
@@ -103,6 +109,9 @@ public enum DuelEventKind
 
     /// <summary>The friend has rested.</summary>
     FriendReady,
+
+    /// <summary>A monster that stood around has seen the hero.</summary>
+    Noticed,
 }
 
 /// <summary>Something the view or the sound must show. X and Y are where it happened.</summary>

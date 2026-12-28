@@ -40,6 +40,11 @@ public partial class Boot : Node
             return GameConstants.FirstRunScene;
         }
 
+        if (System.Linq.Enumerable.Contains(OS.GetCmdlineUserArgs(), GameConstants.OpeningArgument) || Starts(script, GameConstants.OpeningScriptPrefix))
+        {
+            return GameConstants.OpeningScene;
+        }
+
         return script is null || Starts(script, GameConstants.RunScriptPrefix) ? GameConstants.RunScene : GameConstants.PrototypeScene;
     }
 

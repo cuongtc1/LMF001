@@ -13,9 +13,8 @@ using LumiFeast.Logic.Duel.Run;
 namespace LumiFeast.Game.Gameplay.Duel.Run;
 
 /// <summary>
-/// The first run on screen. All rules live in <see cref="FirstRun"/>. The room Lumi is in is always drawn from (0, floor
-/// line); its neighbours stand beside it, so she walks from room to room without a cut. When she does, everything moves
-/// over by the width of a room, the camera with it, and nobody sees it.
+/// The first run on screen. All rules live in <see cref="FirstRun"/>. When she walks into another room, everything
+/// moves over by the width of a room, the camera with it, and nobody sees it (<see cref="RoomStrip"/>).
 /// </summary>
 public partial class FirstRunStage : Node2D
 {
@@ -31,14 +30,13 @@ public partial class FirstRunStage : Node2D
     private readonly FirstRunMap _mapView = new();
     private readonly BoonCards _cards = new();
     private readonly RunResultScreen _result = new();
-    private readonly List<RoomView> _rooms = [];
     private readonly HashSet<int> _risen = [];
     private FirstRunScript? _script;
     private RunCamera _view = null!;
+    private RoomStrip? _strip;
     private BoonsView? _boons;
     private FirstRun _run = null!;
     private float _groundY;
-    private float _way;
     private int _resultTicks;
 
     private static GameData Data => GameServices.Data;
@@ -101,10 +99,11 @@ public partial class FirstRunStage : Node2D
         ShowRising();
         _fight.Step();
         _boons!.Step(_run.Sim);
-        ShowRooms();
-        var (left, right) = Edges();
+        var shut = _run.Phase == RunPhase.Fight;
+        _strip!.Step(shut);
+        var (left, right) = _strip!.Edges(shut);
         _view.Step(_run.Sim, left, right);
-        _backdrop.Step(_view.Center, _groundY, _way);
+        _backdrop.Step(_view.Center, _groundY, _strip!.Way);
         _hud.Show(_run.Sim.Hero.Health, _run.Boons.Taken, _run.Friend, _run.Room.Kind == RunRoomKind.Boss ? _run.Sim.Monsters.FirstOrDefault(monster => monster.IsAlive) : null);
         _mapView.Step();
         _script?.Step(this, _run);
@@ -115,10 +114,11 @@ public partial class FirstRunStage : Node2D
     {
         _run = new FirstRun(Data.FirstRun, Data.Duel, Data.AttackSet(Data.Duel.Hero.AttackSet), Data.Boons, seed);
         _resultTicks = 0;
-        _way = 0;
         _risen.Clear();
-        _rooms.ForEach(room => room.QueueFree());
-        _rooms.Clear();
+        _strip?.QueueFree();
+        _strip = new RoomStrip(_run.Map, _run.Def.LookOf, _run.Def.ArtOf, _groundY);
+        AddChild(_strip);
+        MoveChild(_strip, 0);
         _fight.Watch(_run.Sim);
         _boons?.QueueFree();
         _boons = new BoonsView(_run.Boons, _fight.Feel, _fight.Puffs, _groundY);
@@ -126,10 +126,9 @@ public partial class FirstRunStage : Node2D
         _hud.Clear();
         _cards.Close();
         _mapView.Map = _run.Map;
-        FindRooms();
-        _rooms.ForEach(room => room.ShowAtOnce());
+        _strip.Begin();
         _backdrop.Show(_run.Def.LookOf(_run.Room), _run.Def.ArtOf(_run.Room), atOnce: true);
-        var (left, right) = Edges();
+        var (left, right) = _strip!.Edges(shut: false);
         _view.JumpTo(_run.Sim, left, right);
     }
 
@@ -171,99 +170,10 @@ public partial class FirstRunStage : Node2D
 
     private void EnterRoom()
     {
-        var here = _rooms.FirstOrDefault(room => room.Near && room.Room == _run.Room);
-        if (here is null)
-        {
-            here = AddRoom(_run.Room, HiddenPlace());
-        }
-
-        var shift = new Vector2(0, _groundY) - here.Position;
-        _way -= shift.X;
-        foreach (var room in _rooms)
-        {
-            room.Position += shift;
-        }
-
+        var shift = _strip!.Enter();
         _view.Shift(shift);
         _fight.EnterRoom(shift);
-        FindRooms();
         _backdrop.Show(_run.Def.LookOf(_run.Room), _run.Def.ArtOf(_run.Room), atOnce: false);
-    }
-
-    /// <summary>A hidden room is not drawn before she is in it: only here its place is found from the room she came from.</summary>
-    private Vector2 HiddenPlace()
-    {
-        var last = _rooms.First(room => room.Near && room.Position == new Vector2(0, _groundY));
-        return PlaceOf(last, last.Room.ExitTo(_run.Room.Id)!);
-    }
-
-    /// <summary>Where the room behind this way stands.</summary>
-    private Vector2 PlaceOf(RoomView from, RunExitDef exit)
-    {
-        var to = _run.Map.Room(exit.To);
-        var back = to.ExitTo(from.Room.Id)!;
-        return from.Position + new Vector2(exit.Side > 0 ? from.Room.Width : -to.Width, exit.Y - back.Y);
-    }
-
-    /// <summary>The room she is in and the ones beside it; the others fade away.</summary>
-    private void FindRooms()
-    {
-        var here = _rooms.FirstOrDefault(room => room.Near && room.Room == _run.Room) ?? AddRoom(_run.Room, new Vector2(0, _groundY));
-        var open = _run.Map.OpenExits(_run.Room).Where(exit => !exit.Hidden || _run.Map.StateOf(_run.Map.Room(exit.To)).Visited).ToList();
-        // behind a gate that stays shut the garden goes on, unless the other room of the fork stands in the same place
-        var ways = open.Concat(_run.Room.Exits.Where(exit => !_run.Map.IsReachable(_run.Map.Room(exit.To)) && !open.Exists(other => (other.Side, other.Y) == (exit.Side, exit.Y)))).ToList();
-        foreach (var room in _rooms)
-        {
-            room.Near = room == here || ways.Any(exit => exit.To == room.Room.Id);
-        }
-
-        foreach (var exit in ways.Where(exit => _rooms.All(room => !room.Near || room.Room.Id != exit.To)))
-        {
-            AddRoom(_run.Map.Room(exit.To), PlaceOf(here, exit)).ShowAtOnce();
-        }
-    }
-
-    private RoomView AddRoom(RunRoomDef room, Vector2 place)
-    {
-        var view = new RoomView(_run.Map, room, _run.Def.LookOf(room), _run.Def.ArtOf(room), _way + place.X) { Position = place };
-        AddChild(view);
-        _rooms.Add(view);
-        // a floor fades out over the room on its left, so that one has to be drawn first
-        _rooms.Sort((a, b) => a.Position.X.CompareTo(b.Position.X));
-        for (var i = 0; i < _rooms.Count; i++)
-        {
-            MoveChild(_rooms[i], i);
-        }
-
-        return view;
-    }
-
-    private void ShowRooms()
-    {
-        var mayFade = _rooms.All(room => !room.Near || room.Modulate.A >= 1);
-        foreach (var room in _rooms)
-        {
-            var here = room.Near && room.Room == _run.Room;
-            room.Step(here, here && _run.Phase == RunPhase.Fight, mayFade);
-        }
-
-        _rooms.RemoveAll(room => room.IsQueuedForDeletion());
-    }
-
-    /// <summary>The picture ends at the gates while they are shut, and at the far end of the next room while they are open.</summary>
-    private (float Left, float Right) Edges()
-    {
-        var (left, right) = (0f, _run.Room.Width);
-        if (_run.Phase != RunPhase.Fight)
-        {
-            foreach (var exit in _run.Map.OpenExits(_run.Room).Where(exit => !exit.Hidden))
-            {
-                var width = _run.Map.Room(exit.To).Width;
-                (left, right) = exit.Side < 0 ? (-width, right) : (left, _run.Room.Width + width);
-            }
-        }
-
-        return (left, right);
     }
 
     private void ShowPose()
